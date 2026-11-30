@@ -7,27 +7,39 @@ on:
         description: Repository path of the Lean submission
         required: true
         type: string
+  repository_dispatch:
+    types: [codex-validate-lean]
 
 permissions:
   contents: read
 
 jobs:
   check:
-    if: github.repository == 'gabrielmontufar/open-math-agents' && github.ref_type == 'branch' && startsWith(github.ref_name, 'codex/lean-validation-')
+    if: >-
+      github.repository == 'gabrielmontufar/open-math-agents' &&
+      ((github.event_name == 'workflow_dispatch' && github.ref_type == 'branch' &&
+        startsWith(github.ref_name, 'codex/lean-validation-')) ||
+       (github.event_name == 'repository_dispatch' && github.actor == 'gabrielmontufar' &&
+        startsWith(github.event.client_payload.ref, 'refs/heads/codex/lean-validation-')))
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
       OMA_FC: /mnt/oma/fc
       ELAN_HOME: /mnt/oma/elan
-      SUBMISSION: ${{ inputs.submission }}
+      SUBMISSION: ${{ inputs.submission || github.event.client_payload.submission }}
+      VALIDATION_REF: ${{ github.event.client_payload.ref || github.ref }}
+      VALIDATION_SHA: ${{ github.event.client_payload.sha || github.sha }}
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          ref: ${{ env.VALIDATION_REF }}
       - name: Confirm the submission is tracked
         shell: bash
         run: |
           set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$VALIDATION_SHA"
+          printf 'Validating commit %s\n' "$VALIDATION_SHA"
           python3 - "$SUBMISSION" <<'PY'
           import re
           import sys
