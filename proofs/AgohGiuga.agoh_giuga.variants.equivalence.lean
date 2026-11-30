@@ -86,12 +86,8 @@ lemma agoh_fraction_iff {n : ℕ} (hn : n ≠ 0) (q : ℚ) (hq : Squarefree q.de
     rw [pow_two, ← mul_assoc, mul_div_mul_left _ _ (mul_ne_zero hn' hn')]
     exact hc.of_dvd_right (Int.natCast_dvd_natCast.mp (by simpa only [Rat.divInt_eq_div, Int.cast_natCast] using Rat.den_dvd k d))
   · intro hc
-    have hnd : n ∣ q.den := by
-      have h := Rat.sub_den_dvd (q + 1 / (n : ℚ)) q
-      rw [add_sub_cancel_left] at h
-      have hnDen : ((1 : ℚ) / n).den = n := by simp [hn]
-      rw [hnDen] at h
-      exact hc.dvd_mul_left.mp h
+    have hnd : n ∣ q.den :=
+      hc.dvd_mul_left.mp (by simpa [hn] using Rat.sub_den_dvd (q + 1 / (n : ℚ)) q)
     have hd : n ^ 2 ∣ n * q.den := by
       simpa only [pow_two] using mul_dvd_mul (dvd_refl n) hnd
     exact_mod_cast dvd_of_coprime_fraction_den (a := a) (mul_ne_zero hn q.den_nz) hd
@@ -121,11 +117,12 @@ lemma even_power_sum_exclusion {n : ℕ} (hn : 2 < n) (hk : Odd (n - 1)) :
   have hs : s = -s := by
     dsimp [s]
     rw [← sum_neg_distrib]
-    refine Eq.trans ?_ (sum_congr rfl ?_)
-    · simpa using (sum_Ico_reflect (fun j => (j : ZMod n) ^ (n - 1))
-        1 (m := n) (n := n) (by omega)).symm
-    · intro j hj
-      rw [Nat.cast_sub (mem_Ico.mp hj).2.le, ZMod.natCast_self, zero_sub, hk.neg_pow]
+    have reflected := sum_Ico_reflect (fun j => (j : ZMod n) ^ (n - 1))
+      1 (m := n) (n := n) (by omega)
+    simp at reflected
+    refine reflected.symm.trans (sum_congr rfl ?_)
+    intro j hj
+    rw [Nat.cast_sub (mem_Ico.mp hj).2.le, ZMod.natCast_self, zero_sub, hk.neg_pow]
   intro hd
   have hz : (1 : ZMod n) + s = 0 := by
     simpa [s, powerSum, ← Finset.Ico_succ_left_eq_Ioo] using
@@ -147,7 +144,9 @@ lemma odd_power_sum_difference {k : ℕ} (hk : 0 < k) (he : Even k) :
   by_cases hi' : i < k - 1
   · rw [show k - 1 - i = (k - 2 - i) + 1 by omega, pow_succ]
     have hc := coprime_den_natCast_mul (by omega : k + 1 ≠ 0) _ (squarefree_bernoulli_den i)
-    convert hmul _ ((k + 1).choose i * (k + 1) ^ (k - 2 - i)) hc using 2 <;> push_cast <;> ring
+    convert hmul _ ((k + 1).choose i * (k + 1) ^ (k - 2 - i)) hc using 2
+    push_cast
+    ring
   · rw [show k - 1 - i = 0 by omega, pow_zero, mul_one]
     apply hmul
     by_cases hi1 : i = 1
