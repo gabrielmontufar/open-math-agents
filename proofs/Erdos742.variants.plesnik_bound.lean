@@ -20,7 +20,6 @@ private lemma witness {V : Type*} (G : SimpleGraph V) (crit : Erdos742.IsDiamete
   let D := G.deleteEdges {s(x,y)}
   have less := SimpleGraph.ediam_anti (G.deleteEdges_le {s(x,y)})
   have base := (eq_ediam G).mp crit.1
-  change G.ediam ≤ D.ediam at less
   rw [base] at less
   have large : ¬ D.ediam ≤ 2 := by
     intro h
@@ -36,12 +35,10 @@ private lemma witness {V : Type*} (G : SimpleGraph V) (crit : Erdos742.IsDiamete
     have h := D.mem_commonNeighbors.mpr ⟨ha,hb⟩
     rw [empty] at h
     exact h
-  have xv := vx.symm
-  have yv := vy.symm
   have vn1 := vx.ne
   have vn2 := vy.ne
-  have d1 : D.Adj x v := (good x v).mpr ⟨xv,by grind⟩
-  have d2 : D.Adj y v := (good y v).mpr ⟨yv,by grind⟩
+  have d1 : D.Adj x v := (good x v).mpr ⟨vx.symm,by grind⟩
+  have d2 : D.Adj y v := (good y v).mpr ⟨vy.symm,by grind⟩
   have ab : ¬G.Adj a b := by
     intro e
     have cut : (a=x ∧ b=y) ∨ (a=y ∧ b=x) :=
@@ -131,14 +128,15 @@ private lemma edge_cover {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGrap
     intro x hx
     exact memB ((G.mem_neighborFinset v x).mp hx).ne.symm
   have cb : B.card = Fintype.card V - 1 := by simp [B]
+  have ca : A.card = G.degree v := rfl
   have cc : C.card = Fintype.card V - 1 - G.degree v := by
     change (B \ A).card = _
-    rw [Finset.card_sdiff_of_subset sub,cb]
+    rw [Finset.card_sdiff_of_subset sub,cb,ca]
   calc
     _ ≤ (incident ∪ other).card := Finset.card_le_card cover
     _ ≤ incident.card + other.card := Finset.card_union_le ..
     _ ≤ A.card + (B ×ˢ C).card := Nat.add_le_add Finset.card_image_le Finset.card_image_le
-    _ = _ := by rw [Finset.card_product,cb,cc]
+    _ = _ := by rw [Finset.card_product,ca,cb,cc]
 
 private lemma arithmetic (m d c : ℕ) (size : 3 ≤ d+c+1)
     (degrees : 2*m ≤ (d+c+1)*d) (cover : m ≤ d+(d+c)*c) :
