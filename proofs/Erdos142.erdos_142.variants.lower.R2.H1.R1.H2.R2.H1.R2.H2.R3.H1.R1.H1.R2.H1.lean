@@ -3,6 +3,7 @@ import OMAReductions.R_Erdos142_erdos_142_variants_lower_R2_H1_R1_H2_R2_H1_R2_H2
 /-! Counting additive quadruples and transferring four-term progression freeness. -/
 
 open Finset
+open scoped Classical
 
 namespace OMA.AdditiveEnergyEmbedding
 
