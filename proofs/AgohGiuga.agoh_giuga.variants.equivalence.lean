@@ -69,43 +69,29 @@ lemma agoh_fraction_iff {n : ℕ} (hn : n ≠ 0) (q : ℚ) (hq : Squarefree q.de
     ((n : ℤ) ^ 2 ∣ (n : ℤ) * q.num + q.den) ↔ n.Coprime (q + 1 / (n : ℚ)).den := by
   have hn' : (n : ℚ) ≠ 0 := by exact_mod_cast hn
   have hq' : (q.den : ℚ) ≠ 0 := by exact_mod_cast q.den_nz
+  let a : ℤ := (n : ℤ) * q.num + q.den
+  have fraction : q + 1 / (n : ℚ) = (a : ℚ) / ((n * q.den : ℕ) : ℚ) := by
+    conv_lhs => rw [← Rat.num_div_den q]
+    push_cast [a]
+    field_simp [hn', hq']
   constructor
-  · rintro ⟨k, hk⟩
-    have hnd : (n : ℤ) ∣ (q.den : ℤ) := by
-      have h : (n : ℤ) ∣ (n : ℤ) * q.num + q.den := by
-        rw [hk, pow_two, mul_assoc]
-        exact dvd_mul_right _ _
-      exact (dvd_add_right (dvd_mul_right (n : ℤ) q.num)).mp h
-    obtain ⟨d, hd⟩ := Int.natCast_dvd_natCast.mp hnd
+  · intro ha
+    have divides : (n : ℤ) ∣ (q.den : ℤ) := (dvd_add_right (dvd_mul_right (n : ℤ) q.num)).mp
+      ((dvd_pow_self _ (by decide : 2 ≠ 0)).trans ha)
+    obtain ⟨k, hk⟩ := ha
+    obtain ⟨d, hd⟩ := Int.natCast_dvd_natCast.mp divides
     have hc : n.Coprime d := Nat.coprime_of_squarefree_mul (hd ▸ hq)
-    have hdq : (q.den : ℚ) = (n : ℚ) * d := by exact_mod_cast hd
-    have hd' : (d : ℚ) ≠ 0 := fun e => hq' (by simp [hdq, e])
-    have hkq := congrArg (fun z : ℤ => (z : ℚ)) hk
-    push_cast at hkq
-    have he : q + 1 / (n : ℚ) = (k : ℚ) / d := by
-      conv_lhs => rw [← Rat.num_div_den q, hdq]
-      field_simp [hn', hd']
-      apply mul_left_cancel₀ hn'
-      rw [hdq] at hkq
-      linear_combination hkq
-    rw [he]
+    rw [fraction, show a = _ from hk, hd]
+    push_cast
+    rw [pow_two, ← mul_assoc, mul_div_mul_left _ _ (mul_ne_zero hn' hn')]
     exact hc.of_dvd_right (Int.natCast_dvd_natCast.mp (by simpa only [Rat.divInt_eq_div, Int.cast_natCast] using Rat.den_dvd k d))
   · intro hc
-    let a : ℤ := (n : ℤ) * q.num + q.den
-    have he : q + 1 / (n : ℚ) = (a : ℚ) / ((n * q.den : ℕ) : ℚ) := by
-      conv_lhs => rw [← Rat.num_div_den q]
-      push_cast [a]
-      field_simp [hn', hq']
-    have hnd : n ∣ q.den := by
-      have h := Rat.sub_den_dvd (q + 1 / (n : ℚ)) q
-      rw [add_sub_cancel_left] at h
-      have hnDen : ((1 : ℚ) / n).den = n := by simp [hn]
-      rw [hnDen] at h
-      exact hc.dvd_mul_left.mp h
+    have hnd : n ∣ q.den :=
+      hc.dvd_mul_left.mp (by simpa [hn] using Rat.sub_den_dvd (q + 1 / (n : ℚ)) q)
     have hd : n ^ 2 ∣ n * q.den := by
       simpa only [pow_two] using mul_dvd_mul (dvd_refl n) hnd
     exact_mod_cast dvd_of_coprime_fraction_den (a := a) (mul_ne_zero hn q.den_nz) hd
-      (by rw [← he]; exact hc.pow_left 2)
+      (by rw [← fraction]; exact hc.pow_left 2)
 
 abbrev powerSum (n : ℕ) : ℕ :=
   ∑ j ∈ Ioo 0 n, j ^ (n - 1)
@@ -129,15 +115,14 @@ lemma even_power_sum_exclusion {n : ℕ} (hn : 2 < n) (hk : Odd (n - 1)) :
     ¬ n ∣ 1 + powerSum n := by
   let s : ZMod n := ∑ j ∈ Ico 1 n, (j : ZMod n) ^ (n - 1)
   have hs : s = -s := by
-    calc
-      s = ∑ j ∈ Ico 1 n, ((n - j : ℕ) : ZMod n) ^ (n - 1) := by
-        simpa [s] using (sum_Ico_reflect (fun j => (j : ZMod n) ^ (n - 1))
-          1 (m := n) (n := n) (by omega)).symm
-      _ = -s := by
-        change _ = -(∑ j ∈ Ico 1 n, (j : ZMod n) ^ (n - 1))
-        rw [← sum_neg_distrib]
-        refine sum_congr rfl fun j hj => ?_
-        rw [Nat.cast_sub (mem_Ico.mp hj).2.le, ZMod.natCast_self, zero_sub, hk.neg_pow]
+    dsimp [s]
+    rw [← sum_neg_distrib]
+    have reflected := sum_Ico_reflect (fun j => (j : ZMod n) ^ (n - 1))
+      1 (m := n) (n := n) (by omega)
+    simp at reflected
+    refine reflected.symm.trans (sum_congr rfl ?_)
+    intro j hj
+    rw [Nat.cast_sub (mem_Ico.mp hj).2.le, ZMod.natCast_self, zero_sub, hk.neg_pow]
   intro hd
   have hz : (1 : ZMod n) + s = 0 := by
     simpa [s, powerSum, ← Finset.Ico_succ_left_eq_Ioo] using
@@ -158,12 +143,10 @@ lemma odd_power_sum_difference {k : ℕ} (hk : 0 < k) (he : Even k) :
     hq.of_dvd_right (by simpa using Rat.mul_den_dvd q (a : ℚ))
   by_cases hi' : i < k - 1
   · rw [show k - 1 - i = (k - 2 - i) + 1 by omega, pow_succ]
-    have h :
-        bernoulli i * ((k + 1).choose i : ℚ) * ((k + 1 : ℚ) ^ (k - 2 - i) * (k + 1)) =
-          ((↑(k + 1 : ℕ) : ℚ) * bernoulli i) *
-          ↑((k + 1).choose i * (k + 1) ^ (k - 2 - i)) := by push_cast; ring
-    rw [h]
-    exact hmul _ _ (coprime_den_natCast_mul (by omega) _ (squarefree_bernoulli_den i))
+    have hc := coprime_den_natCast_mul (by omega : k + 1 ≠ 0) _ (squarefree_bernoulli_den i)
+    convert hmul _ ((k + 1).choose i * (k + 1) ^ (k - 2 - i)) hc using 2
+    push_cast
+    ring
   · rw [show k - 1 - i = 0 by omega, pow_zero, mul_one]
     apply hmul
     by_cases hi1 : i = 1
@@ -178,13 +161,9 @@ lemma odd_power_sum_difference {k : ℕ} (hk : 0 < k) (he : Even k) :
 
 lemma coprime_add_den_iff {n : ℕ} {a b : ℚ} (hb : n.Coprime b.den) :
     n.Coprime (a + b).den ↔ n.Coprime a.den := by
-  constructor
-  · intro h
-    have hd := Rat.sub_den_dvd (a + b) b
-    rw [add_sub_cancel_right] at hd
-    exact (h.mul_right hb).of_dvd_right hd
-  · intro h
-    exact (h.mul_right hb).of_dvd_right (Rat.add_den_dvd a b)
+  refine ⟨?_, fun h => (h.mul_right hb).of_dvd_right (Rat.add_den_dvd a b)⟩
+  intro h
+  simpa only [add_sub_cancel_right] using (h.mul_right hb).of_dvd_right (Rat.sub_den_dvd (a + b) b)
 
 lemma pointwise_equivalence (n : ℕ) (hn : 2 ≤ n) :
     (∃ k : ℤ, (n : ℤ) * (bernoulli' (n - 1)).num + (bernoulli' (n - 1)).den =
