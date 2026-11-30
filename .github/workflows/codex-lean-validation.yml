@@ -1,7 +1,7 @@
 name: Validate Lean contribution
 on:
   push:
-    branches: [codex/lean-validation-erdos60-path-copies]
+    branches: [codex/lean-validation-a391205-nines]
 permissions:
   contents: read
 jobs:
@@ -11,7 +11,7 @@ jobs:
     env:
       OMA_FC: /mnt/oma/fc
       ELAN_HOME: /mnt/oma/elan
-      PROOF: proofs/Erdos60.erdos_60.variants.two_copies.R1.H2.lean
+      PROOF: proofs/oeis-a391205.R1.H1.R1.H2.R1.H1.lean
     steps:
       - uses: actions/checkout@v4
         with:
