@@ -1,5 +1,7 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R2_H1_R1_H2_R2_H1_R1_H1_R1_H2_R1_H2_R1
 
+/-! Counting four-point blocks and lifting modular progressions in an interval. -/
+
 open Finset
 
 namespace OMA.IntervalEmbedding
@@ -95,7 +97,8 @@ private lemma cast_leaves_no_four {N p : ℕ} {S : Finset ℕ} (hN : 2 * N < p)
     exact (spec i hi).1
   · refine no_four hfree (x 3) (x 0 - x 1) (by omega) ?_
     intro i hi
-    have eq : x 3 + i * (x 0 - x 1) = x (3 - i) := by interval_cases i <;> omega
+    have eq : x 3 + i * (x 0 - x 1) = x (3 - i) := by
+      interval_cases i <;> norm_num <;> omega
     rw [eq]
     exact (spec _ (by omega)).1
 
