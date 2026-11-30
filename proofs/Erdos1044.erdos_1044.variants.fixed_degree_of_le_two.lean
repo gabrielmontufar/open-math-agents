@@ -258,7 +258,7 @@ lemma lobe_le_four (z : ℂ) (hz : z ∈ {w : ℂ | ‖w ^ 2 - 1‖ < 1}) :
   have hre0 : ∀ w ∈ U, w.re ≠ 0 := by
     intro w hw h0
     have h2 := abs_re_le_norm (w ^ 2 - 1)
-    rw [show (w ^ 2 - 1).re = -(w.im ^ 2) - 1 by simp [sq, h0],
+    rw [show (w ^ 2 - 1 : ℂ).re = -(w.im ^ 2) - 1 by simp [sq, h0],
       abs_of_nonpos (by nlinarith [sq_nonneg w.im] : -(w.im ^ 2) - 1 ≤ 0)] at h2
     change ‖w ^ 2 - 1‖ < 1 at hw
     nlinarith [sq_nonneg w.im]
@@ -326,9 +326,10 @@ lemma lobe_le_four (z : ℂ) (hz : z ∈ {w : ℂ | ‖w ^ 2 - 1‖ < 1}) :
     refine LipschitzWith.of_dist_le_mul fun a b => ?_
     rw [dist_eq_norm, dist_eq_norm, ← mul_sub, norm_mul, hεn]; simp
   have hL1 : LipschitzWith 2 (fun t => (ε : ℂ) * gam t) := by
-    simpa only [one_mul] using hmulε.comp gam_lipschitz
+    simpa only [one_mul, Function.comp_def] using hmulε.comp gam_lipschitz
   have hL2 : LipschitzWith 2 (fun t => (ε : ℂ) * conj (gam t)) := by
-    simpa only [one_mul] using (hmulε.comp Complex.isometry_conj.lipschitz).comp gam_lipschitz
+    simpa only [one_mul, Function.comp_def] using
+      (hmulε.comp Complex.isometry_conj.lipschitz).comp gam_lipschitz
   have hpiece : ∀ g : ℝ → ℂ, LipschitzWith 2 g → μH[1] (g '' Icc 0 1) ≤ 2 := by
     intro g hg
     have := hg.hausdorffMeasure_image_le (d := 1) zero_le_one (Icc 0 1)
@@ -443,7 +444,7 @@ lemma degree_two {f : ℂ[X]} (hf : Erdos1044.IsAdmissible f) (hdeg : f.natDegre
       simp only [norm_pow] at hrad
       have hle : ‖w - c‖ ≤ 2 := (sq_le_sq₀ (norm_nonneg _) (by norm_num)).mp
         (by nlinarith [pow_le_pow_left₀ (norm_nonneg d) hdle 2])
-      simpa only [sub_add_cancel] using (norm_add_le (w - c) c).trans (add_le_add_right hle _)
+      simpa only [sub_add_cancel] using (norm_add_le (w - c) c).trans (add_le_add_left hle _)
     have h4 := four_le_frontier_of_segment' (hUo.connectedComponentIn) hbound u c hun
       (fun s hs => hsub ⟨s, hs, rfl⟩)
     unfold Erdos1044.maxBoundaryLength
