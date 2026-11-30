@@ -2,7 +2,6 @@ import OMAReductions.R_oeis_a088910_R1
 
 open scoped BigOperators
 
-namespace A088910Bounded
 
 private abbrev Index := Fin 101
 
@@ -145,4 +144,3 @@ theorem OMA.solution : OMA.R_oeis_a088910_R1.H1 := by
     unfold sign
     split_ifs <;> simp
 
-end A088910Bounded
