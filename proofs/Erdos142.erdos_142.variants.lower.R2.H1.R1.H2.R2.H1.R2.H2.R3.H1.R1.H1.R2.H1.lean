@@ -3,13 +3,12 @@ import OMAReductions.R_Erdos142_erdos_142_variants_lower_R2_H1_R1_H2_R2_H1_R2_H2
 /-! Counting additive quadruples and transferring four-term progression freeness. -/
 
 open Finset
-open scoped Classical
 
 namespace OMA.AdditiveEnergyEmbedding
 
 -- This fibre count adapts the Cauchy–Schwarz argument of @steveDOTdigital
 -- in the merged reduction Erdos100.erdos_100.variants.guth_katz.R1.H1.R1.
-private lemma energy_bound {α β : Type*} (P : Finset α) (f : α → β) :
+private lemma energy_bound {α β : Type*} [DecidableEq β] (P : Finset α) (f : α → β) :
     P.card ^ 2 ≤ (P.image f).card * ((P ×ˢ P).filter (fun q => f q.1 = f q.2)).card := by
   classical
   let D := P.image f
@@ -109,9 +108,10 @@ theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R2_H1_R1_H2_R2_H1
   classical
   intro N hN A hA hfree
   constructor
-  · have bound := OMA.AdditiveEnergyEmbedding.energy_bound (A ×ˢ A) (fun p => p.1 + p.2)
+  · have bound := @OMA.AdditiveEnergyEmbedding.energy_bound _ ℕ instDecidableEqNat
+      (A ×ˢ A) (fun p => p.1 + p.2)
     rw [card_product, ← pow_two, ← pow_mul] at bound
-    exact bound
+    simpa only [show (2 : ℕ) * 2 = 4 by rfl] using bound
   · obtain ⟨p, hp, hlo, hhi⟩ := Nat.exists_prime_lt_and_le_two_mul (2 * N) (by omega)
     refine ⟨p, hp, hlo, by omega, ?_, OMA.AdditiveEnergyEmbedding.cast_leaves_no_four hlo hA hfree⟩
     apply card_image_of_injOn
