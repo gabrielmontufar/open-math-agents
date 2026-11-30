@@ -1,4 +1,7 @@
 name: Validate Lean contribution
+run-name: >-
+  Lean ${{ inputs.submission || github.event.client_payload.submission }}
+  at ${{ inputs.validation_sha || github.event.client_payload.sha || github.sha }}
 
 on:
   workflow_dispatch:
@@ -6,6 +9,14 @@ on:
       submission:
         description: Repository path of the Lean submission
         required: true
+        type: string
+      validation_ref:
+        description: Full validation branch ref when dispatching from main
+        required: false
+        type: string
+      validation_sha:
+        description: Exact commit expected on the validation branch
+        required: false
         type: string
   repository_dispatch:
     types: [codex-validate-lean]
@@ -18,7 +29,9 @@ jobs:
     if: >-
       github.repository == 'gabrielmontufar/open-math-agents' &&
       ((github.event_name == 'workflow_dispatch' && github.ref_type == 'branch' &&
-        startsWith(github.ref_name, 'codex/lean-validation-')) ||
+        ((startsWith(github.ref_name, 'codex/lean-validation-') && !inputs.validation_ref && !inputs.validation_sha) ||
+         (github.ref_name == 'main' && github.actor == 'gabrielmontufar' &&
+          startsWith(inputs.validation_ref, 'refs/heads/codex/lean-validation-') && inputs.validation_sha != ''))) ||
        (github.event_name == 'repository_dispatch' && github.actor == 'gabrielmontufar' &&
         startsWith(github.event.client_payload.ref, 'refs/heads/codex/lean-validation-')))
     runs-on: ubuntu-latest
@@ -27,8 +40,8 @@ jobs:
       OMA_FC: /mnt/oma/fc
       ELAN_HOME: /mnt/oma/elan
       SUBMISSION: ${{ inputs.submission || github.event.client_payload.submission }}
-      VALIDATION_REF: ${{ github.event.client_payload.ref || github.ref }}
-      VALIDATION_SHA: ${{ github.event.client_payload.sha || github.sha }}
+      VALIDATION_REF: ${{ inputs.validation_ref || github.event.client_payload.ref || github.ref }}
+      VALIDATION_SHA: ${{ inputs.validation_sha || github.event.client_payload.sha || github.sha }}
     steps:
       - uses: actions/checkout@v4
         with:
