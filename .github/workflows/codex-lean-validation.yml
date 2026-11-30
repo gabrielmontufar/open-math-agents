@@ -1,21 +1,42 @@
 name: Validate Lean contribution
+
 on:
-  push:
-    branches: [codex/lean-validation-a391205-nines-ci]
+  workflow_dispatch:
+    inputs:
+      submission:
+        description: Repository path of the Lean submission
+        required: true
+        type: string
+
 permissions:
   contents: read
+
 jobs:
   check:
+    if: github.repository == 'gabrielmontufar/open-math-agents' && github.ref_type == 'branch' && startsWith(github.ref_name, 'codex/lean-validation-')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
       OMA_FC: /mnt/oma/fc
       ELAN_HOME: /mnt/oma/elan
-      PROOF: proofs/oeis-a391205.R1.H1.R1.H2.R1.H1.lean
+      SUBMISSION: ${{ inputs.submission }}
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Confirm the submission is tracked
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - "$SUBMISSION" <<'PY'
+          import re
+          import sys
+
+          path = sys.argv[1]
+          if not re.fullmatch(r"(?:proofs|reductions|statements)/[A-Za-z0-9_.'-]+\.lean", path):
+              sys.exit("Expected a Lean proof, reduction, or statement path")
+          PY
+          git ls-files --error-unmatch -- "$SUBMISSION"
       - name: Install pinned Lean and Mathlib
         shell: bash
         run: |
@@ -34,9 +55,9 @@ jobs:
             if "$ELAN_HOME/bin/lake" exe cache get; then exit 0; fi
           done
           exit 1
-      - name: Compile proof and audit axioms
+      - name: Compile submission and audit axioms
         shell: bash
         run: |
-          set -uo pipefail
-          bash tools/check.sh "$PROOF" /tmp/oma-verdict.json || true
+          set -euo pipefail
+          bash tools/check.sh "$SUBMISSION" /tmp/oma-verdict.json || true
           python3 -c 'import json,sys; d=json.load(open("/tmp/oma-verdict.json")); print(json.dumps(d,indent=2)); sys.exit(d["verdict"] != "accepted")'
