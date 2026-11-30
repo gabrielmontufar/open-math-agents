@@ -58,7 +58,9 @@ theorem every_permutation_has_full_reject_degree (d : ℕ) [NeZero d]
     ⟨fun j => (σ, true, j), fun _ _ h => congrArg (fun v : Vertex d => v.2.2) h⟩
   refine ⟨(σ, false, 0), f, ?_, ?_⟩
   · intro j
-    simp [f, graph, vertexColor, edgeColor]
+    change (graph d).Adj (σ, false, 0) (σ, true, j) ∧
+      σ (vertexColor (σ, true, j)) = edgeColor (σ, false, 0) (σ, true, j)
+    simp [graph, vertexColor, edgeColor]
   · rintro ⟨p, side, j⟩ h
     have hp : σ = p := h.1
     have hs : false ≠ side := h.2

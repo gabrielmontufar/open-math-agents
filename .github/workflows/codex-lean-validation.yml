@@ -45,3 +45,9 @@ jobs:
           done
           lake env lean GlobalPaletteCheck.lean | tee /tmp/molloy-reed-audit.log
           if grep -q sorryAx /tmp/molloy-reed-audit.log; then exit 1; fi
+      - name: Check the congruent-dissection statement
+        shell: bash
+        run: |
+          set -euo pipefail
+          tools/check.sh statements/mo-471819.lean /tmp/dissection-verdict.json || true
+          python3 -c 'import json,sys; d=json.load(open("/tmp/dissection-verdict.json")); print(json.dumps(d,indent=2)); sys.exit(d["verdict"] != "accepted")'
