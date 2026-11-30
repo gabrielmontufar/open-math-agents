@@ -54,6 +54,7 @@ theorem OMA.solution : OMA.R_mo_75585_R1.H1 := by
     | zero => omega
     | succ j =>
       have hmono := (Nat.choose_mono (j + 1)) hstep
+      change (U.card + 1).choose (j + 1) ≤ n.choose (j + 1) at hmono
       rw [Nat.choose_succ_succ] at hmono
       have := Nat.choose_pos (show j ≤ U.card by omega)
       omega
