@@ -89,6 +89,10 @@ private theorem count_pairs {m : ℕ} (hm : m % 8 = 3) : r m = (pairs m).card :=
 
 set_option maxRecDepth 150000 in
 set_option maxHeartbeats 14000000 in
+private theorem table_counts (n : ℕ) (hn₁ : 1 ≤ n) (hn₂ : n ≤ 30) :
+    (pairs (vals.getD (n - 1) 0)).card = n := by
+  interval_cases n <;> rw [pairs, card_sigma] <;> decide +kernel
+
 theorem OMA.solution : OMA.R_oeis_a096021_R1.H1 := by
   intro n hn₁ hn₂
   let m := vals.getD (n - 1) 0
@@ -99,9 +103,4 @@ theorem OMA.solution : OMA.R_oeis_a096021_R1.H1 := by
   constructor
   · rw [Nat.dvd_iff_mod_eq_zero]
     omega
-  · rw [count_pairs hm]
-    unfold pairs
-    rw [card_sigma]
-    dsimp [m]
-    clear hm m
-    interval_cases n <;> decide +kernel
+  · exact (count_pairs hm).trans (table_counts n hn₁ hn₂)
