@@ -103,4 +103,5 @@ theorem OMA.solution : OMA.R_oeis_a096021_R1.H1 := by
     unfold pairs
     rw [card_sigma]
     dsimp [m]
+    clear hm m
     interval_cases n <;> decide +kernel
