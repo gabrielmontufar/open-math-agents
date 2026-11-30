@@ -56,6 +56,8 @@ theorem OMA.solution : OMA.R_mo_75585_R1.H1 := by
       have hmono := (Nat.choose_mono (j + 1)) hstep
       change (U.card + 1).choose (j + 1) ≤ n.choose (j + 1) at hmono
       rw [Nat.choose_succ_succ] at hmono
+      have hupper : U.card.choose j + U.card.choose (j + 1) ≤ U.card.choose (j + 1) :=
+        hmono.trans hchoose
       have := Nat.choose_pos (show j ≤ U.card by omega)
       omega
   have hF_eq : F = U.powersetCard k := eq_of_subset_of_card_le hsub (by
