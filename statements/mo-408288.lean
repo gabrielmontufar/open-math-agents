@@ -10,7 +10,7 @@ This formalizes the first question for the containing region. Given a convex
 quadrilateral, is there a largest-area containing convex region in which that
 quadrilateral is area-maximizing, and can such a region be a filled 3-ellipse?
 The competing regions are compact and convex. A filled 3-ellipse is the
-sublevel set of the sum of the distances to three foci, following the
+sublevel set of the sum of the distances to three distinct foci, following the
 region bounded by the curve in https://arxiv.org/abs/math/0702005.
 -/
 
@@ -30,7 +30,8 @@ def IsAdmissibleRegion (Q C : Set Plane) : Prop :=
     ∀ Q' : Set Plane, IsConvexQuadrilateral Q' → Q' ⊆ C → volume Q' ≤ volume Q
 
 def IsFilledThreeEllipse (C : Set Plane) : Prop :=
-  ∃ (foci : Fin 3 → Plane) (bound : ℝ), C = {x | ∑ i, dist x (foci i) ≤ bound}
+  ∃ (foci : Fin 3 → Plane) (bound : ℝ), Function.Injective foci ∧ 0 < bound ∧
+    C = {x | ∑ i, dist x (foci i) ≤ bound}
 
 theorem main : ∀ Q : Set Plane, IsConvexQuadrilateral Q →
     ∃ C : Set Plane, IsAdmissibleRegion Q C ∧ IsFilledThreeEllipse C ∧
