@@ -514,7 +514,7 @@ private theorem card_bound_eight_large (m : ℕ) (hm : 7 ≤ m) :
   have hCount : chosen.card * 4 ≤ roots.card := by
     have hProduct := Finset.card_le_card_of_injOn expand hMap hInj
     change (chosen.product (Finset.univ : Finset (Fin 4))).card ≤ roots.card at hProduct
-    rwa [Finset.card_product, Finset.card_univ, Fintype.card_fin] at hProduct
+    rwa [Finset.product_eq_sprod, Finset.card_product, Finset.card_univ, Fintype.card_fin] at hProduct
   have hCover : setA (8 * m) ⊆ insert (8 * m - 1) chosen := by
     intro a ha
     by_cases h : a = 8 * m - 1
