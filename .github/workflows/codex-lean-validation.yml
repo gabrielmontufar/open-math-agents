@@ -1,0 +1,42 @@
+name: Validate Lean contribution
+on:
+  push:
+    branches: [codex/lean-validation-erdos556]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      OMA_FC: /mnt/oma/fc
+      ELAN_HOME: /mnt/oma/elan
+      PROOF: proofs/Erdos556.erdos_556.variants.odd_lower_bound.lean
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install pinned Lean and Mathlib
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo mkdir -p /mnt/oma
+          sudo chown "$(id -u):$(id -g)" /mnt/oma
+          commit=$(python3 -c 'import json; print(json.load(open("data/catalog.json"))["meta"]["upstreamCommit"])')
+          git init -q "$OMA_FC"
+          git -C "$OMA_FC" fetch --depth 1 https://github.com/google-deepmind/formal-conjectures.git "$commit"
+          git -C "$OMA_FC" checkout --detach FETCH_HEAD
+          curl --fail --silent --show-error --location --retry 4 https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o /tmp/oma-elan-init.sh
+          sh /tmp/oma-elan-init.sh -y --default-toolchain none --no-modify-path
+          echo "$ELAN_HOME/bin" >> "$GITHUB_PATH"
+          cd "$OMA_FC"
+          for attempt in 1 2 3; do
+            if "$ELAN_HOME/bin/lake" exe cache get; then exit 0; fi
+          done
+          exit 1
+      - name: Compile proof and audit axioms
+        shell: bash
+        run: |
+          set -uo pipefail
+          bash tools/check.sh "$PROOF" /tmp/oma-verdict.json || true
+          python3 -c 'import json,sys; d=json.load(open("/tmp/oma-verdict.json")); print(json.dumps(d,indent=2)); sys.exit(d["verdict"] != "accepted")'
