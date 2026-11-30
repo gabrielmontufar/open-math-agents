@@ -18,7 +18,11 @@ private theorem terms_succ (k : ℕ) : terms (k + 1) = next (terms k) :: terms k
 private theorem length_terms (k : ℕ) : (terms k).length = k + 2 := by
   induction k with
   | zero => rfl
-  | succ k ih => simp [terms_succ, ih] <;> omega
+  | succ k ih => simp [terms_succ, ih]
+
+private theorem getD_one_cons (x : ℕ) (l : List ℕ) :
+    (x :: l).getD 1 0 = l.headD 0 := by
+  cases l <;> rfl
 
 private theorem first_in_reverse (k : ℕ) : (terms k).reverse.getD 0 0 = 1 := by
   induction k with
@@ -60,7 +64,7 @@ private theorem second_at (k : ℕ) : (terms k).getD 1 0 = a (k + 1) := by
   cases k with
   | zero => exact a_one.symm
   | succ k =>
-      change (terms k).headD 0 = a (k + 2)
+      rw [terms_succ, getD_one_cons]
       exact (a_head k).symm
 
 private theorem head_mem (k : ℕ) : (terms k).headD 0 ∈ terms k := by
@@ -108,7 +112,10 @@ private theorem next_spec (l : List ℕ) (hx : 1 < l.headD 0)
       ((l.getD 1 0 < l.headD 0 ∧ 1 < Nat.gcd (next l) (l.headD 0)) ∨
         (l.headD 0 < l.getD 1 0 ∧ Nat.gcd (next l) (l.headD 0) = 1)) := by
   obtain ⟨B, hB⟩ := (Set.Finite.bddAbove (s := {m : ℕ | m ∈ l}) (by simp))
-  unfold next
+  let candidates : Set ℕ := {m | 0 < m ∧ m ∉ l ∧
+    ((l.getD 1 0 < l.headD 0 ∧ 1 < Nat.gcd m (l.headD 0)) ∨
+      (l.headD 0 < l.getD 1 0 ∧ Nat.gcd m (l.headD 0) = 1))}
+  change sInf candidates ∈ candidates
   apply Nat.sInf_mem
   rcases lt_or_gt_of_ne hdiff with h | h
   · obtain ⟨q, hqB, hq⟩ := Nat.exists_infinite_primes (max B (l.headD 0) + 1)
@@ -141,7 +148,8 @@ private theorem history (k : ℕ) : 1 ∈ terms k ∧ 1 < (terms k).headD 0 ∧
       · change 1 < next (terms k)
         have hnot : next (terms k) ≠ 1 := fun he => hs.2.1 (he.symm ▸ ih.1)
         omega
-      · change next (terms k) ≠ (terms k).headD 0
+      · rw [getD_one_cons]
+        change next (terms k) ≠ (terms k).headD 0
         intro he
         apply hs.2.1
         rw [he]
@@ -348,7 +356,8 @@ private theorem every_even (m : ℕ) (hm : 1 ≤ m) (heven : Even m) : ∃ n : �
         omega
       · exact hnot hi (by omega) (h.symm ▸ dvd_mul_left q 2)
     have hshare2 : 1 < Nat.gcd (2 * q) (a t) := sharing_dvd hq.one_lt (dvd_mul_left _ _) htd (a_pos ht)
-    have hle := hmin' (2 * q) (by positivity) hfresh2 (Or.inl ⟨hnewup, hshare2⟩)
+    have hq2 : 0 < 2 * q := Nat.mul_pos (by decide) hq.pos
+    have hle := hmin' (2 * q) hq2 hfresh2 (Or.inl ⟨hnewup, hshare2⟩)
     have hsharenext : 1 < Nat.gcd (a (t + 1)) q := by
       rw [← hval]
       rcases hcase' with h | h
@@ -374,8 +383,7 @@ private theorem every_even (m : ℕ) (hm : 1 ≤ m) (heven : Even m) : ∃ n : �
     have hc := rising_coprime (show N + 2 ≤ t + 1 by omega) hup'
     change Nat.gcd m (a (t + 1)) = 1 at hc
     have htwo : 2 ∣ m := even_iff_two_dvd.mp heven
-    have hcontr := sharing_dvd (by decide : 1 < 2) htwo (dvd_mul_right 2 q)
-      (show 0 < 2 * q by positivity)
+    have hcontr := sharing_dvd (by decide : 1 < 2) htwo (dvd_mul_right 2 q) hq2
     have hcg : Nat.gcd m (2 * q) = 1 := by simpa only [hfinal] using hc
     omega
 
