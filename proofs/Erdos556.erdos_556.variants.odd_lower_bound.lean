@@ -25,7 +25,7 @@ lemma oddCycleRamseySetNonempty (n : ℕ) :
       test i {a, b} = true ↔ (c i).Adj a b := by
     simp only [test, decide_eq_true_eq]
     change (c i).IsClique (↑({a, b} : Finset (Fin N)) : Set (Fin N)) ↔ _
-    simp [Finset.coe_pair, isClique_pair, hab]
+    simp [isClique_pair, hab]
   have copy_of_clique (S : Finset (Fin N)) (hcard : S.card = n) (i : Fin 3)
       (h : ∀ a ∈ S, ∀ b ∈ S, a ≠ b → (c i).Adj a b) :
       (cycleGraph n).IsContained (c i) := by
@@ -45,7 +45,7 @@ lemma oddCycleRamseySetNonempty (n : ℕ) :
   · rcases Combinatorics.Diagonal.hasRamseyProperty_choose n n (test 1) S
         (by rw [hS]) with ⟨T, hTS, hT, h1⟩ | ⟨T, _, hT, h1⟩
     · refine ⟨2, copy_of_clique T hT 2 fun x hx y hy hne => ?_⟩
-      have h : (⨆ i, c i).Adj x y := by simpa only [hc.1, top_adj] using hne
+      have h : (⨆ i, c i).Adj x y := by simpa only [← hc.1, top_adj] using hne
       obtain ⟨i, hi⟩ := iSup_adj.mp h
       have hz := pair_test h0 (hTS hx) (hTS hy) hne
       have ho := pair_test h1 hx hy hne
