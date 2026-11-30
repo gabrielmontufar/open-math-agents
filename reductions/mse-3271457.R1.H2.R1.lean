@@ -33,7 +33,9 @@ private theorem increasing_weight :
   have h2 : (Nat.nth Nat.Prime j) ^ (Nat.nth Nat.Prime i) ≤
       (Nat.nth Nat.Prime j) ^ (Nat.nth Nat.Prime j) :=
     Nat.pow_le_pow_right (by omega) hlt.le
-  exact_mod_cast h1.trans_le h2
+  change (Nat.nth Nat.Prime i : ℤ) ^ Nat.nth Nat.Prime i <
+    (Nat.nth Nat.Prime j : ℤ) ^ Nat.nth Nat.Prime j
+  exact_mod_cast (h1.trans_le h2)
 
 private theorem alternating_succ (n : ℕ) :
     alternatingPrimePowerSum (n + 1) = alternatingPrimePowerSum n +
@@ -88,6 +90,10 @@ private theorem alternating_four_value : alternatingPrimePowerSum 4 = 820441 := 
   norm_num [alternatingPrimePowerSum, Finset.sum_range_succ, Nat.nth_prime_zero_eq_two,
     Nat.nth_prime_one_eq_three, h5, h7]
 
+set_option maxRecDepth 16384 in
+private theorem prime_820441 : Nat.Prime 820441 := by
+  decide +kernel
+
 end
 
 theorem main : H1 → H2 → OMA.R_mse_3271457_R1.H2 := by
@@ -95,11 +101,16 @@ theorem main : H1 → H2 → OMA.R_mse_3271457_R1.H2 := by
   by_cases hSmall : n = 2 ∨ n = 4
   · rcases hSmall with rfl | rfl
     · rw [alternating_two_value]
-      norm_num
+      refine ⟨fun _ => Or.inl rfl, fun _ => ?_⟩
+      change Nat.Prime 23
+      decide
     · rw [alternating_four_value]
-      norm_num
+      refine ⟨fun _ => Or.inr rfl, fun _ => ?_⟩
+      change Nat.Prime 820441
+      exact prime_820441
   · refine ⟨?_, fun h => (hSmall h).elim⟩
     intro hPrime
+    exfalso
     by_cases hOdd : n % 2 = 1
     · have hEq : 2 * (n / 2) + 1 = n := by omega
       have hNeg := odd_negative (n / 2)
