@@ -4,11 +4,9 @@ import FormalConjectures.WrittenOnTheWallII.Test
 
 open SimpleGraph Matrix Polynomial WrittenOnTheWallII.Test
 
-set_option maxHeartbeats 1000000 in
-set_option maxRecDepth 4000 in
 theorem OMA.solution : type_of% @WrittenOnTheWallII.Test.petersen_cvetkovic := by
   let A := PetersenGraph.adjMatrix ℚ
-  let B : Matrix PetersenVertex (Fin 5) ℚ := of fun v i => if i ∈ v.1 then 1 else 0
+  let B : Matrix PetersenVertex (Fin 5) ℚ := of fun v i ↦ if i ∈ v.1 then 1 else 0
   let J : Matrix (Fin 5) (Fin 5) ℚ := vecMulVec 1 1
   let D := B * ((1 / 4 : ℚ) • J - 1)
   have h₁ : A - 1 = D * Bᵀ := by decide +kernel
@@ -23,7 +21,7 @@ theorem OMA.solution : type_of% @WrittenOnTheWallII.Test.petersen_cvetkovic := b
     ext i j
     simp [A, adjMatrix_apply, apply_ite]
   have hr : (PetersenGraph.adjMatrix ℝ).charpoly =
-      ((3 ::ₘ 1 ::ₘ 1 ::ₘ 1 ::ₘ 1 ::ₘ 1 ::ₘ -2 ::ₘ -2 ::ₘ -2 ::ₘ -2 ::ₘ 0 : Multiset ℝ).map fun a => X-C a).prod := by
+      ((3 ::ₘ 1 ::ₘ 1 ::ₘ 1 ::ₘ 1 ::ₘ 1 ::ₘ -2 ::ₘ -2 ::ₘ -2 ::ₘ -2 ::ₘ 0 : Multiset ℝ).map fun a ↦ X-C a).prod := by
     rw [hm, charpoly_map, hp]
     simp [C_ofNat]
     ring
