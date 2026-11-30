@@ -266,14 +266,16 @@ private lemma centroidDisk {f : ℂ[X]} {n : ℕ} (hn : 0 < n) (w : Fin n → �
   have hn' : 0 < (n : ℝ) := by exact_mod_cast hn
   have hc : (n : ℂ) * c = ∑ i, w i := by
     have hnC : (n : ℂ) ≠ 0 := by exact_mod_cast hn.ne'
-    rw [c, mul_comm, div_mul_cancel₀ _ hnC]
+    dsimp only [c]
+    rw [mul_comm, div_mul_cancel₀ _ hnC]
   refine ⟨c, fun z hz => ?_⟩
   have cross : ∑ i, (z * starRingEnd ℂ (w i)).re =
       (n : ℝ) * (z * starRingEnd ℂ c).re := by
     change (∑ i, Complex.reLm (z * starRingEnd ℂ (w i))) = _
-    rw [← map_sum Complex.reLm, ← mul_sum, ← map_sum (starRingEnd ℂ), ← hc, map_mul,
-      map_natCast, show z * ((n : ℂ) * starRingEnd ℂ c) =
+    rw [← map_sum Complex.reLm, ← mul_sum, ← map_sum (starRingEnd ℂ), ← hc,
+      map_mul (starRingEnd ℂ), map_natCast (starRingEnd ℂ), show z * ((n : ℂ) * starRingEnd ℂ c) =
         (n : ℂ) * (z * starRingEnd ℂ c) by ring]
+    change ((n : ℂ) * (z * starRingEnd ℂ c)).re = _
     simp [Complex.mul_re]
   have hrw : ∑ i, ‖w i‖^2 ≤ (n : ℝ)*r^2 := calc
     _ ≤ ∑ _i : Fin n, r^2 := sum_le_sum fun i _ => by
