@@ -431,60 +431,49 @@ private def systems : List (Table × Table × Table) := [
 private def labels : List Nat := [0, 1, 2, 3]
 private def points : Array Nat := #[0, 1, 2, 3]
 private def codes : List Nat := List.range 24
+private def linearCodes : List Nat := List.range 6
 
 private def cell (table : Table) (i j : Nat) : Nat :=
   (table[i]!)[j]!
 
-private def rowValue (code index : Nat) : Nat := cell permutations code index
-
 private def occurrences (test : Nat → Bool) : Nat := (labels.filter test).length
 
-private def knownProfile (table : Table) : Bool :=
-  let largest := fun j => labels.foldl (fun best l =>
-    max best (occurrences (fun u => cell table u j == l))) 0
-  occurrences (fun j => largest j == 1) == 1 &&
-    occurrences (fun j => largest j == 2) == 3
+private def countOnes (P : Table) : Nat :=
+  labels.foldl (fun total j => total + occurrences (fun l =>
+    occurrences (fun u => cell P u j == l) == 1)) 0
 
 private def candidateRows (W : Table) : List Nat :=
   codes.filter (fun code => labels.all (fun c =>
-    labels.any (fun x => cell W c x == rowValue code c)))
+    labels.any (fun x => cell W c x == cell permutations code c)))
 
 private def vMatches (W V : Table) : Bool :=
   labels.all (fun c => labels.all (fun b =>
     occurrences (fun j => cell V j c == b) == occurrences (fun a => cell W c a == b)))
 
-private def columnsDisjoint (Z : Table) (i j a b : Nat) : Bool :=
-  labels.all (fun k => cell Z i (rowValue a k) != cell Z j (rowValue b k))
+private def invertibleDifference (left right : Array Nat) : Bool :=
+  let x := left[1]! ^^^ right[1]!
+  let y := left[2]! ^^^ right[2]!
+  x != 0 && y != 0 && x != y
 
-private def yTable (Z X : Table) : Table :=
-  points.map (fun k => points.map (fun j => cell Z j (cell X j k)))
+private def checkLinearParts (Z : Table) (a b c : Nat) : Bool :=
+  let X := #[points, permutations[a]!, permutations[b]!, permutations[c]!]
+  let Y := points.map (fun j => points.map (fun k => cell Z j (cell X j k)))
+  if labels.all (fun j => labels.all (fun l => j == l || !(invertibleDifference Y[j]! Y[l]!))) then
+    decide (labels.foldl (fun total j => total + occurrences (fun l =>
+      invertibleDifference X[j]! Y[l]!)) 0 ≤ 8)
+  else true
 
-private def matrixProfile (Y X : Table) : Bool :=
-  let largest := fun j => labels.foldl (fun best l =>
-    max best (occurrences (fun k => cell Y k l == cell X j k))) 0
-  occurrences (fun j => largest j == 1) == 1 &&
-    occurrences (fun j => largest j == 2) == 3
-
-private def noX (Z : Table) : Bool :=
-  codes.all (fun a =>
-    if columnsDisjoint Z 0 1 0 a then
-      codes.all (fun b =>
-        if columnsDisjoint Z 0 2 0 b && columnsDisjoint Z 1 2 a b then
-          codes.all (fun c =>
-            if columnsDisjoint Z 0 3 0 c && columnsDisjoint Z 1 3 a c &&
-              columnsDisjoint Z 2 3 b c then
-              let X := #[points, permutations[a]!, permutations[b]!, permutations[c]!]
-              !matrixProfile (yTable Z X) X
-            else true)
-        else true)
-    else true)
+private def checkZ (Z : Table) : Bool :=
+  let linear := points.map (fun j => points.map (fun s => cell Z j s ^^^ cell Z j 0))
+  (labels.all (fun j => cell linear j 3 == (cell linear j 1 ^^^ cell linear j 2))) &&
+    linearCodes.all (fun a => linearCodes.all (fun b => linearCodes.all (checkLinearParts linear a b)))
 
 private def checkV (inverseD W : Table) (a b c d : Nat) : Bool :=
   let V := #[permutations[a]!, permutations[b]!, permutations[c]!, permutations[d]!]
   if vMatches W V then
     let inverseV := #[inverses[a]!, inverses[b]!, inverses[c]!, inverses[d]!]
     let Z := points.map (fun j => points.map (fun s => cell inverseD s (cell inverseV j s)))
-    noX Z
+    checkZ Z
   else true
 
 private def checkSystem (sys : Table × Table × Table) : Bool :=
@@ -492,7 +481,7 @@ private def checkSystem (sys : Table × Table × Table) : Bool :=
   let inverseD := sys.2.1
   let W := sys.2.2
   let rows := candidateRows W
-  knownProfile P && rows.all (fun a => rows.all (fun b => rows.all (fun c => rows.all (fun d =>
+  countOnes P == 10 && rows.all (fun a => rows.all (fun b => rows.all (fun c => rows.all (fun d =>
     if a ≤ b ∧ b ≤ c ∧ c ≤ d then checkV inverseD W a b c d else true))))
 
 set_option maxRecDepth 8192 in
