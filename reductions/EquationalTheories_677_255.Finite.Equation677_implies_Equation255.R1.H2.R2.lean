@@ -845,7 +845,15 @@ private theorem inverseParameter (rows : Point → Fin 24) (first : rows 0 = 0) 
   have h₁ := (rows 1).isLt
   have h₂ := (rows 2).isLt
   have h₃ := (rows 3).isLt
-  fin_cases x <;> norm_num [parameter, encodeInverses, first] <;> omega
+  fin_cases x
+  · change parameter (encodeInverses rows) 0 = (rows 0).val
+    simp [parameter, first]
+  · change parameter (encodeInverses rows) 1 = (rows 1).val
+    norm_num [parameter, encodeInverses] at * <;> omega
+  · change parameter (encodeInverses rows) 2 = (rows 2).val
+    norm_num [parameter, encodeInverses] at * <;> omega
+  · change parameter (encodeInverses rows) 3 = (rows 3).val
+    norm_num [parameter, encodeInverses] at * <;> omega
 
 private theorem addressByCode (f : Equiv.Perm Point) (z : Point) :
     addresses z.val (codeOf f).val = 4 * (f.symm z).val + (f.symm (f.symm z)).val := by
