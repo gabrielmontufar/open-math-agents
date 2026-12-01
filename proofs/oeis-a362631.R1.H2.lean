@@ -16,7 +16,8 @@ private theorem head_at (k : ℕ) : (terms k).headD 0 = a (k + 3) := by
       rw [if_neg (by omega : ¬ k.succ + 3 ≤ 3), show k.succ + 3 - 3 = k.succ by omega]
 
 private theorem next_at (k : ℕ) : a (k + 4) = next (terms k) := by
-  rw [show k + 4 = (k + 1) + 3 by omega, ← head_at, terms_succ] <;> rfl
+  rw [show k + 4 = (k + 1) + 3 by omega, ← head_at, terms_succ]
+  rfl
 
 private theorem pair_at (k : ℕ) : ∃ l, terms k = a (k + 3) :: a (k + 2) :: l := by
   cases k with
@@ -26,7 +27,8 @@ private theorem pair_at (k : ℕ) : ∃ l, terms k = a (k + 3) :: a (k + 2) :: l
       obtain ⟨x, l, hl⟩ := List.exists_cons_of_ne_nil hn
       refine ⟨l, ?_⟩
       rw [show k.succ + 3 = k + 4 by omega, show k.succ + 2 = k + 3 by omega,
-        next_at k, ← head_at k, terms_succ, hl] <;> rfl
+        next_at k, ← head_at k, terms_succ, hl]
+      rfl
 
 private theorem mem_terms (k m : ℕ) : m ∈ terms k ↔ ∃ i : ℕ, 0 < i ∧ i ≤ k + 3 ∧ a i = m := by
   induction k with
@@ -100,7 +102,8 @@ private theorem step {n : ℕ} (hn : 4 ≤ n) :
   have hnext : a (k + 4) = if h : choices.Nonempty then
       sInf {m : ℕ | 0 < m ∧ m ∉ terms k ∧ choices.max' h ∣ m}
       else sInf {m : ℕ | 0 < m ∧ m ∉ terms k} := by
-    rw [next_at, hl] <;> rfl
+    rw [next_at, hl]
+    rfl
   by_cases h : choices.Nonempty
   · let r := choices.max' h
     have hr := (hchoice r).mp (Finset.max'_mem choices h)
@@ -121,27 +124,80 @@ private theorem a_pos {i : ℕ} (hi : 0 < i) : 0 < a i := by
   · obtain ⟨_, _, _, ha, _⟩ := step (show 4 ≤ i by omega)
     exact ha
 
-private theorem smaller_prime_before {j p q : ℕ} (hj : 0 < j) (hq : q.Prime)
-    (hjq : a j = q) (hp : p.Prime) (hpq : p < q) : ∃ i, 0 < i ∧ i < j ∧ a i = p := by
+private theorem earlier_ne_later {i j : ℕ} (hi : 0 < i) (hij : i < j) :
+    a i ≠ a j := by
+  by_cases hj3 : j ≤ 3
+  · rw [early (by omega : i ≤ 3), early hj3]
+    exact ne_of_lt hij
+  · obtain ⟨_, _, _, _, _, fresh, _⟩ := step (by omega : 4 ≤ j)
+    exact fresh i hi hij
+
+private theorem a_injective_pos {i j : ℕ} (hi : 0 < i) (hj : 0 < j) (h : a i = a j) :
+    i = j := by
+  by_contra different
+  rcases lt_or_gt_of_ne different with hij | hji
+  · exact earlier_ne_later hi hij h
+  · exact earlier_ne_later hj hji h.symm
+
+private theorem larger_prime_factor (B : ℕ) (hB : 3 ≤ B) :
+    ∃ i q : ℕ, 0 < i ∧ q.Prime ∧ B < q ∧ q ∣ a i := by
+  by_contra absent
+  obtain ⟨Q, hBQ, hQ⟩ := Nat.exists_infinite_primes (B + 1)
+  have avoids (i : ℕ) (hi : 0 < i) : ¬ Q ∣ a i := by
+    intro hd
+    exact absent ⟨i, Q, hi, hQ, by omega, hd⟩
+  have small (i : ℕ) : a (i + 1) ≤ B * Q := by
+    by_cases hi3 : i + 1 ≤ 3
+    · rw [early hi3]
+      exact hi3.trans (hB.trans (Nat.le_mul_of_pos_right _ hQ.pos))
+    obtain ⟨r, hr, kind, _, _, _, choose, _⟩ := step (show 4 ≤ i + 1 by omega)
+    have hR : r ≤ B := by
+      rcases kind with one | ⟨prime, divides⟩
+      · omega
+      · by_contra! h
+        exact absent ⟨i + 1 - 2, r, by omega, prime, h, divides⟩
+    have fresh (j : ℕ) (hj : 0 < j) (_ : j < i + 1) : a j ≠ r * Q := by
+      intro he
+      apply avoids j hj
+      rw [he]
+      exact dvd_mul_left Q r
+    exact (choose (r * Q) (Nat.mul_pos hr hQ.pos) fresh (dvd_mul_right _ _)).trans
+      (Nat.mul_le_mul_right Q hR)
+  have distinct : Function.Injective (fun i : ℕ => a (i + 1)) := by
+    intro i j eq
+    have he := a_injective_pos (show 0 < i + 1 by omega) (show 0 < j + 1 by omega) eq
+    omega
+  have bounded : (Set.range (fun i : ℕ => a (i + 1))).Finite := by
+    apply (Set.finite_Iic (B * Q)).subset
+    rintro _ ⟨i, rfl⟩
+    exact small i
+  exact (Set.infinite_range_of_injective distinct) bounded
+
+/-- A larger prime factor forces the appearance of `p` by the following step.
+If the boundary term is prime, that term cannot delay the appearance. -/
+private theorem prime_appears_by {j p ceiling : ℕ} (hj : 0 < j) (hp : p.Prime)
+    (more : ∃ s : ℕ, s.Prime ∧ p < s ∧ s ∣ a j) (jle : j ≤ ceiling)
+    (atBoundary : j = ceiling → (a j).Prime) :
+    ∃ i, 0 < i ∧ i ≤ ceiling ∧ a i = p := by
   classical
   by_cases hp3 : p ≤ 3
   · refine ⟨p, hp.pos, ?_, early hp3⟩
     by_contra! h
+    obtain ⟨s, _, hps, hs⟩ := more
+    have hsa := Nat.le_of_dvd (a_pos hj) hs
     have hx := early (show j ≤ 3 by omega)
     omega
   have hp4 : 4 ≤ p := by omega
   by_contra habsent
-  have hpabs (i : ℕ) (hi : 0 < i) (hij : i ≤ j) : a i ≠ p := by
-    intro h
-    have hij' : i < j := lt_of_le_of_ne hij (by rintro rfl; omega)
-    exact habsent ⟨i, hi, hij', h⟩
+  have hpabs (i : ℕ) (hi : 0 < i) (hceil : i ≤ ceiling) : a i ≠ p :=
+    fun h => habsent ⟨i, hi, hceil, h⟩
   let above (i : ℕ) := 0 < i ∧ ∃ s : ℕ, s.Prime ∧ p < s ∧ s ∣ a i
-  have hqdiv : q ∣ a j := by rw [hjq] <;> exact dvd_refl q
-  have hjabove : above j := ⟨hj, q, hq, hpq, hqdiv⟩
+  have hjabove : above j := ⟨hj, more⟩
   have hex : ∃ i, above i := ⟨j, hjabove⟩
   let w := Nat.find hex
   obtain ⟨hwpos, s, hs, hps, hsw⟩ : above w := Nat.find_spec hex
   have wle : w ≤ j := Nat.find_min' hex hjabove
+  have wceiling : w ≤ ceiling := wle.trans jle
   have no_above {i : ℕ} (hi : i < w) : ¬above i := Nat.find_min hex hi
   have hw4 : 4 ≤ w := by
     by_contra! h
@@ -179,10 +235,10 @@ private theorem smaller_prime_before {j p q : ℕ} (hj : 0 < j) (hq : q.Prime)
     exact (not_le_of_gt (Nat.mul_lt_mul_of_pos_left hps hr)) hle
   have hrne : r ≠ p := by
     intro he
-    have hle := hmin p hp.pos (fun i hi hlt => hpabs i hi (hlt.le.trans wle))
-      (by rw [he] <;> exact dvd_refl p)
+    have hle := hmin p hp.pos (fun i hi hlt => hpabs i hi (hlt.le.trans wceiling))
+      (by simpa only [he] using dvd_refl p)
     have hpdiv : p ∣ a w := by simpa only [he] using hrd
-    exact hpabs w hwpos wle (le_antisymm hle (Nat.le_of_dvd haw hpdiv))
+    exact hpabs w hwpos wceiling (le_antisymm hle (Nat.le_of_dvd haw hpdiv))
   have hnw : ¬p ∣ a w := by
     rw [hprod, Nat.Prime.dvd_mul hp]
     rintro (h | h)
@@ -190,18 +246,19 @@ private theorem smaller_prime_before {j p q : ℕ} (hj : 0 < j) (hq : q.Prime)
     · rcases (Nat.dvd_prime hs).mp h with h | h
       · exact hp.ne_one h
       · omega
-  have hwl : w < j := by
+  have hwl : w < ceiling := by
     by_contra! h
     have we : w = j := by omega
+    have hwprime : (a w).Prime := by
+      rw [we]
+      exact atBoundary (by omega)
+    have hsle := Nat.le_of_dvd haw hsw
     have hr1 : r = 1 := by
-      rcases hkind with h | ⟨hrp, _⟩
-      · exact h
-      · have hh : r ∣ q := by rwa [we, hjq] at hrd
-        rcases (Nat.dvd_prime hq).mp hh with h | h
-        · exact h
-        · omega
-    have hh := hmin p hp.pos (fun i hi hlt => hpabs i hi (hlt.le.trans wle)) (by rw [hr1]; exact one_dvd p)
-    rw [we, hjq] at hh
+      rcases (Nat.dvd_prime hwprime).mp hrd with one | same
+      · exact one
+      · omega
+    have hh := hmin p hp.pos (fun i hi hlt => hpabs i hi (hlt.le.trans wceiling))
+      (by rw [hr1]; exact one_dvd p)
     omega
   obtain ⟨t, ht, htw, htd⟩ := hearlier
   have hb : ∃ i, t < i ∧ ¬ p ∣ a i := ⟨w, htw, hnw⟩
@@ -229,28 +286,32 @@ private theorem smaller_prime_before {j p q : ℕ} (hj : 0 < j) (hq : q.Prime)
       by_contra! he
       exact no_above (show u + 1 - 2 < w by omega) ⟨by omega, z, hz, he, hzd⟩
   have hle := hu_min p hp.pos (fun i hi hlt => hpabs i hi (by omega))
-    (by rw [hselect] <;> exact dvd_refl p)
+    (by simpa only [hselect] using dvd_refl p)
   have hdiv' : p ∣ a (u + 1) := by simpa only [hselect] using hdiv
   have hge := Nat.le_of_dvd ha hdiv'
   exact hpabs (u + 1) (by omega) (by omega) (le_antisymm hle hge)
 
 theorem prime_order : OMA.R_oeis_a362631_R1.H2 := by
   intro i j hi hj hpi hpj hlt
-  obtain ⟨k, hk, hkj, he⟩ := smaller_prime_before hj hpj rfl hpi hlt
-  suffices h : k = i by omega
-  by_contra hne
-  rcases lt_or_gt_of_ne hne with h | h
-  · by_cases hi3 : i ≤ 3
-    · rw [early hi3, early (by omega : k ≤ 3)] at he
-      omega
-    · obtain ⟨_, _, _, _, _, hnew, _⟩ := step (by omega : 4 ≤ i)
-      exact hnew k hk h he
-  · by_cases hk3 : k ≤ 3
-    · rw [early hk3, early (by omega : i ≤ 3)] at he
-      omega
-    · obtain ⟨_, _, _, _, _, hnew, _⟩ := step (by omega : 4 ≤ k)
-      exact hnew i hi h he.symm
+  obtain ⟨k, hk, hkj, he⟩ := prime_appears_by hj hpi ⟨a j, hpj, hlt, dvd_refl _⟩
+    (show j ≤ j by rfl) (fun _ => hpj)
+  have eq := a_injective_pos hk hi he
+  exact lt_of_le_of_ne (by simpa only [eq] using hkj)
+    (fun same => (ne_of_lt hlt) (congrArg a same))
+
+theorem every_prime_occurs (p : ℕ) (hp : p.Prime) :
+    ∃ i : ℕ, 0 < i ∧ a i = p := by
+  obtain ⟨j, s, hj, hprime, hbig, divides⟩ :=
+    larger_prime_factor (max p 3) (le_max_right _ _)
+  have hps : p < s := (le_max_left p 3).trans_lt hbig
+  obtain ⟨i, hi, _, eq⟩ := prime_appears_by hj hp ⟨s, hprime, hps, divides⟩
+    (show j ≤ j + 1 by omega) (fun h => (by omega : False).elim)
+  exact ⟨i, hi, eq⟩
+
+theorem primes_in_order_and_complete :
+    (∀ p : ℕ, p.Prime → ∃ i : ℕ, 0 < i ∧ a i = p) ∧ OMA.R_oeis_a362631_R1.H2 :=
+  ⟨every_prime_occurs, prime_order⟩
 
 end A362631PrimeOrder
 
-theorem OMA.solution : OMA.R_oeis_a362631_R1.H2 := A362631PrimeOrder.prime_order
+theorem OMA.solution : OMA.R_oeis_a362631_R1.H2 := A362631PrimeOrder.primes_in_order_and_complete.2
