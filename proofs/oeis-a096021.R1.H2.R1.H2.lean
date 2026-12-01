@@ -249,7 +249,8 @@ private theorem squareSeries_eq_moment (multiplier : ℕ) :
   have hfilter : (Finset.range (2 ^ 10)).filter (fun j => j < 814) = Finset.range 814 := by
     ext j
     simp only [Finset.mem_filter, Finset.mem_range]
-    norm_num <;> omega
+    norm_num
+    omega
   calc
     _ = ∑ j ∈ Finset.range (2 ^ 10),
         if j < 814 then ((2 ^ 24 : ℕ) ^ ((j + 1) ^ 2)) ^ multiplier else 0 := by
@@ -309,8 +310,9 @@ private theorem fiberCount_le (cap m : ℕ) : fiberCount cap m ≤ cap ^ 2 := by
   refine Finset.card_le_card_of_injOn (fun t : TripleIndex => (t.1, t.2.1)) ?_ ?_
   · intro t ht
     obtain ⟨hk, hj, _⟩ := (mem_tripleIndices cap t).mp (Finset.mem_filter.mp ht).1
-    simp only [Finset.mem_product, Finset.mem_range]
-    exact ⟨hk, hj.trans hk⟩
+    change (t.1, t.2.1) ∈ (Finset.range cap ×ˢ Finset.range cap)
+    exact Finset.mem_product.mpr
+      ⟨Finset.mem_range.mpr hk, Finset.mem_range.mpr (hj.trans hk)⟩
   · rintro ⟨k, j, i⟩ ht ⟨k', j', i'⟩ hu heq
     have hk : k = k' := congrArg Prod.fst heq
     have hj : j = j' := congrArg Prod.snd heq
@@ -382,7 +384,7 @@ private theorem fiber_weight_sum (cap : ℕ) :
   calc
     fiberCount cap m * (2 ^ 24 : ℕ) ^ m =
         ∑ _t ∈ (tripleIndices cap).filter (fun t => squaredTotal t = m), (2 ^ 24 : ℕ) ^ m := by
-      simp [fiberCount, nsmul_eq_mul]
+      simp [fiberCount]
     _ = _ := by
       apply Finset.sum_congr rfl
       intro t ht
