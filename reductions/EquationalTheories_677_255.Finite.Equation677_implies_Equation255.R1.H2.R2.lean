@@ -607,4 +607,198 @@ private lemma nextPFormula (j : J) (k : K) :
   have eq := congrArg (fun x => (rows.Y k).symm ((rows.X j).symm x)) (rows.nextUYX j k)
   simpa only [Equiv.symm_apply_apply] using eq.symm
 
+private def forwardRows : Array Nat := #[
+  228, 180, 216, 120, 156, 108, 225, 177,
+  201, 57, 141, 45, 210, 114, 198, 54,
+  78, 30, 147, 99, 135, 39, 75, 27]
+
+
+private def inverseRows : Array Nat := #[
+  228, 180, 216, 156, 120, 108, 225, 177,
+  210, 147, 114, 99, 201, 141, 198, 135,
+  78, 75, 57, 45, 54, 39, 30, 27]
+
+
+private abbrev Point := Fin 4
+
+private def readRow (table : Array Nat) (i : Fin 24) (x : Point) : Point :=
+  ⟨(table[i.val]! >>> (2 * x.val)) % 4, Nat.mod_lt _ (by decide)⟩
+
+private theorem rowInverses : ∀ (i : Fin 24) (x : Point),
+    readRow inverseRows i (readRow forwardRows i x) = x ∧
+      readRow forwardRows i (readRow inverseRows i x) = x := by
+  decide +kernel
+
+private def decodePerm (i : Fin 24) : Equiv.Perm Point where
+  toFun := readRow forwardRows i
+  invFun := readRow inverseRows i
+  left_inv x := (rowInverses i x).1
+  right_inv x := (rowInverses i x).2
+
+private theorem rowValuesInjective : ∀ (i j : Fin 24),
+    (readRow forwardRows i 0, readRow forwardRows i 1, readRow forwardRows i 2) =
+      (readRow forwardRows j 0, readRow forwardRows j 1, readRow forwardRows j 2) → i = j := by
+  decide +kernel
+
+private theorem decodeInjective : Function.Injective decodePerm := by
+  intro i j hij
+  exact rowValuesInjective i j
+    (congrArg (fun f : Equiv.Perm Point => (f 0, f 1, f 2)) hij)
+
+private theorem decodeSurjective : Function.Surjective decodePerm := by
+  refine ((Fintype.bijective_iff_injective_and_card decodePerm).mpr ⟨decodeInjective, ?_⟩).2
+  simp [Fintype.card_perm] <;> decide
+
+private noncomputable def codeOf : Equiv.Perm Point ≃ Fin 24 :=
+  (Equiv.ofBijective decodePerm ⟨decodeInjective, decodeSurjective⟩).symm
+
+private theorem decodeCodeOf (f : Equiv.Perm Point) : decodePerm (codeOf f) = f :=
+  codeOf.symm_apply_apply f
+
+private theorem decodeZero : decodePerm 0 = Equiv.refl Point := by
+  apply Equiv.ext
+  intro x
+  fin_cases x <;> decide +kernel
+
+private theorem codeOfRefl : codeOf (Equiv.refl Point) = 0 := by
+  apply decodeInjective
+  rw [decodeCodeOf, decodeZero]
+
+private noncomputable def fourLabels {X : Type} [Finite X] (card : Nat.card X = 4) :
+    X ≃ Point :=
+  letI : Fintype X := Fintype.ofFinite X
+  Fintype.equivFinOfCardEq (by simpa only [Nat.card_eq_fintype_card] using card)
+
+private def putFirst {X : Type} (label : X ≃ Point) (marked : X) : X ≃ Point :=
+  label.trans (Equiv.swap (label marked) 0)
+
+private theorem putFirst_zero {X : Type} (label : X ≃ Point) (marked : X) :
+    putFirst label marked marked = 0 := by
+  simp [putFirst]
+
+private def mapRow {X Y : Type} (lx : X ≃ Point) (ly : Y ≃ Point) (f : X ≃ Y) :
+    Equiv.Perm Point := (lx.symm.trans f).trans ly
+
+private theorem mapRowInjective {X Y : Type} (lx : X ≃ Point) (ly : Y ≃ Point) :
+    Function.Injective (mapRow lx ly) := by
+  intro f g h
+  apply Equiv.ext
+  intro x
+  apply ly.injective
+  simpa only [mapRow, Equiv.trans_apply, Equiv.symm_apply_apply] using
+    congrArg (fun p : Equiv.Perm Point => p (lx x)) h
+
+private structure Labelling (B C A F J K L : Type) where
+  b : B ≃ Point
+  c : C ≃ Point
+  a : A ≃ Point
+  f : F ≃ Point
+  j : J ≃ Point
+  k : K ≃ Point
+  l : L ≃ Point
+
+private def labelRows {B C A F J K L : Type}
+    (data : TranslationData B C A F J K L) (lab : Labelling B C A F J K L) :
+    TranslationData Point Point Point Point Point Point Point where
+  P u := mapRow lab.b lab.b (data.P (lab.a.symm u))
+  Q t := mapRow lab.a lab.f (data.Q (lab.b.symm t))
+  R t := mapRow lab.f lab.b (data.R (lab.b.symm t))
+  D s := mapRow lab.b lab.c (data.D (lab.b.symm s))
+  E c := mapRow lab.b lab.a (data.E (lab.c.symm c))
+  T f := mapRow lab.c lab.a (data.T (lab.f.symm f))
+  U c := mapRow lab.a lab.j (data.U (lab.c.symm c))
+  V j := mapRow lab.c lab.b (data.V (lab.j.symm j))
+  X j := mapRow lab.b lab.k (data.X (lab.j.symm j))
+  Y k := mapRow lab.j lab.b (data.Y (lab.k.symm k))
+  nextU j := mapRow lab.k lab.l (data.nextU (lab.j.symm j))
+  nextP l := mapRow lab.j lab.j (data.nextP (lab.l.symm l))
+  pqr u t := by
+    simpa only [mapRow, Equiv.trans_apply, Equiv.symm_apply_apply, Equiv.apply_symm_apply] using
+      congrArg lab.b (data.pqr (lab.a.symm u) (lab.b.symm t))
+  derq s t := by
+    simpa only [mapRow, Equiv.trans_apply, Equiv.symm_apply_apply, Equiv.apply_symm_apply] using
+      congrArg lab.b (data.derq (lab.b.symm s) (lab.b.symm t))
+  rdtq s f := by
+    simpa only [mapRow, Equiv.trans_apply, Equiv.symm_apply_apply, Equiv.apply_symm_apply] using
+      congrArg lab.f (data.rdtq (lab.b.symm s) (lab.f.symm f))
+  uvpe c a := by
+    simpa only [mapRow, Equiv.trans_apply, Equiv.symm_apply_apply, Equiv.apply_symm_apply] using
+      congrArg lab.a (data.uvpe (lab.c.symm c) (lab.a.symm a))
+  xydv j s := by
+    simpa only [mapRow, Equiv.trans_apply, Equiv.symm_apply_apply, Equiv.apply_symm_apply] using
+      congrArg lab.b (data.xydv (lab.j.symm j) (lab.b.symm s))
+  nextUYX j k := by
+    simpa only [mapRow, Equiv.trans_apply, Equiv.symm_apply_apply, Equiv.apply_symm_apply] using
+      congrArg lab.k (data.nextUYX (lab.j.symm j) (lab.k.symm k))
+
+private def IsNormalized {B C A F J K L : Type}
+    (data : TranslationData B C A F J K L) (marked : B) (lab : Labelling B C A F J K L) : Prop :=
+  let labelled := labelRows data lab
+  lab.b marked = 0 ∧ StrictMono (fun u => codeOf (labelled.P u)) ∧
+    (∀ u, labelled.P u 0 ≠ 0) ∧
+    codeOf (labelled.R 0).symm = 0 ∧ codeOf (labelled.D 0) = 0
+
+private theorem labelsByIncreasingCode {B C A F J K L : Type}
+    (data : TranslationData B C A F J K L) (marked : B)
+    (moves : ∀ u, data.P u marked ≠ marked)
+    (baseB : B ≃ Point) (baseA : A ≃ Point) (labelJ : J ≃ Point)
+    (labelK : K ≃ Point) (labelL : L ≃ Point) :
+    ∃ lab : Labelling B C A F J K L, IsNormalized data marked lab := by
+  let labelB := putFirst baseB marked
+  let codes := fun u : Point => codeOf (mapRow labelB labelB (data.P (baseA.symm u)))
+  let reorder := Tuple.sort codes
+  let labelA := baseA.trans reorder.symm
+  let labelF := (data.R marked).trans labelB
+  let labelC := (data.D marked).symm.trans labelB
+  let lab : Labelling B C A F J K L := ⟨labelB, labelC, labelA, labelF, labelJ, labelK, labelL⟩
+  have hzero : labelB marked = 0 := putFirst_zero baseB marked
+  have hmarked : labelB.symm 0 = marked := by
+    apply labelB.injective
+    simp [hzero]
+  have injectiveCodes : Function.Injective codes := by
+    intro x y h
+    apply baseA.symm.injective
+    apply pInjective data marked
+    apply mapRowInjective labelB labelB
+    exact codeOf.injective h
+  have ordered : StrictMono (fun u => codes (reorder u)) := by
+    intro x y hxy
+    apply lt_of_le_of_ne (Tuple.monotone_sort codes hxy.le)
+    intro heq
+    exact hxy.ne (reorder.injective (injectiveCodes heq))
+  have rZero : (labelRows data lab).R 0 = Equiv.refl Point := by
+    apply Equiv.ext
+    intro x
+    simp [labelRows, lab, mapRow, labelF, hmarked]
+  have dZero : (labelRows data lab).D 0 = Equiv.refl Point := by
+    apply Equiv.ext
+    intro x
+    simp [labelRows, lab, mapRow, labelC, hmarked]
+  refine ⟨lab, hzero, ordered, ?_, ?_, ?_⟩
+  · intro u hu
+    apply moves (labelA.symm u)
+    apply labelB.injective
+    simpa only [labelRows, lab, mapRow, Equiv.trans_apply, hmarked, hzero] using hu
+  · rw [rZero, Equiv.refl_symm, codeOfRefl]
+  · rw [dZero, codeOfRefl]
+
+private theorem labelsAtFailure {G : Type} [Magma G] [Finite G]
+    (h : Equation677 G) (r : Setoid G)
+    (hc : ∀ a b c d, r.r a c → r.r b d → r.r (a ◇ b) (c ◇ d))
+    (hq : ∀ b : G, r.r b (((b ◇ b) ◇ b) ◇ b))
+    (four : ∀ b : G, Nat.card (Fibre r b) = 4) (b : G)
+    (bad : b ≠ ((b ◇ b) ◇ b) ◇ b) :
+    let c := b ◇ b
+    let a := c ◇ b
+    let f := b ◇ a
+    let j := c ◇ a
+    let k := j ◇ b
+    let l := j ◇ k
+    ∃ lab : Labelling (Fibre r b) (Fibre r c) (Fibre r a) (Fibre r f)
+        (Fibre r j) (Fibre r k) (Fibre r l),
+      IsNormalized (translations h r hc hq b) ⟨b, r.refl b⟩ lab := by
+  exact labelsByIncreasingCode (translations h r hc hq b) ⟨b, r.refl b⟩
+    (nonfixingAt h r hc hq b bad) (fourLabels (four _)) (fourLabels (four _))
+    (fourLabels (four _)) (fourLabels (four _)) (fourLabels (four _))
+
 end OMA.E677AdjacentFibres
