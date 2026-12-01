@@ -1,4 +1,5 @@
 import OMAReductions.R_oeis_a362631_R1
+import Mathlib.NumberTheory.Bertrand
 
 namespace A362631PrimeOrder
 
@@ -357,6 +358,82 @@ theorem every_prime_occurs (p : ℕ) (hp : p.Prime) :
   obtain ⟨Q, hPQ, hQ⟩ := Nat.exists_infinite_primes (p + 1)
   obtain ⟨i, hi, _, eq⟩ := prime_index_bound p Q hp hQ (by omega)
   exact ⟨i, hi, eq⟩
+
+/-- Before the first prime factor larger than `B`, a single director has already
+selected all of its first `B` multiples. -/
+theorem common_multiple_prefix (B Q : ℕ) (hB : 3 ≤ B) (hQ : Q.Prime) (hBQ : B < Q) :
+    ∃ r : ℕ, 0 < r ∧ r ≤ B ∧ ∀ k : ℕ, 0 < k → k ≤ B →
+      ∃ i : ℕ, 0 < i ∧ i ≤ B * (Q - 1) ∧ a i = r * k := by
+  classical
+  obtain ⟨j, q, hj, hjle, hq, hBq, hqd⟩ := larger_prime_factor_by B Q hB hQ hBQ
+  let above (i : ℕ) := 0 < i ∧ ∃ s : ℕ, s.Prime ∧ B < s ∧ s ∣ a i
+  have candidate : above j := ⟨hj, q, hq, hBq, hqd⟩
+  have existsAbove : ∃ i, above i := ⟨j, candidate⟩
+  let w := Nat.find existsAbove
+  obtain ⟨hw, s, hs, hBs, hsw⟩ : above w := Nat.find_spec existsAbove
+  have hbound : w ≤ B * (Q - 1) + 1 := (Nat.find_min' existsAbove candidate).trans hjle
+  have before {i : ℕ} (hi : i < w) : ¬ above i := Nat.find_min existsAbove hi
+  have hw4 : 4 ≤ w := by
+    by_contra! h
+    have hle := Nat.le_of_dvd (a_pos hw) hsw
+    have hsmall := early (show w ≤ 3 by omega)
+    omega
+  obtain ⟨r, hr, kind, haw, hrw, _, minimal, _⟩ := step hw4
+  have hrB : r ≤ B := by
+    rcases kind with rfl | ⟨hp, hpr⟩
+    · omega
+    · by_contra! h
+      exact before (show w - 2 < w by omega) ⟨by omega, r, hp, h, hpr⟩
+  have unused (i : ℕ) (hi : 0 < i) (hiw : i < w) : a i ≠ r * s := by
+    intro he
+    exact before hiw ⟨hi, s, hs, hBs, by rw [he]; exact dvd_mul_left s r⟩
+  have product : a w = r * s := by
+    apply le_antisymm (minimal (r * s) (Nat.mul_pos hr hs.pos) unused (dvd_mul_right r s))
+    have hd : r * s ∣ a w := by
+      rcases kind with rfl | ⟨hp, _⟩
+      · simpa using hsw
+      · refine (hp.coprime_iff_not_dvd.mpr ?_).mul_dvd_of_dvd_of_dvd hrw hsw
+        intro divides
+        rcases (Nat.dvd_prime hs).mp divides with h | h
+        · exact hp.ne_one h
+        · omega
+    exact Nat.le_of_dvd haw hd
+  refine ⟨r, hr, hrB, ?_⟩
+  intro k hk hkB
+  by_contra absent
+  have missing (i : ℕ) (hi : 0 < i) (hiw : i < w) : a i ≠ r * k :=
+    fun he => absent ⟨i, hi, by omega, he⟩
+  have hmin := minimal (r * k) (Nat.mul_pos hr hk) missing (dvd_mul_right r k)
+  rw [product] at hmin
+  exact (not_le_of_gt (Nat.mul_lt_mul_of_pos_left (hkB.trans_lt hBs) hr)) hmin
+
+/-- The prefix of length `2 * (m*M)^2` contains the `M` distinct terms `r*m*k`. -/
+theorem multiples_by (m M : ℕ) (hm : 0 < m) (hM : 0 < M) :
+    ∃ r : ℕ, 0 < r ∧ ∀ k : ℕ, 0 < k → k ≤ M →
+      ∃ i : ℕ, 0 < i ∧ i ≤ 2 * (m * M) ^ 2 ∧ a i = r * m * k := by
+  have hBpos : 0 < m * M := Nat.mul_pos hm hM
+  by_cases hB : 3 ≤ m * M
+  · obtain ⟨Q, hQ, hBQ, hQle⟩ := Nat.exists_prime_lt_and_le_two_mul (m * M) hBpos.ne'
+    obtain ⟨r, hr, _, present⟩ := common_multiple_prefix (m * M) Q hB hQ hBQ
+    refine ⟨r, hr, ?_⟩
+    intro k hk hkM
+    obtain ⟨i, hi, hiBound, eq⟩ :=
+      present (m * k) (Nat.mul_pos hm hk) (Nat.mul_le_mul_left m hkM)
+    have bound : i ≤ 2 * (m * M) ^ 2 := calc
+      i ≤ (m * M) * (Q - 1) := hiBound
+      _ ≤ (m * M) * (2 * (m * M)) := Nat.mul_le_mul_left _ (by omega)
+      _ = 2 * (m * M) ^ 2 := by ring
+    exact ⟨i, hi, bound, by simpa only [Nat.mul_assoc] using eq⟩
+  · refine ⟨1, by decide, ?_⟩
+    intro k hk hkM
+    have z : m * k ≤ m * M := Nat.mul_le_mul_left m hkM
+    have hsmall : m * k ≤ 3 := by omega
+    have bound : m * k ≤ 2 * (m * M) ^ 2 := calc
+      m * k ≤ m * M := z
+      _ = (m * M) * 1 := by simp
+      _ ≤ (m * M) * (2 * (m * M)) := Nat.mul_le_mul_left _ (by omega)
+      _ = 2 * (m * M) ^ 2 := by ring
+    exact ⟨m * k, Nat.mul_pos hm hk, bound, by simpa only [one_mul] using early hsmall⟩
 
 end A362631PrimeOrder
 
