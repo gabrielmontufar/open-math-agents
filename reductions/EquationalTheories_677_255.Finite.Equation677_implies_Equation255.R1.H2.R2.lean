@@ -595,7 +595,7 @@ private theorem bitOfValueMask (a : Fin 16) (v : Fin 4) {i : Nat} (within : i < 
   · have hDigit := identityDigit ⟨a.val % 4, Nat.mod_lt _ (by decide)⟩
     change digit forwardRows[0]! (a.val % 4) = a.val % 4 at hDigit
     by_cases heq : a.val % 4 = v.val
-    · simp [valueMask, parameter, hzero, hDigit, heq, allLanes, lowBitsBit, within]
+    · simp [valueMask, parameter, hzero, heq, allLanes, lowBitsBit, within, identityDigit v]
     · simp [valueMask, parameter, hzero, hDigit, heq, allLanes, lowBitsBit, within]
   · have arange := a.isLt
     let row : Fin 4 := ⟨a.val / 4, by omega⟩
