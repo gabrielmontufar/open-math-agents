@@ -488,51 +488,166 @@ private def setLanes (depth mask first : Nat) : List Nat :=
     setLanes depth (mask &&& lowBits half) first ++
       setLanes depth (mask >>> half) (first + half)
 
-private def packedInverseRows (i : Nat) : Nat :=
-  forwardRows[0]! ||| (forwardRows[parameter i 1]! <<< 8) |||
-    (forwardRows[parameter i 2]! <<< 16) ||| (forwardRows[parameter i 3]! <<< 24)
+private theorem lowBitsBit (width i : Nat) :
+    (lowBits width).testBit i = decide (i < width) := by
+  simpa only [lowBits, Nat.shiftLeft_eq, Nat.one_mul] using Nat.testBit_two_pow_sub_one width i
 
-private def columnCounts (rows t : Nat) : Nat :=
-  -- Four additions, each into a three-bit slot for one label of F.
-  (1 <<< (3 * digit rows t)) + (1 <<< (3 * digit rows (4 + t))) +
-    (1 <<< (3 * digit rows (8 + t))) + (1 <<< (3 * digit rows (12 + t)))
+private theorem bitOfUnion (indices : List Nat) (mask : Nat → Nat) (base i : Nat) :
+    (indices.foldl (fun bits j => bits ||| mask j) base).testBit i =
+      (base.testBit i || indices.any (fun j => (mask j).testBit i)) := by
+  induction indices generalizing base with
+  | nil => simp
+  | cons j rest ih => simp [List.foldl_cons, ih, Nat.testBit_or, Bool.or_assoc]
 
-private def balancedDirect (paths : Array Nat) (a b c d i : Nat) : Bool :=
-  let rows := packedInverseRows i
-  let h0 := columnCounts rows 0
-  let h1 := columnCounts rows 1
-  let h2 := columnCounts rows 2
-  let h3 := columnCounts rows 3
-  let correct := fun p =>
-    let addresses := paths[p]!
-    let lookup := fun t counts =>
-      let address := (addresses >>> (4 * t)) &&& 15
-      (counts >>> (3 * digit rows address)) &&& 7
-    lookup 0 h0 + lookup 1 h1 + lookup 2 h2 + lookup 3 h3 == 4
-  correct a && correct b && correct c && correct d
+private theorem bitInWindow {width : Nat} (pos : 0 < width) (slot i : Nat) :
+    ((lowBits width) <<< (width * slot)).testBit i = decide (i / width = slot) := by
+  rw [Nat.testBit_shiftLeft, lowBitsBit]
+  apply Bool.eq_iff_iff.mpr
+  simp only [Bool.and_eq_true, decide_eq_true_eq]
+  rw [Nat.div_eq_iff pos, Nat.mul_comm slot width]
+  omega
 
-private def normalizedInverseChoices : List Nat :=
-  let pairs := pairMasks
-  let pathWords := codes.toArray.map (fun p => points.foldl (fun word z =>
-    word ||| (addresses z p <<< (4 * z))) 0)
-  let compatible := fun p q => pairs[24 * p + q]!
-  let moving := codes.filter (fun p => digit forwardRows[p]! 0 != 0)
-  let later := fun p : Nat => moving.filter (fun q => p < q)
-  moving.flatMap (fun a => (later a).flatMap (fun b =>
-    let ab := compatible a b
-    if ab == 0 then [] else
-    (later b).flatMap (fun c =>
-      let abc := ab &&& compatible a c &&& compatible b c
-      if abc == 0 then [] else
-      (later c).flatMap (fun d =>
-        let lanes := abc &&& compatible a d &&& compatible b d &&& compatible c d
-        let packed := a + 32 * b + 1024 * c + 32768 * d
-        (setLanes 14 lanes 0).filterMap (fun i =>
-          if balancedDirect pathWords a b c d i then some (packed + 1048576 * i) else none)))))
+private def windowsMask (width count : Nat) (includeSlot : Nat → Bool) : Nat :=
+  (List.range count).foldl (fun bits slot =>
+    bits ||| (if includeSlot slot then lowBits width <<< (width * slot) else 0)) 0
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 16000000 in
-private theorem checkedInverses : normalizedInverseChoices = expectedInverseChoices := by
+private theorem bitOfWindows {width : Nat} (pos : 0 < width) (count i : Nat)
+    (includeSlot : Nat → Bool) :
+    (windowsMask width count includeSlot).testBit i =
+      (decide (i / width < count) && includeSlot (i / width)) := by
+  have bit (j : Nat) :
+      (if includeSlot j then lowBits width <<< (width * j) else 0).testBit i =
+        (includeSlot j && decide (i / width = j)) := by
+    cases h : includeSlot j <;> simp [h, bitInWindow pos]
+  rw [windowsMask, bitOfUnion]
+  simp only [Nat.zero_testBit, Bool.false_or, bit]
+  apply Bool.eq_iff_iff.mpr
+  simp only [List.any_eq_true, List.mem_range, Bool.and_eq_true, decide_eq_true_eq]
+  constructor
+  · rintro ⟨j, hj, hflag, heq⟩
+    rw [heq]
+    exact ⟨hj, hflag⟩
+  · rintro ⟨hi, hflag⟩
+    exact ⟨i / width, hi, hflag, rfl⟩
+
+private def repeatedMask (width count tile : Nat) : Nat :=
+  (List.range count).foldl (fun bits j => bits ||| (tile <<< (width * j))) 0
+
+private theorem bitOfRepeated {width count i : Nat} (tile : Nat)
+    (pos : 0 < width) (outside : ∀ j, width ≤ j → tile.testBit j = false)
+    (within : i < width * count) :
+    (repeatedMask width count tile).testBit i = tile.testBit (i % width) := by
+  rw [repeatedMask, bitOfUnion]
+  simp only [Nat.zero_testBit, Bool.false_or]
+  apply Bool.eq_iff_iff.mpr
+  simp only [List.any_eq_true, List.mem_range, Nat.testBit_shiftLeft,
+    Bool.and_eq_true, decide_eq_true_eq]
+  have rem : i - width * (i / width) = i % width := by
+    have h := Nat.mod_add_div i width
+    omega
+  constructor
+  · rintro ⟨j, hj, offset, found⟩
+    have innerLt : i - width * j < width := by
+      by_contra! tooLarge
+      rw [outside _ tooLarge] at found
+      contradiction
+    have bj : i / width = j := by
+      apply (Nat.div_eq_iff pos).mpr
+      rw [Nat.mul_comm j width]
+      exact ⟨offset, by omega⟩
+    rwa [← bj, rem] at found
+  · intro found
+    have j_lt : i / width < count := (Nat.div_lt_iff_lt_mul pos).mpr
+      (by simpa only [Nat.mul_comm] using within)
+    have offset : width * (i / width) ≤ i := by
+      simpa only [Nat.mul_comm] using Nat.div_mul_le_self i width
+    exact ⟨i / width, j_lt, offset, by simpa only [rem] using found⟩
+
+private def maskByWindows (address value : Nat) : Nat :=
+  let row := address / 4
+  if row = 0 then valueMask address value else
+    let width := 24 ^ (3 - row)
+    let tile := windowsMask width 24 (fun p => digit forwardRows[p]! (address % 4) == value)
+    repeatedMask (24 * width) (24 ^ (row - 1)) tile
+
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 5000000 in
+private theorem maskByWindowsEq : ∀ (a : Fin 16) (v : Fin 4),
+    valueMask a.val v.val = maskByWindows a.val v.val := by
   decide +kernel
+
+private theorem windowWidths : ∀ r : Fin 4, r.val ≠ 0 →
+    24 * 24 ^ (3 - r.val) * 24 ^ (r.val - 1) = laneCount := by
+  decide +kernel
+
+private theorem windowDivision (r : Fin 4) (i : Nat) :
+    let width := 24 ^ (3 - r.val)
+    (i % (24 * width)) / width = (i / width) % 24 := by
+  fin_cases r <;> norm_num <;> omega
+
+private theorem identityDigit : ∀ p : Fin 4, digit forwardRows[0]! p.val = p.val := by
+  decide +kernel
+
+private theorem bitOfValueMask (a : Fin 16) (v : Fin 4) {i : Nat} (within : i < laneCount) :
+    (valueMask a.val v.val).testBit i =
+      (digit forwardRows[parameter i (a.val / 4)]! (a.val % 4) == v.val) := by
+  by_cases hzero : a.val / 4 = 0
+  · have hDigit := identityDigit ⟨a.val % 4, Nat.mod_lt _ (by decide)⟩
+    change digit forwardRows[0]! (a.val % 4) = a.val % 4 at hDigit
+    by_cases heq : a.val % 4 = v.val
+    · simp [valueMask, parameter, hzero, hDigit, heq, allLanes, lowBitsBit, within]
+    · simp [valueMask, parameter, hzero, hDigit, heq, allLanes, lowBitsBit, within]
+  · have arange := a.isLt
+    let row : Fin 4 := ⟨a.val / 4, by omega⟩
+    let width := 24 ^ (3 - row.val)
+    let keep := fun p => digit forwardRows[p]! (a.val % 4) == v.val
+    let tile := windowsMask width 24 keep
+    have widthPos : 0 < width := by dsimp [width]; positivity
+    have nrange : i < 24 * width * 24 ^ (row.val - 1) := by
+      rw [show 24 * width * 24 ^ (row.val - 1) = laneCount from windowWidths row hzero]
+      exact within
+    have high : ∀ j, 24 * width ≤ j → tile.testBit j = false := by
+      intro j hj
+      have no : ¬j / width < 24 := fun h =>
+        (Nat.not_lt_of_ge hj) ((Nat.div_lt_iff_lt_mul widthPos).mp h)
+      simp [tile, bitOfWindows widthPos, no]
+    have mid : 0 < 24 * width := Nat.mul_pos (by decide) widthPos
+    rw [maskByWindowsEq a v, maskByWindows, if_neg hzero]
+    change (repeatedMask (24 * width) (24 ^ (row.val - 1)) tile).testBit i = _
+    rw [bitOfRepeated tile mid high nrange]
+    simp only [tile, bitOfWindows widthPos, show (i % (24 * width)) / width =
+      (i / width) % 24 from windowDivision row i, Nat.mod_lt _ (by decide : 0 < 24),
+      decide_true, Bool.true_and]
+    simp [keep, width, row, parameter, hzero]
+
+-- A set bit inside the stated width is visited by the recursive search.
+private theorem memSetLanes {depth mask first index : Nat}
+    (within : index < 2 ^ depth) (selected : mask.testBit index = true) :
+    first + index ∈ setLanes depth mask first := by
+  induction depth generalizing mask first index with
+  | zero =>
+    have hi : index = 0 := by simpa using within
+    subst index
+    have nonzero : mask ≠ 0 := by
+      intro hz
+      simp [hz] at selected
+    simp [setLanes, nonzero]
+  | succ depth ih =>
+    have nonzero : mask ≠ 0 := by
+      intro hz
+      simp [hz] at selected
+    have width : (1 : Nat) <<< depth = 2 ^ depth := by simp [Nat.shiftLeft_eq]
+    simp only [setLanes, beq_iff_eq, if_neg nonzero, width, List.mem_append]
+    by_cases lower : index < 2 ^ depth
+    · apply Or.inl (ih lower ?_)
+      simp [lowBits, Nat.shiftLeft_eq, lower, selected]
+    · have upper : index - 2 ^ depth < 2 ^ depth := by
+        rw [pow_succ] at within
+        omega
+      have addIndex : 2 ^ depth + (index - 2 ^ depth) = index := by omega
+      have bitHigh : (mask >>> (2 ^ depth)).testBit (index - 2 ^ depth) = true := by
+        simpa only [Nat.testBit_shiftRight, addIndex] using selected
+      have visited := ih (first := first + 2 ^ depth) upper bitHigh
+      exact Or.inr (by simpa only [Nat.add_assoc, addIndex] using visited)
 
 end OMA.E677FourInitialEnumeration
