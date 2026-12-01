@@ -607,4 +607,179 @@ private lemma nextPFormula (j : J) (k : K) :
   have eq := congrArg (fun x => (rows.Y k).symm ((rows.X j).symm x)) (rows.nextUYX j k)
   simpa only [Equiv.symm_apply_apply] using eq.symm
 
+private abbrev Four := Fin 4
+private abbrev FourTranslations := TranslationData Four Four Four Four Four Four Four
+
+-- The observed number of pairs (s,t) in the histogram column for a
+-- is four. The bijection sends (s,t) to c = D_s(t).
+private abbrev BalancedPairs (data : FourTranslations) (a : Four) :=
+  {st : Four × Four // (data.R st.1).symm st.2 = data.Q st.2 a}
+
+private theorem eAtDiagonal (data : FourTranslations) (s t : Four) :
+    data.E (data.D s t) s = (data.Q t).symm ((data.R s).symm t) := by
+  simpa only [Equiv.symm_apply_apply] using eFormula data s (data.D s t)
+
+private def balanceEquiv (data : FourTranslations) (a : Four) : BalancedPairs data a ≃ Four where
+  toFun st := data.D st.val.1 st.val.2
+  invFun c :=
+    let s := (data.E c).symm a
+    let t := (data.D s).symm c
+    ⟨(s, t), by
+      have image := congrArg (data.Q t) (eFormula data s c)
+      simpa only [s, Equiv.apply_symm_apply] using image.symm⟩
+  left_inv st := by
+    rcases st with ⟨⟨s, t⟩, hs⟩
+    change (data.R s).symm t = data.Q t a at hs
+    have he : data.E (data.D s t) s = a := by
+      rw [eAtDiagonal, hs, Equiv.symm_apply_apply]
+    have s_eq : (data.E (data.D s t)).symm a = s := by
+      apply (data.E (data.D s t)).injective
+      simp only [Equiv.apply_symm_apply, he]
+    apply Subtype.ext
+    change ((data.E (data.D s t)).symm a,
+      (data.D ((data.E (data.D s t)).symm a)).symm (data.D s t)) = (s, t)
+    simp only [s_eq, Equiv.symm_apply_apply]
+  right_inv c := by exact (data.D ((data.E c).symm a)).apply_symm_apply c
+
+private theorem balancedPairsCard (data : FourTranslations) (a : Four) :
+    Fintype.card (BalancedPairs data a) = 4 := by
+  simpa only [Fintype.card_fin] using Fintype.card_congr (balanceEquiv data a)
+
+private def wValue (data : FourTranslations) (c a : Four) : Four :=
+  (data.P a).symm ((data.E c).symm a)
+
+private abbrev TracePairs (data : FourTranslations) :=
+  {sa : Four × Four // wValue data (data.D sa.1 sa.1) sa.2 = sa.1}
+
+private def traceNeighbor (data : FourTranslations) (sa : TracePairs data) : Four :=
+  data.U (data.D sa.val.1 sa.val.1) sa.val.2
+
+private theorem traceGivesFixer (data : FourTranslations) (sa : TracePairs data) :
+    let s := sa.val.1
+    let j := traceNeighbor data sa
+    data.nextP (data.nextU j (data.X j s)) j = j := by
+  let s := sa.val.1
+  let j := traceNeighbor data sa
+  let k := data.X j s
+  have hv : data.V j (data.D s s) = s := by
+    exact (vFormula data (data.D s s) sa.val.2).trans sa.property
+  have hy : data.Y k j = s := by
+    apply (data.D s).injective
+    apply (data.V j).injective
+    exact (data.xydv j s).symm.trans hv.symm
+  change data.nextP (data.nextU j k) j = j
+  apply (data.Y k).injective
+  rw [nextPFormula, Equiv.apply_symm_apply, hy]
+  exact (data.X j).symm_apply_apply s
+
+private def UniqueFixer {B C A F J K L : Type} (data : TranslationData B C A F J K L) : Prop :=
+  ∀ j l l', data.nextP l j = j → data.nextP l' j = j → l = l'
+
+private theorem traceNeighborInjective (data : FourTranslations) (unique : UniqueFixer data) :
+    Function.Injective (traceNeighbor data) := by
+  intro u v same
+  let j := traceNeighbor data u
+  have hu : data.nextP (data.nextU j (data.X j u.val.1)) j = j := traceGivesFixer data u
+  have hv : data.nextP (data.nextU j (data.X j v.val.1)) j = j := by
+    simpa only [j, same] using traceGivesFixer data v
+  have hs : u.val.1 = v.val.1 := (data.X j).injective
+    ((data.nextU j).injective (unique j _ _ hu hv))
+  apply Subtype.ext
+  refine Prod.ext hs ?_
+  apply (data.U (data.D u.val.1 u.val.1)).injective
+  simpa only [traceNeighbor, ← hs] using same
+
+private theorem tracePairsCard (data : FourTranslations) (unique : UniqueFixer data) :
+    Fintype.card (TracePairs data) ≤ 4 := by
+  simpa only [Fintype.card_fin] using
+    Fintype.card_le_of_injective _ (traceNeighborInjective data unique)
+
+-- Each point with a fixer lies in the image of the same map.
+private theorem fixerGivesTrace (data : FourTranslations) (j l : Four)
+    (fixes : data.nextP l j = j) : ∃ sa : TracePairs data, traceNeighbor data sa = j := by
+  let k := (data.nextU j).symm l
+  let s := (data.X j).symm k
+  let c := data.D s s
+  let a := (data.U c).symm j
+  have h_next : data.nextP (data.nextU j k) j = j := by
+    simpa only [k, Equiv.apply_symm_apply] using fixes
+  have h_x : data.X j s = k := (data.X j).apply_symm_apply k
+  have h_y : data.Y k j = s := by
+    apply (data.X j).injective
+    rw [h_x]
+    simpa only [h_next] using (data.nextUYX j k).symm
+  have h_v : data.V j c = s := by
+    simpa only [h_x, h_y, c] using (data.xydv j s).symm
+  have h_u : data.U c a = j := (data.U c).apply_symm_apply j
+  refine ⟨⟨(s, a), ?_⟩, h_u⟩
+  change wValue data c a = s
+  calc
+    wValue data c a = data.V (data.U c a) c := (vFormula data c a).symm
+    _ = s := by simpa only [h_u] using h_v
+
+private theorem traceSmallGivesUnfixed (data : FourTranslations)
+    (small : Fintype.card (TracePairs data) < 4) : ∃ j : Four, ∀ l, data.nextP l j ≠ j := by
+  classical
+  have not_surj : ¬Function.Surjective (traceNeighbor data) := by
+    intro hs
+    have bound := Fintype.card_le_of_surjective _ hs
+    rw [Fintype.card_fin] at bound
+    omega
+  simp only [Function.Surjective, not_forall, not_exists] at not_surj
+  obtain ⟨j, hj⟩ := not_surj
+  refine ⟨j, fun l hl => ?_⟩
+  obtain ⟨sa, hsa⟩ := fixerGivesTrace data j l hl
+  exact hj sa hsa
+
+private theorem uniqueMagmaFixer {G : Type} [Magma G] [Finite G]
+    (h : Equation677 G) (r : Setoid G)
+    (hc : ∀ a b c d, r.r a c → r.r b d → r.r (a ◇ b) (c ◇ d))
+    (hq : ∀ b : G, r.r b (((b ◇ b) ◇ b) ◇ b)) (b : G) :
+    UniqueFixer (translations h r hc hq b) := by
+  intro j l l' hfix hfix'
+  have h₁ := congrArg Subtype.val hfix
+  have h₂ := congrArg Subtype.val hfix'
+  change l.val ◇ j.val = j.val at h₁
+  change l'.val ◇ j.val = j.val at h₂
+  exact Subtype.ext ((diagonal_preimage h h₁).trans (diagonal_preimage h h₂).symm)
+
+open OMA.R_EquationalTheories_677_255_Finite_Equation677_implies_Equation255_R1_H2_R2
+  (cancel_left_related)
+
+private theorem relatedFixer {G : Type} [Magma G] [Finite G]
+    (h : Equation677 G) (r : Setoid G)
+    (hc : ∀ a b c d, r.r a c → r.r b d → r.r (a ◇ b) (c ◇ d))
+    {x y : G} (fixes : r.r (y ◇ x) x) : r.r y ((x ◇ x) ◇ x) := by
+  have related : r.r (y ◇ (x ◇ ((y ◇ x) ◇ y))) (y ◇ (x ◇ (x ◇ y))) :=
+    hc _ _ _ _ (r.refl y) (hc _ _ _ _ (r.refl x) (hc _ _ _ _ fixes (r.refl y)))
+  rw [← h x y] at related
+  have hx : r.r (x ◇ (x ◇ y)) x :=
+    cancel_left_related h r hc y (r.trans (r.symm related) (r.symm fixes))
+  apply cancel_left_related h r hc x
+  apply cancel_left_related h r hc x
+  exact r.trans hx (by rw [← h x x])
+
+-- If the diagonal equation held at this point, its canonical fixer would
+-- be in the class used to define nextP.
+private theorem noFixerMeansNeighborFailure {G : Type} [Magma G] [Finite G]
+    (h : Equation677 G) (r : Setoid G)
+    (hc : ∀ a b c d, r.r a c → r.r b d → r.r (a ◇ b) (c ◇ d))
+    (hq : ∀ b : G, r.r b (((b ◇ b) ◇ b) ◇ b)) (b : G)
+    (j : Fibre r ((b ◇ b) ◇ ((b ◇ b) ◇ b)))
+    (unfixed : ∀ l, (translations h r hc hq b).nextP l j ≠ j) :
+    j.val ≠ ((j.val ◇ j.val) ◇ j.val) ◇ j.val := by
+  intro good
+  let jRef := (b ◇ b) ◇ ((b ◇ b) ◇ b)
+  let lRef := jRef ◇ (jRef ◇ b)
+  let u := (j.val ◇ j.val) ◇ j.val
+  have fixed : u ◇ j.val = j.val := good.symm
+  have h_u : r.r (u ◇ jRef) jRef := by
+    have rel : r.r (u ◇ jRef) (u ◇ j.val) := hc _ _ _ _ (r.refl u) (r.symm j.property)
+    rw [fixed] at rel
+    exact r.trans rel j.property
+  have h_l : r.r (lRef ◇ jRef) jRef := (relatedProducts h r hc hq b).2.2.2.2.2
+  have related : r.r u lRef :=
+    r.trans (relatedFixer h r hc h_u) (r.symm (relatedFixer h r hc h_l))
+  exact unfixed ⟨u, related⟩ (Subtype.ext fixed)
+
 end OMA.E677AdjacentFibres
