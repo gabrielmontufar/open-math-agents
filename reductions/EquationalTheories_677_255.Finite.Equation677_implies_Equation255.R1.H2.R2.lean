@@ -801,4 +801,92 @@ private theorem labelsAtFailure {G : Type} [Magma G] [Finite G]
     (nonfixingAt h r hc hq b bad) (fourLabels (four _)) (fourLabels (four _))
     (fourLabels (four _)) (fourLabels (four _)) (fourLabels (four _))
 
+private def digit (word point : Nat) : Nat := (word >>> (2 * point)) &&& 3
+
+private def laneCount : Nat := 24 ^ 3
+private def parameter (n row : Nat) : Nat :=
+  if row == 0 then 0 else (n / 24 ^ (3 - row)) % 24
+
+private def addresses (position p : Nat) : Nat :=
+  let row := digit inverseRows[p]! position
+  4 * row + digit inverseRows[p]! row
+
+private abbrev PointTranslations := TranslationData Point Point Point Point Point Point Point
+
+private theorem digitRead (table : Array Nat) (i : Fin 24) (x : Point) :
+    digit table[i.val]! x.val = (readRow table i x).val :=
+  Nat.and_two_pow_sub_one_eq_mod _ 2
+
+private theorem forwardDigit (f : Equiv.Perm Point) (x : Point) :
+    digit forwardRows[(codeOf f).val]! x.val = (f x).val := by
+  calc
+    _ = (decodePerm (codeOf f) x).val := digitRead forwardRows _ _
+    _ = _ := by rw [decodeCodeOf]
+
+private theorem inverseDigit (f : Equiv.Perm Point) (x : Point) :
+    digit inverseRows[(codeOf f).val]! x.val = (f.symm x).val := by
+  calc
+    _ = ((decodePerm (codeOf f)).symm x).val := digitRead inverseRows _ _
+    _ = _ := by rw [decodeCodeOf]
+
+private def encodeInverses (rows : Point → Fin 24) : Nat :=
+  576 * (rows 1).val + 24 * (rows 2).val + (rows 3).val
+
+private theorem inversesInRange (rows : Point → Fin 24) :
+    encodeInverses rows < laneCount := by
+  have h₁ := (rows 1).isLt
+  have h₂ := (rows 2).isLt
+  have h₃ := (rows 3).isLt
+  norm_num [encodeInverses, laneCount]
+  omega
+
+private theorem inverseParameter (rows : Point → Fin 24) (first : rows 0 = 0) (x : Point) :
+    parameter (encodeInverses rows) x.val = (rows x).val := by
+  have h₁ := (rows 1).isLt
+  have h₂ := (rows 2).isLt
+  have h₃ := (rows 3).isLt
+  fin_cases x <;> norm_num [parameter, encodeInverses, first] <;> omega
+
+private theorem addressByCode (f : Equiv.Perm Point) (z : Point) :
+    addresses z.val (codeOf f).val = 4 * (f.symm z).val + (f.symm (f.symm z)).val := by
+  simp only [addresses, inverseDigit]
+
+private theorem firstLawByDigits (rows : PointTranslations) (first : codeOf (rows.R 0).symm = 0)
+    (u z : Point) :
+    let i := encodeInverses (fun t => codeOf (rows.R t).symm)
+    let address := addresses z.val (codeOf (rows.P u)).val
+    digit forwardRows[parameter i (address / 4)]! (address % 4) = (rows.Q z u).val := by
+  let codes := fun t => codeOf (rows.R t).symm
+  let i := encodeInverses codes
+  let t := (rows.P u).symm z
+  let x := (rows.P u).symm t
+  have x_lt := x.isLt
+  change digit forwardRows[parameter i (addresses z.val (codeOf (rows.P u)).val / 4)]!
+    (addresses z.val (codeOf (rows.P u)).val % 4) = (rows.Q z u).val
+  rw [addressByCode]
+  change digit forwardRows[parameter i ((4 * t.val + x.val) / 4)]!
+    ((4 * t.val + x.val) % 4) = (rows.Q z u).val
+  have ht : (4 * t.val + x.val) / 4 = t.val := by omega
+  have hx : (4 * t.val + x.val) % 4 = x.val := by omega
+  rw [ht, hx, inverseParameter codes first t]
+  change digit forwardRows[(codeOf (rows.R t).symm).val]! x.val = (rows.Q z u).val
+  rw [forwardDigit]
+  exact congrArg (fun y : Point => y.val) (qFormula rows u z).symm
+
+private theorem distinctNumericQ (rows : PointTranslations) (first : codeOf (rows.R 0).symm = 0)
+    (u v z : Point) (hne : u ≠ v) :
+    let i := encodeInverses (fun t => codeOf (rows.R t).symm)
+    let address k := addresses z.val (codeOf (rows.P k)).val
+    digit forwardRows[parameter i (address u / 4)]! (address u % 4) ≠
+      digit forwardRows[parameter i (address v / 4)]! (address v % 4) := by
+  dsimp only
+  rw [firstLawByDigits rows first u z, firstLawByDigits rows first v z]
+  exact fun same => hne ((rows.Q z).injective (Fin.ext same))
+
+private theorem movedZeroByCode (f : Equiv.Perm Point) (moves : f 0 ≠ 0) :
+    digit forwardRows[(codeOf f).val]! 0 ≠ 0 := by
+  change digit forwardRows[(codeOf f).val]! (0 : Point).val ≠ 0
+  rw [forwardDigit]
+  exact fun same => moves (Fin.ext same)
+
 end OMA.E677AdjacentFibres
