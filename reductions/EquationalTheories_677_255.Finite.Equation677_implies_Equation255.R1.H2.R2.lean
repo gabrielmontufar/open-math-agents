@@ -391,3 +391,148 @@ theorem main : H1 → H2 → OMA.R_EquationalTheories_677_255_Finite_Equation677
       exact large G h r hc hbot htop hq sizes x
 
 end OMA.R_EquationalTheories_677_255_Finite_Equation677_implies_Equation255_R1_H2_R2
+
+namespace OMA.E677FourInitialEnumeration
+
+private def forwardRows : Array Nat := #[
+  228, 180, 216, 120, 156, 108, 225, 177,
+  201, 57, 141, 45, 210, 114, 198, 54,
+  78, 30, 147, 99, 135, 39, 75, 27]
+
+
+private def inverseRows : Array Nat := #[
+  228, 180, 216, 156, 120, 108, 225, 177,
+  210, 147, 114, 99, 201, 141, 198, 135,
+  78, 75, 57, 45, 54, 39, 30, 27]
+
+
+private def expectedInverseChoices : List Nat := [
+  6633014790, 10250601990, 10829415942, 13723485702, 14302299654, 5906356742, 9864731142, 10467662342,
+  13482318342, 14085249542, 4823989511, 9864723719, 5906350343, 13482311943, 14085243143, 14229946631,
+  4824122631, 9864727815, 4824217895, 5906348327, 11115673895, 14085241127, 14229944615, 4679352615,
+  6471368999, 11308450087, 4824221991, 5906352423, 6633015591, 8441809191, 9864726823, 9909815591,
+  10126870823, 10250602791, 10467658023, 11115677991, 13482314023, 14085245223, 4823987527, 5906117959,
+  6632781127, 8441574727, 10250368327, 10829182279, 11115443527, 13723252039, 14085010759, 14157362503,
+  14229714247, 14302065991, 4679513415, 5560317255, 8152397127, 4824154439, 6632948039, 8441741639,
+  9909748039, 10250535239, 14302064999, 4824186215, 14302200167, 6633013607, 9909813607, 10250600807,
+  10829414759, 4824224103, 4824186247, 6633013639, 10126868871, 10250600839, 13723484551, 4824224135,
+  10467590567, 14085177767, 14157529511, 14229881255, 14302232999, 9864726983, 9909815751, 10126870983,
+  10250602951, 13723486663, 4824089063, 10467656167, 11115676135, 14085243367, 14229946855, 5767906823,
+  5858084359, 6002787847, 5906353671, 10467659271, 14085246471, 14157598215, 8441811463, 9909817863,
+  10250605063, 13723488775, 4824124967, 6134946343, 6391847463, 6536550951, 9864721768, 14302134632,
+  13190568, 9136850344, 10247292328, 9864729000, 14302301704, 9122121, 2698719561, 14071574857,
+  446248265, 577320265, 277464393, 1871299913, 9772320073, 14302167433, 1321878953, 2005550505,
+  9060369833, 2766916105, 6391843337, 12416961033, 14302203401, 6292195881, 8179632681, 9864723850,
+  9864727946, 2259403178, 5858116010, 9330999722, 5445993898, 10891249066, 3002812906, 3501935082,
+  12080335338, 9864724875, 478890411, 12109695403, 13984549291, 14302134763, 9864729100, 14302301711,
+  9864731184, 9909819952, 10126875184, 10250607152, 10467662384, 10829421104, 13482318384, 13723490864,
+  14085249584, 14157601328, 14229953072, 14302304816]
+
+
+private def points : List Nat := [0, 1, 2, 3]
+private def codes : List Nat := List.range 24
+private def digit (word point : Nat) : Nat := (word >>> (2 * point)) &&& 3
+
+private def laneCount : Nat := 24 ^ 3
+private def lowBits (count : Nat) : Nat := (1 <<< count) - 1
+private def allLanes : Nat := lowBits laneCount
+
+-- The bit at index n records the assignment of the three free inverse rows
+-- to the base-24 digits of n. Row zero is the identity.
+private def parameter (n row : Nat) : Nat :=
+  if row == 0 then 0 else (n / 24 ^ (3 - row)) % 24
+
+private def valueMask (address value : Nat) : Nat :=
+  let row := address / 4
+  let point := address % 4
+  if row == 0 then
+    if point == value then allLanes else 0
+  else
+    let width := 24 ^ (3 - row)
+    let block := codes.foldl (fun mask p =>
+      if digit forwardRows[p]! point == value then mask ||| (lowBits width <<< (width * p))
+      else mask) 0
+    block * (allLanes / lowBits (24 * width))
+
+private def addresses (position p : Nat) : Nat :=
+  let row := digit inverseRows[p]! position
+  4 * row + digit inverseRows[p]! row
+
+private def inequalityMasks : Array Nat :=
+  let values := (List.range 64).toArray.map (fun k => valueMask (k / 4) (k % 4))
+  (List.range 256).toArray.map (fun k =>
+    let i := k / 16
+    let j := k % 16
+    if i / 4 == j / 4 then
+      if i == j then 0 else allLanes
+    else
+      let collisions := points.foldl (fun mask v =>
+        mask ||| (values[4 * i + v]! &&& values[4 * j + v]!)) 0
+      allLanes ^^^ collisions)
+
+private def pairMasks : Array Nat :=
+  let inequality := inequalityMasks
+  (List.range (24 * 24)).toArray.map (fun ij =>
+    points.foldl (fun mask z =>
+      let i := addresses z (ij / 24)
+      let j := addresses z (ij % 24)
+      mask &&& inequality[16 * i + j]!) allLanes)
+
+-- Each recursive call only explores a half containing at least one set bit.
+private def setLanes (depth mask first : Nat) : List Nat :=
+  if mask == 0 then [] else
+  match depth with
+  | 0 => [first]
+  | depth + 1 =>
+    let half := 1 <<< depth
+    setLanes depth (mask &&& lowBits half) first ++
+      setLanes depth (mask >>> half) (first + half)
+
+private def packedInverseRows (i : Nat) : Nat :=
+  forwardRows[0]! ||| (forwardRows[parameter i 1]! <<< 8) |||
+    (forwardRows[parameter i 2]! <<< 16) ||| (forwardRows[parameter i 3]! <<< 24)
+
+private def columnCounts (rows t : Nat) : Nat :=
+  -- Four additions, each into a three-bit slot for one label of F.
+  (1 <<< (3 * digit rows t)) + (1 <<< (3 * digit rows (4 + t))) +
+    (1 <<< (3 * digit rows (8 + t))) + (1 <<< (3 * digit rows (12 + t)))
+
+private def balancedDirect (paths : Array Nat) (a b c d i : Nat) : Bool :=
+  let rows := packedInverseRows i
+  let h0 := columnCounts rows 0
+  let h1 := columnCounts rows 1
+  let h2 := columnCounts rows 2
+  let h3 := columnCounts rows 3
+  let correct := fun p =>
+    let addresses := paths[p]!
+    let lookup := fun t counts =>
+      let address := (addresses >>> (4 * t)) &&& 15
+      (counts >>> (3 * digit rows address)) &&& 7
+    lookup 0 h0 + lookup 1 h1 + lookup 2 h2 + lookup 3 h3 == 4
+  correct a && correct b && correct c && correct d
+
+private def normalizedInverseChoices : List Nat :=
+  let pairs := pairMasks
+  let pathWords := codes.toArray.map (fun p => points.foldl (fun word z =>
+    word ||| (addresses z p <<< (4 * z))) 0)
+  let compatible := fun p q => pairs[24 * p + q]!
+  let moving := codes.filter (fun p => digit forwardRows[p]! 0 != 0)
+  let later := fun p : Nat => moving.filter (fun q => p < q)
+  moving.flatMap (fun a => (later a).flatMap (fun b =>
+    let ab := compatible a b
+    if ab == 0 then [] else
+    (later b).flatMap (fun c =>
+      let abc := ab &&& compatible a c &&& compatible b c
+      if abc == 0 then [] else
+      (later c).flatMap (fun d =>
+        let lanes := abc &&& compatible a d &&& compatible b d &&& compatible c d
+        let packed := a + 32 * b + 1024 * c + 32768 * d
+        (setLanes 14 lanes 0).filterMap (fun i =>
+          if balancedDirect pathWords a b c d i then some (packed + 1048576 * i) else none)))))
+
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 16000000 in
+private theorem checkedInverses : normalizedInverseChoices = expectedInverseChoices := by
+  decide +kernel
+
+end OMA.E677FourInitialEnumeration
