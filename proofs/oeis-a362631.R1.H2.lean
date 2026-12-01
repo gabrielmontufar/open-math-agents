@@ -1,0 +1,256 @@
+import OMAReductions.R_oeis_a362631_R1
+
+namespace A362631PrimeOrder
+
+open OMA.S_oeis_a362631
+
+private theorem early {n : ℕ} (hn : n ≤ 3) : a n = n := by simp [a, hn]
+
+private theorem terms_succ (k : ℕ) : terms (k + 1) = next (terms k) :: terms k := rfl
+
+private theorem head_at (k : ℕ) : (terms k).headD 0 = a (k + 3) := by
+  cases k with
+  | zero => rfl
+  | succ k =>
+      unfold a
+      rw [if_neg (by omega : ¬ k.succ + 3 ≤ 3), show k.succ + 3 - 3 = k.succ by omega]
+
+private theorem next_at (k : ℕ) : a (k + 4) = next (terms k) := by
+  rw [show k + 4 = (k + 1) + 3 by omega, ← head_at, terms_succ] <;> rfl
+
+private theorem pair_at (k : ℕ) : ∃ l, terms k = a (k + 3) :: a (k + 2) :: l := by
+  cases k with
+  | zero => exact ⟨[1], rfl⟩
+  | succ k =>
+      have hn : terms k ≠ [] := by cases k <;> simp [terms]
+      obtain ⟨x, l, hl⟩ := List.exists_cons_of_ne_nil hn
+      refine ⟨l, ?_⟩
+      rw [show k.succ + 3 = k + 4 by omega, show k.succ + 2 = k + 3 by omega,
+        next_at k, ← head_at k, terms_succ, hl] <;> rfl
+
+private theorem mem_terms (k m : ℕ) : m ∈ terms k ↔ ∃ i : ℕ, 0 < i ∧ i ≤ k + 3 ∧ a i = m := by
+  induction k with
+  | zero =>
+      change m ∈ [3, 2, 1] ↔ ∃ i : ℕ, 0 < i ∧ i ≤ 3 ∧ a i = m
+      constructor
+      · simp only [List.mem_cons, List.not_mem_nil, or_false]
+        rintro (rfl | rfl | rfl)
+        · exact ⟨3, by decide, by decide, rfl⟩
+        · exact ⟨2, by decide, by decide, rfl⟩
+        · exact ⟨1, by decide, by decide, rfl⟩
+      · rintro ⟨i, hi, hi', rfl⟩
+        obtain rfl | rfl | rfl : i = 1 ∨ i = 2 ∨ i = 3 := by omega
+        all_goals decide
+  | succ k ih =>
+      rw [terms_succ, List.mem_cons, ih]
+      constructor
+      · rintro (rfl | ⟨i, hi, hik, hm⟩)
+        · exact ⟨k + 4, by omega, by omega, next_at k⟩
+        · exact ⟨i, hi, by omega, hm⟩
+      · rintro ⟨i, hi, hik, hm⟩
+        by_cases h : i ≤ k + 3
+        · exact Or.inr ⟨i, hi, h, hm⟩
+        · have he : i = k + 4 := by omega
+          rw [he, next_at] at hm
+          exact Or.inl hm.symm
+
+private theorem min_exists {d : ℕ} (hd : 0 < d) (l : List ℕ) :
+    {m : ℕ | 0 < m ∧ m ∉ l ∧ d ∣ m}.Nonempty := by
+  obtain ⟨B, hB⟩ := (Set.Finite.bddAbove (s := {m : ℕ | m ∈ l}) (by simp))
+  have hle : B + 1 ≤ d * (B + 1) := Nat.le_mul_of_pos_left _ hd
+  refine ⟨d * (B + 1), by omega, ?_, dvd_mul_right _ _⟩
+  intro hm
+  have h := hB hm
+  change d * (B + 1) ≤ B at h
+  omega
+
+/-- The greedy rule expressed using the indices of the two preceding terms. -/
+private theorem step {n : ℕ} (hn : 4 ≤ n) :
+    ∃ r : ℕ, 0 < r ∧ (r = 1 ∨ r.Prime ∧ r ∣ a (n - 2)) ∧
+      0 < a n ∧ r ∣ a n ∧ (∀ i, 0 < i → i < n → a i ≠ a n) ∧
+      (∀ m, 0 < m → (∀ i, 0 < i → i < n → a i ≠ m) → r ∣ m → a n ≤ m) ∧
+      (∀ p, p.Prime → 0 < a (n - 2) → p ∣ a (n - 2) → ¬ p ∣ a (n - 1) →
+        (∀ q, q.Prime → q ∣ a (n - 2) → q ≤ p) → r = p) := by
+  classical
+  obtain ⟨k, rfl⟩ : ∃ k, n = k + 4 := ⟨n - 4, by omega⟩
+  obtain ⟨l, hl⟩ := pair_at k
+  rw [show k + 4 - 2 = k + 2 by omega, show k + 4 - 1 = k + 3 by omega]
+  let choices := (a (k + 2)).primeFactors.filter fun p => ¬ p ∣ a (k + 3)
+  have hchoice (p : ℕ) : p ∈ choices ↔
+      p.Prime ∧ p ∣ a (k + 2) ∧ a (k + 2) ≠ 0 ∧ ¬p ∣ a (k + 3) := by
+    simp only [choices, Finset.mem_filter, Nat.mem_primeFactors, and_assoc]
+  have hspec (r : ℕ) (hr : 0 < r) (he : a (k + 4) =
+      sInf {m : ℕ | 0 < m ∧ m ∉ terms k ∧ r ∣ m}) :
+      0 < a (k + 4) ∧ r ∣ a (k + 4) ∧
+        (∀ i, 0 < i → i < k + 4 → a i ≠ a (k + 4)) ∧
+        (∀ m, 0 < m → (∀ i, 0 < i → i < k + 4 → a i ≠ m) → r ∣ m → a (k + 4) ≤ m) := by
+    have hh : a (k + 4) ∈ {m : ℕ | 0 < m ∧ m ∉ terms k ∧ r ∣ m} := by
+      rw [he]
+      exact Nat.sInf_mem (min_exists hr (terms k))
+    refine ⟨hh.1, hh.2.2, ?_, ?_⟩
+    · intro i hi hik heq
+      exact hh.2.1 ((mem_terms k _).mpr ⟨i, hi, by omega, heq⟩)
+    · intro m hm hm' hdvd
+      rw [he]
+      apply Nat.sInf_le
+      refine ⟨hm, ?_, hdvd⟩
+      intro hx
+      obtain ⟨i, hi, hik, heq⟩ := (mem_terms k m).mp hx
+      exact hm' i hi (by omega) heq
+  have hnext : a (k + 4) = if h : choices.Nonempty then
+      sInf {m : ℕ | 0 < m ∧ m ∉ terms k ∧ choices.max' h ∣ m}
+      else sInf {m : ℕ | 0 < m ∧ m ∉ terms k} := by
+    rw [next_at, hl] <;> rfl
+  by_cases h : choices.Nonempty
+  · let r := choices.max' h
+    have hr := (hchoice r).mp (Finset.max'_mem choices h)
+    have hmin := hspec r hr.1.pos (by simpa only [dif_pos h] using hnext)
+    refine ⟨r, hr.1.pos, Or.inr ⟨hr.1, hr.2.1⟩,
+      hmin.1, hmin.2.1, hmin.2.2.1, hmin.2.2.2, ?_⟩
+    intro p hp hpos hpdiv hnot hmax
+    have hmem := (hchoice p).mpr ⟨hp, hpdiv, hpos.ne', hnot⟩
+    exact le_antisymm (hmax r hr.1 hr.2.1) (Finset.le_max' _ _ hmem)
+  · have hmin := hspec 1 (by decide) (by simpa only [dif_neg h, one_dvd, and_true] using hnext)
+    refine ⟨1, by decide, Or.inl rfl, hmin.1, hmin.2.1, hmin.2.2.1, hmin.2.2.2, ?_⟩
+    intro p hp hpos hpdiv hnot _
+    exact (h ⟨p, (hchoice p).mpr ⟨hp, hpdiv, hpos.ne', hnot⟩⟩).elim
+
+private theorem a_pos {i : ℕ} (hi : 0 < i) : 0 < a i := by
+  by_cases h : i ≤ 3
+  · rwa [early h]
+  · obtain ⟨_, _, _, ha, _⟩ := step (show 4 ≤ i by omega)
+    exact ha
+
+private theorem smaller_prime_before {j p q : ℕ} (hj : 0 < j) (hq : q.Prime)
+    (hjq : a j = q) (hp : p.Prime) (hpq : p < q) : ∃ i, 0 < i ∧ i < j ∧ a i = p := by
+  classical
+  by_cases hp3 : p ≤ 3
+  · refine ⟨p, hp.pos, ?_, early hp3⟩
+    by_contra! h
+    have hx := early (show j ≤ 3 by omega)
+    omega
+  have hp4 : 4 ≤ p := by omega
+  by_contra habsent
+  have hpabs (i : ℕ) (hi : 0 < i) (hij : i ≤ j) : a i ≠ p := by
+    intro h
+    have hij' : i < j := lt_of_le_of_ne hij (by rintro rfl; omega)
+    exact habsent ⟨i, hi, hij', h⟩
+  let above (i : ℕ) := 0 < i ∧ ∃ s : ℕ, s.Prime ∧ p < s ∧ s ∣ a i
+  have hqdiv : q ∣ a j := by rw [hjq] <;> exact dvd_refl q
+  have hjabove : above j := ⟨hj, q, hq, hpq, hqdiv⟩
+  have hex : ∃ i, above i := ⟨j, hjabove⟩
+  let w := Nat.find hex
+  obtain ⟨hwpos, s, hs, hps, hsw⟩ : above w := Nat.find_spec hex
+  have wle : w ≤ j := Nat.find_min' hex hjabove
+  have no_above {i : ℕ} (hi : i < w) : ¬above i := Nat.find_min hex hi
+  have hw4 : 4 ≤ w := by
+    by_contra! h
+    have h1 := Nat.le_of_dvd (a_pos hwpos) hsw
+    have h2 := early (show w ≤ 3 by omega)
+    omega
+  obtain ⟨r, hr, hkind, haw, hrd, _, hmin, _⟩ := step hw4
+  have hrle : r ≤ p := by
+    rcases hkind with rfl | ⟨hrp, hrdiv⟩
+    · omega
+    · by_contra! h
+      exact no_above (show w - 2 < w by omega) ⟨by omega, r, hrp, h, hrdiv⟩
+  have hnone (i : ℕ) (hi : 0 < i) (hiw : i < w) : a i ≠ r * s := by
+    intro h
+    apply no_above hiw
+    exact ⟨hi, s, hs, hps, by rw [h]; exact dvd_mul_left s r⟩
+  have hprod : a w = r * s := by
+    apply le_antisymm (hmin (r * s) (Nat.mul_pos hr hs.pos) hnone (dvd_mul_right _ _))
+    have hdiv : r * s ∣ a w := by
+      rcases hkind with rfl | ⟨hrp, _⟩
+      · simpa using hsw
+      · exact (hrp.coprime_iff_not_dvd.mpr (by
+          intro h
+          rcases (Nat.dvd_prime hs).mp h with h | h
+          · exact hrp.ne_one h
+          · omega)).mul_dvd_of_dvd_of_dvd hrd hsw
+    exact Nat.le_of_dvd haw hdiv
+  have hearlier : ∃ t, 0 < t ∧ t < w ∧ p ∣ a t := by
+    by_contra h
+    have hfresh (i : ℕ) (hi : 0 < i) (hiw : i < w) : a i ≠ r * p := by
+      intro he
+      exact h ⟨i, hi, hiw, by rw [he]; exact dvd_mul_left p r⟩
+    have hle := hmin (r * p) (Nat.mul_pos hr hp.pos) hfresh (dvd_mul_right _ _)
+    rw [hprod] at hle
+    exact (not_le_of_gt (Nat.mul_lt_mul_of_pos_left hps hr)) hle
+  have hrne : r ≠ p := by
+    intro he
+    have hle := hmin p hp.pos (fun i hi hlt => hpabs i hi (hlt.le.trans wle))
+      (by rw [he] <;> exact dvd_refl p)
+    have hpdiv : p ∣ a w := by simpa only [he] using hrd
+    exact hpabs w hwpos wle (le_antisymm hle (Nat.le_of_dvd haw hpdiv))
+  have hnw : ¬p ∣ a w := by
+    rw [hprod, Nat.Prime.dvd_mul hp]
+    rintro (h | h)
+    · exact hrne (le_antisymm hrle (Nat.le_of_dvd hr h))
+    · rcases (Nat.dvd_prime hs).mp h with h | h
+      · exact hp.ne_one h
+      · omega
+  have hwl : w < j := by
+    by_contra! h
+    have we : w = j := by omega
+    have hr1 : r = 1 := by
+      rcases hkind with h | ⟨hrp, _⟩
+      · exact h
+      · have hh : r ∣ q := by rwa [we, hjq] at hrd
+        rcases (Nat.dvd_prime hq).mp hh with h | h
+        · exact h
+        · omega
+    have hh := hmin p hp.pos (fun i hi hlt => hpabs i hi (hlt.le.trans wle)) (by rw [hr1]; exact one_dvd p)
+    rw [we, hjq] at hh
+    omega
+  obtain ⟨t, ht, htw, htd⟩ := hearlier
+  have hb : ∃ i, t < i ∧ ¬ p ∣ a i := ⟨w, htw, hnw⟩
+  let u := Nat.find hb
+  obtain ⟨htu, hnu⟩ : t < u ∧ ¬ p ∣ a u := Nat.find_spec hb
+  have huw : u ≤ w := Nat.find_min' hb ⟨htw, hnw⟩
+  have hud : p ∣ a (u - 1) := by
+    by_cases he : u - 1 = t
+    · rwa [he]
+    · by_contra hn
+      exact Nat.find_min hb (show u - 1 < u by omega) ⟨by omega, hn⟩
+  have hu4 : 4 ≤ u + 1 := by
+    have htp := Nat.le_of_dvd (a_pos ht) htd
+    by_contra! h
+    have he := early (show t ≤ 3 by omega)
+    omega
+  obtain ⟨d, _, _, ha, hdiv, _, hu_min, hu_gate⟩ := step hu4
+  have hselect : d = p := by
+    apply hu_gate p hp
+    · rw [show u + 1 - 2 = u - 1 by omega]
+      exact a_pos (by omega)
+    · rwa [show u + 1 - 2 = u - 1 by omega]
+    · rwa [show u + 1 - 1 = u by omega]
+    · intro z hz hzd
+      by_contra! he
+      exact no_above (show u + 1 - 2 < w by omega) ⟨by omega, z, hz, he, hzd⟩
+  have hle := hu_min p hp.pos (fun i hi hlt => hpabs i hi (by omega))
+    (by rw [hselect] <;> exact dvd_refl p)
+  have hdiv' : p ∣ a (u + 1) := by simpa only [hselect] using hdiv
+  have hge := Nat.le_of_dvd ha hdiv'
+  exact hpabs (u + 1) (by omega) (by omega) (le_antisymm hle hge)
+
+theorem prime_order : OMA.R_oeis_a362631_R1.H2 := by
+  intro i j hi hj hpi hpj hlt
+  obtain ⟨k, hk, hkj, he⟩ := smaller_prime_before hj hpj rfl hpi hlt
+  suffices h : k = i by omega
+  by_contra hne
+  rcases lt_or_gt_of_ne hne with h | h
+  · by_cases hi3 : i ≤ 3
+    · rw [early hi3, early (by omega : k ≤ 3)] at he
+      omega
+    · obtain ⟨_, _, _, _, _, hnew, _⟩ := step (by omega : 4 ≤ i)
+      exact hnew k hk h he
+  · by_cases hk3 : k ≤ 3
+    · rw [early hk3, early (by omega : i ≤ 3)] at he
+      omega
+    · obtain ⟨_, _, _, _, _, hnew, _⟩ := step (by omega : 4 ≤ k)
+      exact hnew i hi h he.symm
+
+end A362631PrimeOrder
+
+theorem OMA.solution : OMA.R_oeis_a362631_R1.H2 := A362631PrimeOrder.prime_order
