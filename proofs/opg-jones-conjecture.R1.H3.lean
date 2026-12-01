@@ -26,7 +26,7 @@ theorem induce_planar {V : Type} {G : SimpleGraph V} (S : Set V) (hG : IsPlanar 
     rintro ⟨e, he⟩
     induction e using Sym2.ind with
     | h a b =>
-      simp only [Sym2.map_mk, mem_edgeSet, comap_adj, Function.Embedding.coe_subtype] at he ⊢
+      simp at he ⊢
       exact he
   refine ⟨pos ∘ Subtype.val, fun e => arc ⟨Sym2.map Subtype.val e.1, hm e⟩,
     h1.comp Subtype.val_injective, fun e => h2 _, ?_, fun e t ht v => h4 _ t ht _, ?_⟩
