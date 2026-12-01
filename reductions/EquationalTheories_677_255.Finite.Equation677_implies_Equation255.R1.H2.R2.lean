@@ -1075,7 +1075,7 @@ private theorem hitsPreserved {U T U' T' : Type}
   refine Nat.card_congr (eu.subtypeEquiv ?_)
   intro u
   rw [← commutes]
-  exact ⟨congrArg et, et.injective⟩
+  exact ⟨congrArg et, fun h => et.injective h⟩
 
 private def SingletonProfile {U T : Type} (p : U → Equiv.Perm T) : Prop :=
   (∀ x : T, 2 ≤ Nat.card {y : T // hitCount p x y = 1}) ∧
