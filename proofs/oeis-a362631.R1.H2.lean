@@ -139,39 +139,76 @@ private theorem a_injective_pos {i j : ℕ} (hi : 0 < i) (hj : 0 < j) (h : a i =
   · exact earlier_ne_later hi hij h
   · exact earlier_ne_later hj hji h.symm
 
-private theorem larger_prime_factor (B : ℕ) (hB : 3 ≤ B) :
-    ∃ i q : ℕ, 0 < i ∧ q.Prime ∧ B < q ∧ q ∣ a i := by
+private theorem larger_prime_factor_by (B Q : ℕ) (hB : 3 ≤ B)
+    (hQ : Q.Prime) (hBQ : B < Q) :
+    ∃ i q : ℕ, 0 < i ∧ i ≤ B * (Q - 1) + 1 ∧ q.Prime ∧ B < q ∧ q ∣ a i := by
   by_contra absent
-  obtain ⟨Q, hBQ, hQ⟩ := Nat.exists_infinite_primes (B + 1)
-  have avoids (i : ℕ) (hi : 0 < i) : ¬ Q ∣ a i := by
+  let limit := B * (Q - 1) + 1
+  have avoids (i : ℕ) (hi : 0 < i) (within : i ≤ limit) : ¬ Q ∣ a i := by
     intro hd
-    exact absent ⟨i, Q, hi, hQ, by omega, hd⟩
-  have small (i : ℕ) : a (i + 1) ≤ B * Q := by
+    exact absent ⟨i, Q, hi, within, hQ, hBQ, hd⟩
+  have small (i : ℕ) (within : i < limit) : a (i + 1) < B * Q := by
     by_cases hi3 : i + 1 ≤ 3
     · rw [early hi3]
-      exact hi3.trans (hB.trans (Nat.le_mul_of_pos_right _ hQ.pos))
-    obtain ⟨r, hr, kind, _, _, _, choose, _⟩ := step (show 4 ≤ i + 1 by omega)
-    have hR : r ≤ B := by
-      rcases kind with one | ⟨prime, divides⟩
-      · omega
-      · by_contra! h
-        exact absent ⟨i + 1 - 2, r, by omega, prime, h, divides⟩
-    have fresh (j : ℕ) (hj : 0 < j) (_ : j < i + 1) : a j ≠ r * Q := by
-      intro he
-      apply avoids j hj
-      rw [he]
-      exact dvd_mul_left Q r
-    exact (choose (r * Q) (Nat.mul_pos hr hQ.pos) fresh (dvd_mul_right _ _)).trans
-      (Nat.mul_le_mul_right Q hR)
-  have distinct : Function.Injective (fun i : ℕ => a (i + 1)) := by
+      have product : B < B * Q := by
+        simpa only [Nat.mul_one] using
+          Nat.mul_lt_mul_of_pos_left (show 1 < Q by omega) (show 0 < B by omega)
+      exact (hi3.trans hB).trans_lt product
+    · obtain ⟨r, hr, kind, _, _, _, choose, _⟩ := step (show 4 ≤ i + 1 by omega)
+      have hR : r ≤ B := by
+        rcases kind with one | ⟨prime, divides⟩
+        · omega
+        · by_contra! h
+          exact absent ⟨i + 1 - 2, r, by omega, by omega, prime, h, divides⟩
+      have fresh (j : ℕ) (hj : 0 < j) (hj' : j < i + 1) : a j ≠ r * Q := by
+        intro he
+        apply avoids j hj (by omega)
+        simpa only [he] using dvd_mul_left Q r
+      have chooseLe := choose (r * Q) (Nat.mul_pos hr hQ.pos) fresh (dvd_mul_right _ _)
+      have chooseNe : a (i + 1) ≠ r * Q := by
+        intro he
+        apply avoids (i + 1) (by omega) (by omega)
+        simpa only [he] using dvd_mul_left Q r
+      exact (lt_of_le_of_ne chooseLe chooseNe).trans_le (Nat.mul_le_mul_right Q hR)
+  let multiples := (Finset.range (B - 1)).image (fun i => (i + 1) * Q)
+  let interval := Finset.Ico 1 (B * Q)
+  have inInterval : multiples ⊆ interval := by
+    intro x hx
+    obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp hx
+    have hi' := Finset.mem_range.mp hi
+    exact Finset.mem_Ico.mpr ⟨Nat.mul_pos (by omega) hQ.pos,
+      Nat.mul_lt_mul_of_pos_right (by omega) hQ.pos⟩
+  have distinctMultiples : Function.Injective (fun i : ℕ => (i + 1) * Q) := by
     intro i j eq
-    have he := a_injective_pos (show 0 < i + 1 by omega) (show 0 < j + 1 by omega) eq
+    have equalSucc := Nat.eq_of_mul_eq_mul_right hQ.pos eq
     omega
-  have bounded : (Set.range (fun i : ℕ => a (i + 1))).Finite := by
-    apply (Set.finite_Iic (B * Q)).subset
-    rintro _ ⟨i, rfl⟩
-    exact small i
-  exact (Set.infinite_range_of_injective distinct) bounded
+  have cardMultiples : multiples.card = B - 1 := by
+    dsimp only [multiples]
+    rw [Finset.card_image_of_injective _ distinctMultiples, Finset.card_range]
+  have cardTarget : (interval \ multiples).card = B * (Q - 1) := by
+    rw [Finset.card_sdiff_of_subset inInterval, cardMultiples]
+    rw [show interval.card = B * Q - 1 by exact Nat.card_Ico _ _]
+    rw [Nat.mul_sub, Nat.mul_one]
+    omega
+  have count : (Finset.range limit).card ≤ (interval \ multiples).card := by
+    refine Finset.card_le_card_of_injOn (fun i : ℕ => a (i + 1)) ?_ ?_
+    · intro i hi
+      change i ∈ Finset.range limit at hi
+      have within := Finset.mem_range.mp hi
+      change a (i + 1) ∈ interval \ multiples
+      apply Finset.mem_sdiff.mpr
+      refine ⟨Finset.mem_Ico.mpr ⟨a_pos (by omega), small i within⟩, ?_⟩
+      intro hx
+      obtain ⟨j, _, eq⟩ := Finset.mem_image.mp hx
+      apply avoids (i + 1) (by omega) (by omega)
+      rw [← eq]
+      exact dvd_mul_left Q (j + 1)
+    · intro i _ j _ eq
+      have he := a_injective_pos (show 0 < i + 1 by omega) (show 0 < j + 1 by omega) eq
+      omega
+  rw [Finset.card_range, cardTarget] at count
+  dsimp only [limit] at count
+  omega
 
 /-- A larger prime factor forces the appearance of `p` by the following step.
 If the boundary term is prime, that term cannot delay the appearance. -/
@@ -299,18 +336,27 @@ theorem prime_order : OMA.R_oeis_a362631_R1.H2 := by
   exact lt_of_le_of_ne (by simpa only [eq] using hkj)
     (fun same => (ne_of_lt hlt) (congrArg a same))
 
-theorem every_prime_occurs (p : ℕ) (hp : p.Prime) :
-    ∃ i : ℕ, 0 < i ∧ a i = p := by
-  obtain ⟨j, s, hj, hprime, hbig, divides⟩ :=
-    larger_prime_factor (max p 3) (le_max_right _ _)
-  have hps : p < s := (le_max_left p 3).trans_lt hbig
-  obtain ⟨i, hi, _, eq⟩ := prime_appears_by hj hp ⟨s, hprime, hps, divides⟩
-    (show j ≤ j + 1 by omega) (fun h => (by omega : False).elim)
-  exact ⟨i, hi, eq⟩
+theorem prime_index_bound (p Q : ℕ) (hp : p.Prime) (hQ : Q.Prime) (hPQ : p < Q) :
+    ∃ i : ℕ, 0 < i ∧ i ≤ p * (Q - 1) + 2 ∧ a i = p := by
+  by_cases hp3 : p ≤ 3
+  · have h := Nat.le_mul_of_pos_right p (show 0 < Q - 1 by have := hp.pos; omega)
+    exact ⟨p, hp.pos, by omega, early hp3⟩
+  · obtain ⟨j, s, hj, jBound, hprime, hbig, divides⟩ :=
+      larger_prime_factor_by p Q (by omega) hQ hPQ
+    obtain ⟨i, hi, iBound, eq⟩ := prime_appears_by hj hp ⟨s, hprime, hbig, divides⟩
+      (show j ≤ j + 1 by omega) (fun h => (by omega : False).elim)
+    exact ⟨i, hi, by omega, eq⟩
 
 theorem primes_in_order_and_complete :
-    (∀ p : ℕ, p.Prime → ∃ i : ℕ, 0 < i ∧ a i = p) ∧ OMA.R_oeis_a362631_R1.H2 :=
-  ⟨every_prime_occurs, prime_order⟩
+    (∀ p Q : ℕ, p.Prime → Q.Prime → p < Q →
+      ∃ i : ℕ, 0 < i ∧ i ≤ p * (Q - 1) + 2 ∧ a i = p) ∧ OMA.R_oeis_a362631_R1.H2 :=
+  ⟨prime_index_bound, prime_order⟩
+
+theorem every_prime_occurs (p : ℕ) (hp : p.Prime) :
+    ∃ i : ℕ, 0 < i ∧ a i = p := by
+  obtain ⟨Q, hPQ, hQ⟩ := Nat.exists_infinite_primes (p + 1)
+  obtain ⟨i, hi, _, eq⟩ := prime_index_bound p Q hp hQ (by omega)
+  exact ⟨i, hi, eq⟩
 
 end A362631PrimeOrder
 
