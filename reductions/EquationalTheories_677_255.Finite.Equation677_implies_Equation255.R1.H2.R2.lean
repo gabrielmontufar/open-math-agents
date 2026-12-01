@@ -391,3 +391,220 @@ theorem main : H1 → H2 → OMA.R_EquationalTheories_677_255_Finite_Equation677
       exact large G h r hc hbot htop hq sizes x
 
 end OMA.R_EquationalTheories_677_255_Finite_Equation677_implies_Equation255_R1_H2_R2
+
+namespace OMA.E677AdjacentFibres
+
+open EquationalTheories_677_255
+open OMA.R_EquationalTheories_677_255_Finite_Equation677_implies_Equation255_R1
+
+private theorem quotientProducts {Q : Type} [Magma Q] [Finite Q]
+    (h : Equation677 Q) (hq : Equation255 Q) (b : Q) :
+    let c := b ◇ b
+    let a := c ◇ b
+    let f := b ◇ a
+    let j := c ◇ a
+    let k := j ◇ b
+    let l := j ◇ k
+    a ◇ b = b ∧ b ◇ f = b ∧ f ◇ c = a ∧ j ◇ c = b ∧ k ◇ j = b ∧ l ◇ j = j := by
+  let c := b ◇ b
+  let a := c ◇ b
+  let f := b ◇ a
+  let j := c ◇ a
+  let k := j ◇ b
+  let l := j ◇ k
+  have ab : a ◇ b = b := (hq b).symm
+  have bf : b ◇ f = b := by
+    apply left_injective h a
+    calc
+      a ◇ (b ◇ f) = a ◇ (b ◇ ((a ◇ b) ◇ a)) := by rw [ab]
+      _ = b := (h b a).symm
+      _ = a ◇ b := ab.symm
+  have fc : f ◇ c = a := by
+    apply left_injective h b
+    calc
+      b ◇ (f ◇ c) = b ◇ (f ◇ ((b ◇ f) ◇ b)) := by rw [bf]
+      _ = f := (h f b).symm
+      _ = b ◇ a := rfl
+  have jc : j ◇ c = b := by
+    apply left_injective h a
+    apply left_injective h c
+    calc
+      c ◇ (a ◇ (j ◇ c)) = a := (h a c).symm
+      _ = c ◇ b := rfl
+      _ = c ◇ (a ◇ b) := by rw [ab]
+  have kj : k ◇ j = b := by
+    apply left_injective h b
+    apply left_injective h j
+    calc
+      j ◇ (b ◇ (k ◇ j)) = b := (h b j).symm
+      _ = j ◇ (b ◇ b) := jc.symm
+  have lj : l ◇ j = j := by
+    apply left_injective h k
+    apply left_injective h j
+    calc
+      j ◇ (k ◇ (l ◇ j)) = k := (h k j).symm
+      _ = j ◇ b := rfl
+      _ = j ◇ (k ◇ j) := by rw [kj]
+  exact ⟨ab, bf, fc, jc, kj, lj⟩
+
+private theorem relatedProducts {G : Type} [Magma G] [Finite G]
+    (h : Equation677 G) (r : Setoid G)
+    (hc : ∀ a b c d, r.r a c → r.r b d → r.r (a ◇ b) (c ◇ d))
+    (hq : ∀ b : G, r.r b (((b ◇ b) ◇ b) ◇ b)) (b : G) :
+    let c := b ◇ b
+    let a := c ◇ b
+    let f := b ◇ a
+    let j := c ◇ a
+    let k := j ◇ b
+    let l := j ◇ k
+    r.r (a ◇ b) b ∧ r.r (b ◇ f) b ∧ r.r (f ◇ c) a ∧ r.r (j ◇ c) b ∧
+      r.r (k ◇ j) b ∧ r.r (l ◇ j) j := by
+  let : Magma (Quotient r) := ⟨fun x y =>
+    Quotient.liftOn₂ x y (fun a b => Quotient.mk r (a ◇ b))
+      (fun a b c d hac hbd => Quotient.sound (hc a b c d hac hbd))⟩
+  have h677 : Equation677 (Quotient r) := by
+    intro u v
+    induction u using Quotient.inductionOn with
+    | h u =>
+      induction v using Quotient.inductionOn with
+      | h v => exact congrArg (Quotient.mk r) (h u v)
+  have h255 : Equation255 (Quotient r) := by
+    intro u
+    induction u using Quotient.inductionOn with
+    | h u => exact Quotient.sound (hq u)
+  obtain ⟨ab, bf, fc, jc, kj, lj⟩ := quotientProducts h677 h255 (Quotient.mk r b)
+  exact ⟨Quotient.exact ab, Quotient.exact bf, Quotient.exact fc, Quotient.exact jc,
+    Quotient.exact kj, Quotient.exact lj⟩
+
+private abbrev Fibre {G : Type} (r : Setoid G) (a : G) := {x : G // r.r x a}
+
+private noncomputable def transport {G : Type} [Magma G] [Finite G]
+    (h : Equation677 G) (r : Setoid G)
+    (hc : ∀ a b c d, r.r a c → r.r b d → r.r (a ◇ b) (c ◇ d))
+    {source target : G} (y : G) (hy : r.r (y ◇ source) target) :
+    Fibre r source ≃ Fibre r target :=
+  (Equiv.ofBijective _ (fibre_transport h r hc y source)).trans
+    { toFun := fun a => ⟨a.val, r.trans a.property hy⟩
+      invFun := fun a => ⟨a.val, r.trans a.property (r.symm hy)⟩
+      left_inv := fun _ => Subtype.ext rfl
+      right_inv := fun _ => Subtype.ext rfl }
+
+private structure TranslationData (B C A F J K L : Type) where
+  P : A → Equiv.Perm B
+  Q : B → A ≃ F
+  R : B → F ≃ B
+  D : B → B ≃ C
+  E : C → B ≃ A
+  T : F → C ≃ A
+  U : C → A ≃ J
+  V : J → C ≃ B
+  X : J → B ≃ K
+  Y : K → J ≃ B
+  nextU : J → K ≃ L
+  nextP : L → Equiv.Perm J
+  pqr (u : A) (t : B) : t = P u (R t (Q (P u t) u))
+  derq (s t : B) : t = R s (Q t (E (D s t) s))
+  rdtq (s : B) (f : F) : f = Q s (T f (D (R s f) s))
+  uvpe (c : C) (a : A) : a = E c (P a (V (U c a) c))
+  xydv (j : J) (s : B) : s = V j (D s (Y (X j s) j))
+  nextUYX (j : J) (k : K) : k = X j (Y k (nextP (nextU j k) j))
+
+private noncomputable def translations {G : Type} [Magma G] [Finite G]
+    (h : Equation677 G) (r : Setoid G)
+    (hc : ∀ a b c d, r.r a c → r.r b d → r.r (a ◇ b) (c ◇ d))
+    (hq : ∀ b : G, r.r b (((b ◇ b) ◇ b) ◇ b)) (bRef : G) :
+    let c := bRef ◇ bRef
+    let a := c ◇ bRef
+    let f := bRef ◇ a
+    let j := c ◇ a
+    let k := j ◇ bRef
+    let l := j ◇ k
+    TranslationData (Fibre r bRef) (Fibre r c) (Fibre r a) (Fibre r f)
+      (Fibre r j) (Fibre r k) (Fibre r l) := by
+  let cRef := bRef ◇ bRef
+  let aRef := cRef ◇ bRef
+  let fRef := bRef ◇ aRef
+  let jRef := cRef ◇ aRef
+  let kRef := jRef ◇ bRef
+  let lRef := jRef ◇ kRef
+  have related := relatedProducts h r hc hq bRef
+  let row {u source target : G} (x : Fibre r u) (hu : r.r (u ◇ source) target) :=
+    transport h r hc x.val (r.trans (hc _ _ _ _ x.property (r.refl source)) hu)
+  change TranslationData (Fibre r bRef) (Fibre r cRef) (Fibre r aRef) (Fibre r fRef)
+    (Fibre r jRef) (Fibre r kRef) (Fibre r lRef)
+  exact
+    { P := fun x => row x related.1
+      Q := fun x => row x (r.refl fRef)
+      R := fun x => row x related.2.1
+      D := fun x => row x (r.refl cRef)
+      E := fun x => row x (r.refl aRef)
+      T := fun x => row x related.2.2.1
+      U := fun x => row x (r.refl jRef)
+      V := fun x => row x related.2.2.2.1
+      X := fun x => row x (r.refl kRef)
+      Y := fun x => row x related.2.2.2.2.1
+      nextU := fun x => row x (r.refl lRef)
+      nextP := fun x => row x related.2.2.2.2.2
+      pqr := fun u t => Subtype.ext (h t.val u.val)
+      derq := fun s t => Subtype.ext (h t.val s.val)
+      rdtq := fun s f => Subtype.ext (h f.val s.val)
+      uvpe := fun c a => Subtype.ext (h a.val c.val)
+      xydv := fun j s => Subtype.ext (h s.val j.val)
+      nextUYX := fun j k => Subtype.ext (h k.val j.val) }
+
+private lemma nonfixingAt {G : Type} [Magma G] [Finite G]
+    (h : Equation677 G) (r : Setoid G)
+    (hc : ∀ a b c d, r.r a c → r.r b d → r.r (a ◇ b) (c ◇ d))
+    (hq : ∀ b : G, r.r b (((b ◇ b) ◇ b) ◇ b)) (b : G)
+    (bad : b ≠ ((b ◇ b) ◇ b) ◇ b) :
+    ∀ u, (translations h r hc hq b).P u ⟨b, r.refl b⟩ ≠ ⟨b, r.refl b⟩ := by
+  intro u hu
+  have fixes := congrArg Subtype.val hu
+  change u.val ◇ b = b at fixes
+  rw [diagonal_preimage h fixes] at fixes
+  exact bad fixes.symm
+
+variable {B C A F J K L : Type} (rows : TranslationData B C A F J K L)
+
+private lemma pInjective (t : B) : Function.Injective rows.P := by
+  intro u v same
+  apply (rows.Q (rows.P u t)).injective
+  apply (rows.R t).injective
+  apply (rows.P u).injective
+  exact (rows.pqr u t).symm.trans (by simpa only [← same] using rows.pqr v t)
+
+private lemma qFormula (u : A) (z : B) :
+    let t := (rows.P u).symm z
+    rows.Q z u = (rows.R t).symm ((rows.P u).symm t) := by
+  let t := (rows.P u).symm z
+  have eq := congrArg (fun x => (rows.R t).symm ((rows.P u).symm x)) (rows.pqr u t)
+  simpa only [Equiv.symm_apply_apply, Equiv.apply_symm_apply, t] using eq.symm
+
+private lemma eFormula (s : B) (c : C) :
+    let t := (rows.D s).symm c
+    rows.E c s = (rows.Q t).symm ((rows.R s).symm t) := by
+  let t := (rows.D s).symm c
+  have eq := congrArg (fun x => (rows.Q t).symm ((rows.R s).symm x)) (rows.derq s t)
+  simpa only [Equiv.symm_apply_apply, Equiv.apply_symm_apply, t] using eq.symm
+
+private lemma tFormula (s : B) (f : F) :
+    rows.T f (rows.D (rows.R s f) s) = (rows.Q s).symm f := by
+  have eq := congrArg (rows.Q s).symm (rows.rdtq s f)
+  simpa only [Equiv.symm_apply_apply] using eq.symm
+
+private lemma vFormula (c : C) (a : A) :
+    rows.V (rows.U c a) c = (rows.P a).symm ((rows.E c).symm a) := by
+  have eq := congrArg (fun x => (rows.P a).symm ((rows.E c).symm x)) (rows.uvpe c a)
+  simpa only [Equiv.symm_apply_apply] using eq.symm
+
+private lemma yFormula (j : J) (s : B) :
+    rows.Y (rows.X j s) j = (rows.D s).symm ((rows.V j).symm s) := by
+  have eq := congrArg (fun x => (rows.D s).symm ((rows.V j).symm x)) (rows.xydv j s)
+  simpa only [Equiv.symm_apply_apply] using eq.symm
+
+private lemma nextPFormula (j : J) (k : K) :
+    rows.nextP (rows.nextU j k) j = (rows.Y k).symm ((rows.X j).symm k) := by
+  have eq := congrArg (fun x => (rows.Y k).symm ((rows.X j).symm x)) (rows.nextUYX j k)
+  simpa only [Equiv.symm_apply_apply] using eq.symm
+
+end OMA.E677AdjacentFibres
