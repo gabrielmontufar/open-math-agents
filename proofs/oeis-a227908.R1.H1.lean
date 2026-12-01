@@ -85,31 +85,24 @@ def w (n t : ℕ) : Bool :=
 /-- A witness for `n` exists within the search bound. -/
 def ok (n : ℕ) : Bool := srch (w n) 2 620
 
-set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
 theorem chunk0 : loop ok 1 100 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
 theorem chunk1 : loop ok 101 100 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
 theorem chunk2 : loop ok 201 100 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
 theorem chunk3 : loop ok 301 100 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
 theorem chunk4 : loop ok 401 100 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
 theorem chunk5 : loop ok 501 100 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
 theorem chunk6 : loop ok 601 43 = true := by decide +kernel
 
