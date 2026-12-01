@@ -428,52 +428,43 @@ private def systems : List (Table × Table × Table) := [
 
 ]
 
+private def columnWeights : Array Nat := #[35185445863425, 4406636478465, 35184506568705, 558346010625, 4398182825985, 550831652865, 35185445834760, 4406636449800, 35184389128200, 77309673480, 4398065385480, 69795315720, 35184506310720, 558345752640, 35184388898880, 77309444160, 549774688320, 68855791680, 4398180733440, 550829560320, 4398063321600, 69793251840, 549772853760, 68853957120]
+
 private def labels : List Nat := [0, 1, 2, 3]
 private def points : Array Nat := #[0, 1, 2, 3]
 private def codes : List Nat := List.range 24
-private def linearCodes : List Nat := List.range 6
 
 private def cell (table : Table) (i j : Nat) : Nat :=
   (table[i]!)[j]!
 
 private def occurrences (test : Nat → Bool) : Nat := (labels.filter test).length
 
-private def countOnes (P : Table) : Nat :=
-  labels.foldl (fun total j => total + occurrences (fun l =>
-    occurrences (fun u => cell P u j == l) == 1)) 0
+private def targetProfile (P : Table) : Bool :=
+  let count := fun j => occurrences (fun l => occurrences (fun u => cell P u j == l) == 1)
+  labels.all (fun j => decide (2 ≤ count j)) && labels.foldl (fun total j => total + count j) 0 == 10
 
 private def candidateRows (W : Table) : List Nat :=
   codes.filter (fun code => labels.all (fun c =>
-    labels.any (fun x => cell W c x == cell permutations code c)))
+    labels.any (fun a => cell W c a == cell permutations code c)))
 
-private def vMatches (W V : Table) : Bool :=
-  labels.all (fun c => labels.all (fun b =>
-    occurrences (fun j => cell V j c == b) == occurrences (fun a => cell W c a == b)))
+private def histogram (W : Table) : Nat :=
+  labels.foldl (fun acc c => labels.foldl (fun sum a =>
+    sum + 2 ^ (3 * (4 * c + cell W c a))) acc) 0
 
-private def invertibleDifference (left right : Array Nat) : Bool :=
-  let x := left[1]! ^^^ right[1]!
-  let y := left[2]! ^^^ right[2]!
-  x != 0 && y != 0 && x != y
+private def imageCode (a b : Nat) : Nat :=
+  if a == 0 then b else if b == 0 || a == b then a else 4
 
-private def checkLinearParts (Z : Table) (a b c : Nat) : Bool :=
-  let X := #[points, permutations[a]!, permutations[b]!, permutations[c]!]
-  let Y := points.map (fun j => points.map (fun k => cell Z j (cell X j k)))
-  if labels.all (fun j => labels.all (fun l => j == l || !(invertibleDifference Y[j]! Y[l]!))) then
-    decide (labels.foldl (fun total j => total + occurrences (fun l =>
-      invertibleDifference X[j]! Y[l]!)) 0 ≤ 8)
-  else true
+private def permittedShape (Z : Table) : Bool :=
+  let linear := fun j s => cell Z j s ^^^ cell Z j 0
+  (labels.all (fun j => linear j 3 == (linear j 1 ^^^ linear j 2))) &&
+    (labels.any (fun j => linear j 1 == 1 && linear j 2 == 2) ||
+      labels.all (fun t => occurrences (fun j => imageCode (linear j 1) (linear j 2) == t) == 1))
 
-private def checkZ (Z : Table) : Bool :=
-  let linear := points.map (fun j => points.map (fun s => cell Z j s ^^^ cell Z j 0))
-  (labels.all (fun j => cell linear j 3 == (cell linear j 1 ^^^ cell linear j 2))) &&
-    linearCodes.all (fun a => linearCodes.all (fun b => linearCodes.all (checkLinearParts linear a b)))
-
-private def checkV (inverseD W : Table) (a b c d : Nat) : Bool :=
-  let V := #[permutations[a]!, permutations[b]!, permutations[c]!, permutations[d]!]
-  if vMatches W V then
+private def checkV (inverseD : Table) (target a b c d : Nat) : Bool :=
+  if columnWeights[a]! + columnWeights[b]! + columnWeights[c]! + columnWeights[d]! == target then
     let inverseV := #[inverses[a]!, inverses[b]!, inverses[c]!, inverses[d]!]
     let Z := points.map (fun j => points.map (fun s => cell inverseD s (cell inverseV j s)))
-    checkZ Z
+    permittedShape Z
   else true
 
 private def checkSystem (sys : Table × Table × Table) : Bool :=
@@ -481,12 +472,16 @@ private def checkSystem (sys : Table × Table × Table) : Bool :=
   let inverseD := sys.2.1
   let W := sys.2.2
   let rows := candidateRows W
-  countOnes P == 10 && rows.all (fun a => rows.all (fun b => rows.all (fun c => rows.all (fun d =>
-    if a ≤ b ∧ b ≤ c ∧ c ≤ d then checkV inverseD W a b c d else true))))
+  let target := histogram W
+  targetProfile P && rows.all (fun a => rows.all (fun b =>
+    if a ≤ b then rows.all (fun c =>
+      if b ≤ c then rows.all (fun d => if c ≤ d then checkV inverseD target a b c d else true)
+      else true)
+    else true))
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 12000000 in
-private theorem checkNeighboring : systems.all checkSystem = true := by
+private theorem checkedShapes : systems.all checkSystem = true := by
   decide +kernel
 
 end OMA.E677FourFinalStage
