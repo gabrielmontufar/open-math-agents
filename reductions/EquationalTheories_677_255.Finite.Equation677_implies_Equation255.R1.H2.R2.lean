@@ -391,3 +391,113 @@ theorem main : H1 → H2 → OMA.R_EquationalTheories_677_255_Finite_Equation677
       exact large G h r hc hbot htop hq sizes x
 
 end OMA.R_EquationalTheories_677_255_Finite_Equation677_implies_Equation255_R1_H2_R2
+
+namespace OMA.E677FourFinalStage
+
+private abbrev Table := Array (Array Nat)
+
+private def permutations : Table := #[#[0, 1, 2, 3], #[0, 1, 3, 2], #[0, 2, 1, 3], #[0, 2, 3, 1], #[0, 3, 1, 2], #[0, 3, 2, 1], #[1, 0, 2, 3], #[1, 0, 3, 2], #[1, 2, 0, 3], #[1, 2, 3, 0], #[1, 3, 0, 2], #[1, 3, 2, 0], #[2, 0, 1, 3], #[2, 0, 3, 1], #[2, 1, 0, 3], #[2, 1, 3, 0], #[2, 3, 0, 1], #[2, 3, 1, 0], #[3, 0, 1, 2], #[3, 0, 2, 1], #[3, 1, 0, 2], #[3, 1, 2, 0], #[3, 2, 0, 1], #[3, 2, 1, 0]]
+
+private def inverses : Table := #[#[0, 1, 2, 3], #[0, 1, 3, 2], #[0, 2, 1, 3], #[0, 3, 1, 2], #[0, 2, 3, 1], #[0, 3, 2, 1], #[1, 0, 2, 3], #[1, 0, 3, 2], #[2, 0, 1, 3], #[3, 0, 1, 2], #[2, 0, 3, 1], #[3, 0, 2, 1], #[1, 2, 0, 3], #[1, 3, 0, 2], #[2, 1, 0, 3], #[3, 1, 0, 2], #[2, 3, 0, 1], #[3, 2, 0, 1], #[1, 2, 3, 0], #[1, 3, 2, 0], #[2, 1, 3, 0], #[3, 1, 2, 0], #[2, 3, 1, 0], #[3, 2, 1, 0]]
+
+private def systems : List (Table × Table × Table) := [
+
+  (#[#[1, 0, 3, 2], #[1, 2, 0, 3], #[2, 3, 0, 1], #[3, 2, 1, 0]],
+   #[#[0, 1, 2, 3], #[3, 2, 1, 0], #[1, 0, 3, 2], #[2, 3, 0, 1]],
+   #[#[2, 2, 3, 1], #[1, 3, 0, 2], #[3, 0, 2, 0], #[0, 1, 1, 3]]),
+
+  (#[#[1, 0, 3, 2], #[1, 3, 2, 0], #[2, 3, 0, 1], #[3, 2, 1, 0]],
+   #[#[0, 1, 2, 3], #[2, 3, 0, 1], #[3, 2, 1, 0], #[1, 0, 3, 2]],
+   #[#[3, 3, 1, 2], #[1, 2, 3, 0], #[0, 1, 2, 1], #[2, 0, 0, 3]]),
+
+  (#[#[1, 0, 3, 2], #[2, 0, 1, 3], #[2, 3, 0, 1], #[3, 2, 1, 0]],
+   #[#[0, 1, 2, 3], #[2, 3, 0, 1], #[3, 2, 1, 0], #[1, 0, 3, 2]],
+   #[#[3, 1, 1, 2], #[1, 0, 3, 0], #[0, 3, 2, 1], #[2, 2, 0, 3]]),
+
+  (#[#[1, 0, 3, 2], #[2, 1, 3, 0], #[2, 3, 0, 1], #[3, 2, 1, 0]],
+   #[#[0, 1, 2, 3], #[3, 2, 1, 0], #[1, 0, 3, 2], #[2, 3, 0, 1]],
+   #[#[2, 3, 3, 1], #[1, 2, 0, 2], #[3, 1, 2, 0], #[0, 0, 1, 3]]),
+
+  (#[#[1, 0, 3, 2], #[2, 3, 0, 1], #[3, 0, 2, 1], #[3, 2, 1, 0]],
+   #[#[0, 1, 2, 3], #[3, 2, 1, 0], #[1, 0, 3, 2], #[2, 3, 0, 1]],
+   #[#[2, 3, 1, 1], #[1, 0, 0, 2], #[3, 2, 3, 0], #[0, 1, 2, 3]]),
+
+  (#[#[1, 0, 3, 2], #[2, 3, 0, 1], #[3, 1, 0, 2], #[3, 2, 1, 0]],
+   #[#[0, 1, 2, 3], #[2, 3, 0, 1], #[3, 2, 1, 0], #[1, 0, 3, 2]],
+   #[#[3, 1, 2, 2], #[1, 3, 3, 0], #[0, 2, 0, 1], #[2, 0, 1, 3]])
+
+]
+
+private def labels : List Nat := [0, 1, 2, 3]
+private def points : Array Nat := #[0, 1, 2, 3]
+private def codes : List Nat := List.range 24
+
+private def cell (table : Table) (i j : Nat) : Nat :=
+  (table[i]!)[j]!
+
+private def rowValue (code index : Nat) : Nat := cell permutations code index
+
+private def occurrences (test : Nat → Bool) : Nat := (labels.filter test).length
+
+private def knownProfile (table : Table) : Bool :=
+  let largest := fun j => labels.foldl (fun best l =>
+    max best (occurrences (fun u => cell table u j == l))) 0
+  occurrences (fun j => largest j == 1) == 1 &&
+    occurrences (fun j => largest j == 2) == 3
+
+private def candidateRows (W : Table) : List Nat :=
+  codes.filter (fun code => labels.all (fun c =>
+    labels.any (fun x => cell W c x == rowValue code c)))
+
+private def vMatches (W V : Table) : Bool :=
+  labels.all (fun c => labels.all (fun b =>
+    occurrences (fun j => cell V j c == b) == occurrences (fun a => cell W c a == b)))
+
+private def columnsDisjoint (Z : Table) (i j a b : Nat) : Bool :=
+  labels.all (fun k => cell Z i (rowValue a k) != cell Z j (rowValue b k))
+
+private def yTable (Z X : Table) : Table :=
+  points.map (fun k => points.map (fun j => cell Z j (cell X j k)))
+
+private def matrixProfile (Y X : Table) : Bool :=
+  let largest := fun j => labels.foldl (fun best l =>
+    max best (occurrences (fun k => cell Y k l == cell X j k))) 0
+  occurrences (fun j => largest j == 1) == 1 &&
+    occurrences (fun j => largest j == 2) == 3
+
+private def noX (Z : Table) : Bool :=
+  codes.all (fun a =>
+    if columnsDisjoint Z 0 1 0 a then
+      codes.all (fun b =>
+        if columnsDisjoint Z 0 2 0 b && columnsDisjoint Z 1 2 a b then
+          codes.all (fun c =>
+            if columnsDisjoint Z 0 3 0 c && columnsDisjoint Z 1 3 a c &&
+              columnsDisjoint Z 2 3 b c then
+              let X := #[points, permutations[a]!, permutations[b]!, permutations[c]!]
+              !matrixProfile (yTable Z X) X
+            else true)
+        else true)
+    else true)
+
+private def checkV (inverseD W : Table) (a b c d : Nat) : Bool :=
+  let V := #[permutations[a]!, permutations[b]!, permutations[c]!, permutations[d]!]
+  if vMatches W V then
+    let inverseV := #[inverses[a]!, inverses[b]!, inverses[c]!, inverses[d]!]
+    let Z := points.map (fun j => points.map (fun s => cell inverseD s (cell inverseV j s)))
+    noX Z
+  else true
+
+private def checkSystem (sys : Table × Table × Table) : Bool :=
+  let P := sys.1
+  let inverseD := sys.2.1
+  let W := sys.2.2
+  let rows := candidateRows W
+  knownProfile P && rows.all (fun a => rows.all (fun b => rows.all (fun c => rows.all (fun d =>
+    if a ≤ b ∧ b ≤ c ∧ c ≤ d then checkV inverseD W a b c d else true))))
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 12000000 in
+private theorem checkNeighboring : systems.all checkSystem = true := by
+  decide +kernel
+
+end OMA.E677FourFinalStage
