@@ -26,7 +26,7 @@ lemma choose_two_rat (m : ℕ) : (m.choose 2 : ℚ) = (m:ℚ)*((m:ℚ)-1)/2 := b
   | zero => norm_num
   | succ m ih =>
     rw [Nat.choose_succ_succ]
-    simp only [Nat.choose_one_right, Nat.cast_add, Nat.cast_succ]
+    simp
     rw [ih]
     ring
 
@@ -34,7 +34,7 @@ lemma result (n : ℕ) (h : simple n) : a n = 6*n^2+6 := by
   have hi : ((crossPairs n).image (intersection n)).card = (crossPairs n).card :=
     card_image_iff.mpr h
   rw [a, hi, crossPairs_card]
-  simp only [Fintype.card_sum, Fintype.card_prod, Fintype.card_fin]
+  simp
   have hh := choose_two_rat n
   have hr : (6 + 6*n + 12*n.choose 2 : ℚ) = 6*(n:ℚ)^2+6 := by
     nlinarith
