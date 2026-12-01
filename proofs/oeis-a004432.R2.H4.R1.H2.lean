@@ -108,17 +108,17 @@ abbrev tree_of_children (N : Nat) (f : Bool) (r lo d : Nat) (P : List Nat)
   rw [tree]
   split
   · rfl
-  · apply Bool.and_eq_true_iff.mpr
+  · apply Bool.and_eq_true_iff.2
     refine ⟨guard,?_⟩
     change (List.range' lo (cap N d (r+2)-lo)).all (branch N f r d)=true
-    apply List.all_eq_true.mpr
+    apply List.all_eq_true.2
     intro p hp
-    have h := List.all_eq_true.mp cover p hp
+    have h := List.all_eq_true.1 cover p hp
     cases he : enabled N f r d p with
     | false => simp [branch,he]
     | true =>
       have hmem : p ∈ P := by simpa [he] using h
-      exact List.all_eq_true.mp children p hmem
+      exact List.all_eq_true.1 children p hmem
 
 end A004432FactorSieve
 
@@ -161,7 +161,7 @@ private abbrev allowed_prime (f : Bool) (p : ℕ) (hp : p.Prime)
     by_cases he : p=q
     · exact Or.inl he
     · refine Or.inr fun h => he ?_
-      exact ((Nat.dvd_prime hp).mp (Nat.dvd_of_mod_eq_zero h)).elim
+      exact ((Nat.dvd_prime hp).1 (Nat.dvd_of_mod_eq_zero h)).elim
         (fun e => (hq.ne_one e).elim) Eq.symm
   simp only [allowed,Bool.and_eq_true,decide_eq_true_eq]
   exact ⟨⟨hf,test 3 (by decide),test 5 (by decide),test 7 (by decide),
@@ -185,7 +185,7 @@ private abbrev tree_sound {N n : ℕ} (hn : 0 < n) (hnN : n < N)
     intro lo d s hd hc hlow hfamily hdiv hcert
     by_cases hdleaf : leaf d = true
     · exact hleaf d hd ((dvd_mul_right d _).trans hdiv) hdleaf
-    have hs : s.Nonempty := Finset.card_pos.mp (by omega)
+    have hs : s.Nonempty := card_pos.1 (by omega)
     let p := s.min' hs
     have hp : p ∈ s := s.min'_mem hs
     have hmin (q : ℕ) (hq : q ∈ s) : p ≤ q := s.min'_le q hq
@@ -194,12 +194,12 @@ private abbrev tree_sound {N n : ℕ} (hn : 0 < n) (hnN : n < N)
       calc
         _ ≤ p^s.card := Nat.pow_le_pow_right hpr.pos (by omega)
         _ = ∏ _ ∈ s, p := by simp
-        _ ≤ _ := Finset.prod_le_prod' hmin
+        _ ≤ _ := prod_le_prod' hmin
     have hlt : d*p^(r+2) < N :=
       (Nat.mul_le_mul_left d hsize).trans_lt ((Nat.le_of_dvd hn hdiv).trans_lt hnN)
     have hnot : ¬ ((N-1)/d < 4096 ∧ leaf d = true) := fun h => hdleaf h.2
     simp only [tree,if_neg hnot] at hcert
-    obtain ⟨hcut,hall⟩ := Bool.and_eq_true_iff.mp hcert
+    obtain ⟨hcut,hall⟩ := Bool.and_eq_true_iff.1 hcert
     let b := cap N d (r+2)
     have hB : N ≤ d*b^(r+2) := of_decide_eq_true hcut
     have hpb : p < b := by
@@ -207,8 +207,8 @@ private abbrev tree_sound {N n : ℕ} (hn : 0 < n) (hnN : n < N)
       exact (Nat.not_le_of_gt hlt) (hB.trans
         (Nat.mul_le_mul_left d (Nat.pow_le_pow_left hb _)))
     have hlo := hlow p hp
-    have hpIn : p ∈ List.range' lo (b-lo) := List.mem_range'_1.mpr ⟨hlo,by omega⟩
-    have hnext := List.all_eq_true.mp hall p hpIn
+    have hpIn : p ∈ List.range' lo (b-lo) := List.mem_range'_1.2 ⟨hlo,by omega⟩
+    have hnext := List.all_eq_true.1 hall p hpIn
     have hh := allowed_prime three p hpr (hfamily p hp).2
     simp only [hh,decide_eq_true hlt,Bool.true_and,if_true] at hnext
     have hpos := Nat.mul_pos hd hpr.pos
@@ -217,15 +217,15 @@ private abbrev tree_sound {N n : ℕ} (hn : 0 < n) (hnN : n < N)
       rw [hj] at hnext ⊢
       exact hnext
     apply ih (p+1) (d*p) (s.erase p) (Nat.mul_pos hd hpr.pos) ?_ ?_ ?_ ?_ hgo
-    · rw [Finset.card_erase_of_mem hp]
+    · rw [card_erase_of_mem hp]
       omega
     · intro q hq
-      have h := Finset.mem_erase.mp hq
+      have h := mem_erase.1 hq
       have := hmin q h.2
       omega
     · intro q hq
-      exact hfamily q (Finset.mem_of_mem_erase hq)
-    · rw [Nat.mul_assoc,Finset.mul_prod_erase s (fun q : ℕ => q) hp]
+      exact hfamily q (mem_of_mem_erase hq)
+    · rw [Nat.mul_assoc,mul_prod_erase s (fun q : ℕ => q) hp]
       exact hdiv
 
 end A004432FactorSieve
@@ -275,7 +275,7 @@ private abbrev split_of_pair (d v : ℕ) (r : Row) (hr : Valid r) (hd : d%r.p �
   have hne : -(d : ZMod r.p) * (v : ZMod r.p) ≠ 0 := by
     intro h
     simp [h,zero_pow ep] at poweq
-  obtain ⟨t,ht⟩ := (ZMod.euler_criterion r.p hne).mpr poweq
+  obtain ⟨t,ht⟩ := (ZMod.euler_criterion r.p hne).2 poweq
   refine ⟨r.p,hp,ho,hpB,t,?_,?_⟩
   · rintro rfl
     exact hne (by simpa using ht)
@@ -358,8 +358,8 @@ private abbrev leaf_sound {N n : ℕ} (hn : 0 < n) (hnN : n < N)
   obtain ⟨v,rfl⟩ := hdn
   let V := (N-1)/d
   have hv0 : 0 < v := by by_contra! hz; simp [show v=0 by omega] at hn
-  have hv : v ≤ V := (Nat.le_div_iff_mul_le hd).mpr (by rw [Nat.mul_comm]; omega)
-  obtain ⟨_,hzero⟩ := Bool.and_eq_true_iff.mp hc
+  have hv : v ≤ V := (Nat.le_div_iff_mul_le hd).2 (by rw [Nat.mul_comm]; omega)
+  obtain ⟨_,hzero⟩ := Bool.and_eq_true_iff.1 hc
   have hZ : sieve d V rows (((1 <<< V)-1) <<< 1) = 0 := of_decide_eq_true hzero
   by_contra h
   have hb : (((1 <<< V)-1) <<< 1).testBit v = true := by
@@ -372,8 +372,6 @@ end A004432FactorSieve
 
 namespace A004432FactorSieve
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private abbrev masks_checked : rows.all (fun r => decide (Valid r)) = true := by
   decide +kernel
 
@@ -390,13 +388,13 @@ private theorem split_of_certificate {N n r : ℕ} (hn : 0 < n) (hu : n < N)
   let factors := n.primeFactors.erase 2
   have hprod : 1 * (∏ p ∈ factors, p) ∣ n := by
     rw [one_mul]
-    exact (Finset.prod_dvd_prod_of_subset _ _ _ (Finset.erase_subset _ _)).trans
+    exact (prod_dvd_prod_of_subset _ _ _ (erase_subset _ _)).trans
       n.prod_primeFactors_dvd
   exact tree_sound hn hu true (leaf N)
     (fun _ hd hdn hleaf => leaf_sound hn hu (fun row hrow =>
-      of_decide_eq_true (List.all_eq_true.mp masks_checked row hrow)) hd hdn hleaf)
+      of_decide_eq_true (List.all_eq_true.1 masks_checked row hrow)) hd hdn hleaf)
     r 0 1 factors (by decide) hc (fun _ _ => Nat.zero_le _)
-    (fun p hp => ⟨Nat.prime_of_mem_primeFactors (Finset.mem_of_mem_erase hp), hf p hp⟩)
+    (fun p hp => ⟨Nat.prime_of_mem_primeFactors (mem_of_mem_erase hp), hf p hp⟩)
     hprod certificate
 
 end A004432FactorSieve
@@ -409,85 +407,53 @@ abbrev all_cons_of_child (N r d p : Nat) (f : Bool) {ps : List Nat}
     (p::ps).all (branch N f r d) = true :=
   all_cons_of_records (branch_of_record N f r d p (p+1) (d*p) rfl rfl hp h) ht
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 abbrev TreeCert_1_1_2_18_561 : tree 17179869184 true (leaf 17179869184) 2 18 561 = true := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 abbrev TreeCert_1_1_2_20_627 : tree 17179869184 true (leaf 17179869184) 2 20 627 = true := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 abbrev TreeCert_1_1_2_42_1353 : tree 17179869184 true (leaf 17179869184) 2 42 1353 = true := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 abbrev TreeCert_1_1_2_44_1419 : tree 17179869184 true (leaf 17179869184) 2 44 1419 = true := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 abbrev TreeCert_1_1_2_60_1947 : tree 17179869184 true (leaf 17179869184) 2 60 1947 = true := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 abbrev TreeCert_1_1_2_68_2211 : tree 17179869184 true (leaf 17179869184) 2 68 2211 = true := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 abbrev TreeCert_1_1_2_74_2409 : tree 17179869184 true (leaf 17179869184) 2 74 2409 = true := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 abbrev TreeCert_1_1_2_84_2739 : tree 17179869184 true (leaf 17179869184) 2 84 2739 = true := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 abbrev TreeCert_1_1_2_90_2937 : tree 17179869184 true (leaf 17179869184) 2 90 2937 = true := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 abbrev TreeCert_1_1_2_98_3201 : tree 17179869184 true (leaf 17179869184) 2 98 3201 = true := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 abbrev TreeCert_1_1_2_108_3531 : tree 17179869184 true (leaf 17179869184) 2 108 3531 = true := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 abbrev TreeCert_1_1_2_114_3729 : tree 17179869184 true (leaf 17179869184) 2 114 3729 = true := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 abbrev TreeCert_1_1_2_132_4323 : tree 17179869184 true (leaf 17179869184) 2 132 4323 = true := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 abbrev TreeCert_1_1_2_138_4521 : tree 17179869184 true (leaf 17179869184) 2 138 4521 = true := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 abbrev TreeCert_1_1_2_140_4587 : tree 17179869184 true (leaf 17179869184) 2 140 4587 = true := by
   decide +kernel
 
 def Children_1_1_3_12_33 : List Nat := [17, 19, 41, 43, 59, 67, 73, 83, 89, 97, 107, 113, 131, 137, 139]
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 abbrev TreeCert_1_1_3_12_33 : tree 17179869184 true (leaf 17179869184) 3 12 33 = true := by
   exact tree_of_records 17179869184 true 2 3 12 33 Children_1_1_3_12_33
     rfl (by decide +kernel) (by decide +kernel)
@@ -508,55 +474,35 @@ abbrev TreeCert_1_1_3_12_33 : tree 17179869184 true (leaf 17179869184) 3 12 33 =
       (all_cons_of_child 17179869184 2 33 139 true (ps := List.drop 15 Children_1_1_3_12_33) (by decide) TreeCert_1_1_2_140_4587
       rfl)))))))))))))))
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 abbrev TreeCert_1_1_3_18_51 : tree 17179869184 true (leaf 17179869184) 3 18 51 = true := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 abbrev TreeCert_1_1_3_20_57 : tree 17179869184 true (leaf 17179869184) 3 20 57 = true := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 abbrev TreeCert_1_1_3_42_123 : tree 17179869184 true (leaf 17179869184) 3 42 123 = true := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 abbrev TreeCert_1_1_3_44_129 : tree 17179869184 true (leaf 17179869184) 3 44 129 = true := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 abbrev TreeCert_1_1_3_60_177 : tree 17179869184 true (leaf 17179869184) 3 60 177 = true := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 abbrev TreeCert_1_1_3_68_201 : tree 17179869184 true (leaf 17179869184) 3 68 201 = true := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 abbrev TreeCert_1_1_3_74_219 : tree 17179869184 true (leaf 17179869184) 3 74 219 = true := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 abbrev TreeCert_1_1_3_84_249 : tree 17179869184 true (leaf 17179869184) 3 84 249 = true := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 abbrev TreeCert_1_1_3_90_267 : tree 17179869184 true (leaf 17179869184) 3 90 267 = true := by
   decide +kernel
 
 def Children_1_1_4_4_3 : List Nat := [11, 17, 19, 41, 43, 59, 67, 73, 83, 89]
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 abbrev TreeCert_1_1_4_4_3 : tree 17179869184 true (leaf 17179869184) 4 4 3 = true := by
   exact tree_of_records 17179869184 true 3 4 4 3 Children_1_1_4_4_3
     rfl (by decide +kernel) (by decide +kernel)
@@ -572,35 +518,23 @@ abbrev TreeCert_1_1_4_4_3 : tree 17179869184 true (leaf 17179869184) 4 4 3 = tru
       (all_cons_of_child 17179869184 3 3 89 true (ps := List.drop 10 Children_1_1_4_4_3) (by decide) TreeCert_1_1_3_90_267
       rfl))))))))))
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 abbrev TreeCert_1_1_4_12_11 : tree 17179869184 true (leaf 17179869184) 4 12 11 = true := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 abbrev TreeCert_1_1_4_18_17 : tree 17179869184 true (leaf 17179869184) 4 18 17 = true := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 abbrev TreeCert_1_1_4_20_19 : tree 17179869184 true (leaf 17179869184) 4 20 19 = true := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 abbrev TreeCert_1_1_4_42_41 : tree 17179869184 true (leaf 17179869184) 4 42 41 = true := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 abbrev TreeCert_1_1_4_44_43 : tree 17179869184 true (leaf 17179869184) 4 44 43 = true := by
   decide +kernel
 
 def Children_1_1_5_0_1 : List Nat := [3, 11, 17, 19, 41, 43]
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 abbrev TreeCert_1_1_5_0_1 : tree 17179869184 true (leaf 17179869184) 5 0 1 = true := by
   exact tree_of_records 17179869184 true 4 5 0 1 Children_1_1_5_0_1
     rfl (by decide +kernel) (by decide +kernel)
