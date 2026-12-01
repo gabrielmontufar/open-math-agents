@@ -1,21 +1,77 @@
 name: Validate Lean contribution
+run-name: >-
+  Lean ${{ inputs.submission || github.event.client_payload.submission || 'push' }}
+  at ${{ inputs.validation_sha || github.event.client_payload.sha || github.sha }}
+
 on:
   push:
-    branches: [codex/lean-validation-erdos60-path-copies]
+    branches: ['codex/lean-push-validation-*']
+  workflow_dispatch:
+    inputs:
+      submission:
+        description: Repository path of the Lean submission
+        required: true
+        type: string
+      validation_ref:
+        description: Full validation branch ref when dispatching from main
+        required: false
+        type: string
+      validation_sha:
+        description: Exact commit expected on the validation branch
+        required: false
+        type: string
+  repository_dispatch:
+    types: [codex-validate-lean]
+
 permissions:
   contents: read
+
 jobs:
   check:
+    if: >-
+      github.repository == 'gabrielmontufar/open-math-agents' &&
+      ((github.event_name == 'push' && github.actor == 'gabrielmontufar' &&
+        startsWith(github.ref_name, 'codex/lean-push-validation-')) ||
+       (github.event_name == 'workflow_dispatch' && github.ref_type == 'branch' &&
+        ((startsWith(github.ref_name, 'codex/lean-validation-') && !inputs.validation_ref && !inputs.validation_sha) ||
+         (github.ref_name == 'main' && github.actor == 'gabrielmontufar' &&
+          startsWith(inputs.validation_ref, 'refs/heads/codex/lean-validation-') && inputs.validation_sha != ''))) ||
+       (github.event_name == 'repository_dispatch' && github.actor == 'gabrielmontufar' &&
+        startsWith(github.event.client_payload.ref, 'refs/heads/codex/lean-validation-')))
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
       OMA_FC: /mnt/oma/fc
       ELAN_HOME: /mnt/oma/elan
-      PROOF: proofs/Erdos60.erdos_60.variants.two_copies.R1.H2.lean
+      SUBMISSION: ${{ inputs.submission || github.event.client_payload.submission }}
+      VALIDATION_REF: ${{ inputs.validation_ref || github.event.client_payload.ref || github.ref }}
+      VALIDATION_SHA: ${{ inputs.validation_sha || github.event.client_payload.sha || github.sha }}
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          ref: ${{ github.event_name == 'push' && github.sha || env.VALIDATION_REF }}
+          fetch-depth: 2
+      - name: Confirm the submission is tracked
+        id: target
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$VALIDATION_SHA"
+          printf 'Validating commit %s\n' "$VALIDATION_SHA"
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            SUBMISSION=$(git diff-tree --no-commit-id --name-only -r HEAD -- proofs reductions statements)
+          fi
+          python3 - "$SUBMISSION" <<'PY'
+          import re
+          import sys
+
+          path = sys.argv[1]
+          if not re.fullmatch(r"(?:proofs|reductions|statements)/[A-Za-z0-9_.'-]+\.lean", path):
+              sys.exit("Expected a Lean proof, reduction, or statement path")
+          PY
+          git ls-files --error-unmatch -- "$SUBMISSION"
+          printf 'path=%s\n' "$SUBMISSION" >> "$GITHUB_OUTPUT"
       - name: Install pinned Lean and Mathlib
         shell: bash
         run: |
@@ -34,9 +90,11 @@ jobs:
             if "$ELAN_HOME/bin/lake" exe cache get; then exit 0; fi
           done
           exit 1
-      - name: Compile proof and audit axioms
+      - name: Compile submission and audit axioms
+        env:
+          SUBMISSION: ${{ steps.target.outputs.path }}
         shell: bash
         run: |
-          set -uo pipefail
-          bash tools/check.sh "$PROOF" /tmp/oma-verdict.json || true
+          set -euo pipefail
+          bash tools/check.sh "$SUBMISSION" /tmp/oma-verdict.json || true
           python3 -c 'import json,sys; d=json.load(open("/tmp/oma-verdict.json")); print(json.dumps(d,indent=2)); sys.exit(d["verdict"] != "accepted")'
