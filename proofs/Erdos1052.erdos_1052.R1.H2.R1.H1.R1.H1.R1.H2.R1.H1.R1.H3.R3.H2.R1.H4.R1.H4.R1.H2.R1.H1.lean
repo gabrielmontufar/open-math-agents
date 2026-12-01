@@ -62,15 +62,15 @@ theorem certify (n g bits : ℕ) (fs : List ℕ) (hn : 1<n)
     rw [modPow_correct _ _ _ _ (by omega) he]
     simpa only [Nat.cast_pow, Nat.cast_one, Nat.mod_eq_of_lt hn] using
       (ZMod.natCast_eq_natCast_iff' (g^e) 1 n)
-  apply lucas_primality n (g : ZMod n) ((translate (n-1) power).mpr check.1)
+  apply lucas_primality n (g : ZMod n) ((translate (n-1) power).2 check.1)
   intro p hp hd
   rw [←decomp] at hd
-  obtain ⟨q,hq,d⟩ := (Prime.dvd_prod_iff hp.prime).mp hd
-  have eq := (Nat.prime_dvd_prime_iff_eq hp (primes q hq)).mp d
+  obtain ⟨q,hq,d⟩ := (Prime.dvd_prod_iff hp.prime).1 hd
+  have eq := (Nat.prime_dvd_prime_iff_eq hp (primes q hq)).1 d
   subst q
-  have test := List.all_eq_true.mp check.2 p hq
+  have test := List.all_eq_true.1 check.2 p hq
   have notone : modPow n g bits ((n-1)/p) ≠ 1 := by simpa using test
-  exact fun h => notone ((translate _ (lt_of_le_of_lt (Nat.div_le_self _ _) power)).mp h)
+  exact fun h => notone ((translate _ (lt_of_le_of_lt (Nat.div_le_self _ _) power)).1 h)
 
 
 end OMA.Eleven47Pratt
@@ -78,176 +78,90 @@ end OMA.Eleven47Pratt
 namespace OMA.Eleven47Certs
 open OMA.Eleven47Pratt
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 6000000 in
 theorem c2 : Nat.Prime 2 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 6000000 in
 theorem c3 : Nat.Prime 3 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 6000000 in
 theorem c5 : Nat.Prime 5 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 6000000 in
 theorem c7 : Nat.Prime 7 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 6000000 in
 theorem c11 : Nat.Prime 11 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 6000000 in
 theorem c13 : Nat.Prime 13 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 6000000 in
 theorem c17 : Nat.Prime 17 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 6000000 in
 theorem c19 : Nat.Prime 19 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 6000000 in
 theorem c23 : Nat.Prime 23 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 6000000 in
 theorem c29 : Nat.Prime 29 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 6000000 in
 theorem c31 : Nat.Prime 31 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 6000000 in
 theorem c37 : Nat.Prime 37 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 6000000 in
 theorem c41 : Nat.Prime 41 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 6000000 in
 theorem c43 : Nat.Prime 43 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 6000000 in
 theorem c47 : Nat.Prime 47 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 6000000 in
 theorem c53 : Nat.Prime 53 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 6000000 in
 theorem c61 : Nat.Prime 61 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 6000000 in
 theorem c67 : Nat.Prime 67 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 6000000 in
 theorem c97 : Nat.Prime 97 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 6000000 in
 theorem c103 : Nat.Prime 103 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 6000000 in
 theorem c113 : Nat.Prime 113 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 6000000 in
 theorem c127 : Nat.Prime 127 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 6000000 in
 theorem c197 : Nat.Prime 197 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 6000000 in
 theorem c281 : Nat.Prime 281 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 6000000 in
 theorem c421 : Nat.Prime 421 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 6000000 in
 theorem c431 : Nat.Prime 431 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 6000000 in
 theorem c659 : Nat.Prime 659 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 6000000 in
 theorem c773 : Nat.Prime 773 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 6000000 in
 theorem c887 : Nat.Prime 887 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 6000000 in
 theorem c1049 : Nat.Prime 1049 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 6000000 in
 theorem c1129 : Nat.Prime 1129 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 6000000 in
 theorem c2437 : Nat.Prime 2437 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 6000000 in
 theorem c2711 : Nat.Prime 2711 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 6000000 in
 theorem c3373 : Nat.Prime 3373 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 6000000 in
 theorem c3919 : Nat.Prime 3919 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 6000000 in
 theorem c5527 : Nat.Prime 5527 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 6000000 in
 theorem c12437 : Nat.Prime 12437 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 6000000 in
 theorem c14303 : Nat.Prime 14303 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 6000000 in
 theorem c15809 : Nat.Prime 15809 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 6000000 in
 theorem c19267 : Nat.Prime 19267 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 6000000 in
 theorem c21397 : Nat.Prime 21397 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 6000000 in
 theorem c28607 : Nat.Prime 28607 := by norm_num
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 6000000 in
 theorem c77069 : Nat.Prime 77069 := by
   apply certify 77069 2 17 [2,2,19267] (by decide) (by decide +kernel) (by decide +kernel)
   · intro q mem
@@ -257,8 +171,6 @@ theorem c77069 : Nat.Prime 77069 := by
     · exact c19267
   · decide +kernel
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 6000000 in
 theorem c85819 : Nat.Prime 85819 := by
   apply certify 85819 2 17 [2,3,14303] (by decide) (by decide +kernel) (by decide +kernel)
   · intro q mem
@@ -269,8 +181,6 @@ theorem c85819 : Nat.Prime 85819 := by
     · exact c14303
   · decide +kernel
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 6000000 in
 theorem c214457 : Nat.Prime 214457 := by
   apply certify 214457 6 18 [2,2,2,11,2437] (by decide) (by decide +kernel) (by decide +kernel)
   · intro q mem
@@ -281,8 +191,6 @@ theorem c214457 : Nat.Prime 214457 := by
     · exact c2437
   · decide +kernel
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 6000000 in
 theorem c647617 : Nat.Prime 647617 := by
   apply certify 647617 15 20 [2,2,2,2,2,2,3,3373] (by decide) (by decide +kernel) (by decide +kernel)
   · intro q mem
@@ -293,8 +201,6 @@ theorem c647617 : Nat.Prime 647617 := by
     · exact c3373
   · decide +kernel
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 6000000 in
 theorem c2054113 : Nat.Prime 2054113 := by
   apply certify 2054113 5 21 [2,2,2,2,2,3,21397] (by decide) (by decide +kernel) (by decide +kernel)
   · intro q mem
@@ -305,8 +211,6 @@ theorem c2054113 : Nat.Prime 2054113 := by
     · exact c21397
   · decide +kernel
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 6000000 in
 theorem c2371351 : Nat.Prime 2371351 := by
   apply certify 2371351 3 22 [2,3,5,5,15809] (by decide) (by decide +kernel) (by decide +kernel)
   · intro q mem
@@ -318,8 +222,6 @@ theorem c2371351 : Nat.Prime 2371351 := by
     · exact c15809
   · decide +kernel
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 6000000 in
 theorem c2690041 : Nat.Prime 2690041 := by
   apply certify 2690041 11 22 [2,2,2,3,5,29,773] (by decide) (by decide +kernel) (by decide +kernel)
   · intro q mem
@@ -332,8 +234,6 @@ theorem c2690041 : Nat.Prime 2690041 := by
     · exact c773
   · decide +kernel
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 6000000 in
 theorem c20597041 : Nat.Prime 20597041 := by
   apply certify 20597041 7 25 [2,2,2,2,3,3,5,28607] (by decide) (by decide +kernel) (by decide +kernel)
   · intro q mem
@@ -345,8 +245,6 @@ theorem c20597041 : Nat.Prime 20597041 := by
     · exact c28607
   · decide +kernel
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 6000000 in
 theorem c24649357 : Nat.Prime 24649357 := by
   apply certify 24649357 2 25 [2,2,3,2054113] (by decide) (by decide +kernel) (by decide +kernel)
   · intro q mem
@@ -357,8 +255,6 @@ theorem c24649357 : Nat.Prime 24649357 := by
     · exact c2054113
   · decide +kernel
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 6000000 in
 theorem c30237091 : Nat.Prime 30237091 := by
   apply certify 30237091 2 25 [2,3,5,13,31,41,61] (by decide) (by decide +kernel) (by decide +kernel)
   · intro q mem
@@ -373,8 +269,6 @@ theorem c30237091 : Nat.Prime 30237091 := by
     · exact c61
   · decide +kernel
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 6000000 in
 theorem c59593691 : Nat.Prime 59593691 := by
   apply certify 59593691 2 26 [2,5,13,19,23,1049] (by decide) (by decide +kernel) (by decide +kernel)
   · intro q mem
@@ -388,8 +282,6 @@ theorem c59593691 : Nat.Prime 59593691 := by
     · exact c1049
   · decide +kernel
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 6000000 in
 theorem c212312431 : Nat.Prime 212312431 := by
   apply certify 212312431 3 28 [2,3,3,5,11,214457] (by decide) (by decide +kernel) (by decide +kernel)
   · intro q mem
@@ -402,8 +294,6 @@ theorem c212312431 : Nat.Prime 212312431 := by
     · exact c214457
   · decide +kernel
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 6000000 in
 theorem c205719441953 : Nat.Prime 205719441953 := by
   apply certify 205719441953 3 38 [2,2,2,2,2,2711,2371351] (by decide) (by decide +kernel) (by decide +kernel)
   · intro q mem
@@ -414,8 +304,6 @@ theorem c205719441953 : Nat.Prime 205719441953 := by
     · exact c2371351
   · decide +kernel
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 6000000 in
 theorem c7070469846317 : Nat.Prime 7070469846317 := by
   apply certify 7070469846317 2 43 [2,2,85819,20597041] (by decide) (by decide +kernel) (by decide +kernel)
   · intro q mem
@@ -426,8 +314,6 @@ theorem c7070469846317 : Nat.Prime 7070469846317 := by
     · exact c20597041
   · decide +kernel
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 6000000 in
 theorem c195748758767437 : Nat.Prime 195748758767437 := by
   apply certify 195748758767437 5 48 [2,2,3,7,30237091,77069] (by decide) (by decide +kernel) (by decide +kernel)
   · intro q mem
@@ -440,8 +326,6 @@ theorem c195748758767437 : Nat.Prime 195748758767437 := by
     · exact c30237091
   · decide +kernel
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 6000000 in
 theorem c4382485688481880477 : Nat.Prime 4382485688481880477 := by
   apply certify 4382485688481880477 5 62 [2,2,3,7,7,7,47,97,3919,59593691] (by decide) (by decide +kernel) (by decide +kernel)
   · intro q mem
@@ -456,8 +340,6 @@ theorem c4382485688481880477 : Nat.Prime 4382485688481880477 := by
     · exact c59593691
   · decide +kernel
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 6000000 in
 theorem c601209015715120237651 : Nat.Prime 601209015715120237651 := by
   apply certify 601209015715120237651 3 70 [2,3,3,5,5,127,659,647617,24649357] (by decide) (by decide +kernel) (by decide +kernel)
   · intro q mem
@@ -472,8 +354,6 @@ theorem c601209015715120237651 : Nat.Prime 601209015715120237651 := by
     · exact c24649357
   · decide +kernel
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 6000000 in
 theorem c4664179543917902803696459 : Nat.Prime 4664179543917902803696459 := by
   apply certify 4664179543917902803696459 3 82 [2,3,3,431,601209015715120237651] (by decide) (by decide +kernel) (by decide +kernel)
   · intro q mem
@@ -485,8 +365,6 @@ theorem c4664179543917902803696459 : Nat.Prime 4664179543917902803696459 := by
     · exact c601209015715120237651
   · decide +kernel
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 6000000 in
 theorem c6542463879821190980177083 : Nat.Prime 6542463879821190980177083 := by
   apply certify 6542463879821190980177083 2 83 [2,3,3,197,421,4382485688481880477] (by decide) (by decide +kernel) (by decide +kernel)
   · intro q mem
@@ -499,8 +377,6 @@ theorem c6542463879821190980177083 : Nat.Prime 6542463879821190980177083 := by
     · exact c4382485688481880477
   · decide +kernel
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 6000000 in
 theorem c143934205356066201563895827 : Nat.Prime 143934205356066201563895827 := by
   apply certify 143934205356066201563895827 2 87 [2,11,6542463879821190980177083] (by decide) (by decide +kernel) (by decide +kernel)
   · intro q mem
@@ -511,8 +387,6 @@ theorem c143934205356066201563895827 : Nat.Prime 143934205356066201563895827 := 
     · exact c6542463879821190980177083
   · decide +kernel
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 6000000 in
 theorem c248411481702484405280107514962673 : Nat.Prime 248411481702484405280107514962673 := by
   apply certify 248411481702484405280107514962673 3 108 [2,2,2,2,31,12437,205719441953,195748758767437] (by decide) (by decide +kernel) (by decide +kernel)
   · intro q mem
@@ -525,8 +399,6 @@ theorem c248411481702484405280107514962673 : Nat.Prime 2484114817024844052801075
     · exact c195748758767437
   · decide +kernel
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 6000000 in
 theorem c364952804762350789652056388335706085906866537730605804378200398905343501574125893607188953728622142057 : Nat.Prime 364952804762350789652056388335706085906866537730605804378200398905343501574125893607188953728622142057 := by
   apply certify 364952804762350789652056388335706085906866537730605804378200398905343501574125893607188953728622142057 3 338 [2,2,2,7,5527,7070469846317,4664179543917902803696459,143934205356066201563895827,248411481702484405280107514962673] (by decide) (by decide +kernel) (by decide +kernel)
   · intro q mem
@@ -541,8 +413,6 @@ theorem c36495280476235078965205638833570608590686653773060580437820039890534350
     · exact c248411481702484405280107514962673
   · decide +kernel
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 6000000 in
 theorem c99335205800663868215396640964567095667094665346141013294320587365443384719802857319737050495099341955640963272958071602273 : Nat.Prime 99335205800663868215396640964567095667094665346141013294320587365443384719802857319737050495099341955640963272958071602273 := by
   apply certify 99335205800663868215396640964567095667094665346141013294320587365443384719802857319737050495099341955640963272958071602273 3 406 [2,2,2,2,2,53,281,2690041,212312431,364952804762350789652056388335706085906866537730605804378200398905343501574125893607188953728622142057] (by decide) (by decide +kernel) (by decide +kernel)
   · intro q mem
@@ -578,12 +448,12 @@ variable {p D a : ℕ} {S : Finset ℕ}
 theorem member {q : ℕ} (h : Residual p D a S) (qpr : q.Prime) (off : ¬q∣2*D)
     (dv : q∣K p*2^a*(∏r∈S,(r+1))) : q∈S := by
   rw [h.bal] at dv
-  rcases qpr.dvd_mul.mp dv with scalar|supp
-  · rcases qpr.dvd_mul.mp scalar with dy|coef
+  rcases qpr.dvd_mul.1 dv with scalar|supp
+  · rcases qpr.dvd_mul.1 scalar with dy|coef
     · exact (off ((qpr.dvd_of_dvd_pow dy).mul_right D)).elim
     · exact (off (coef.mul_left 2)).elim
-  · obtain ⟨r,rm,f⟩ := (Prime.dvd_finsetProd_iff qpr.prime _).mp supp
-    exact (Nat.prime_dvd_prime_iff_eq qpr (h.prime r rm)).mp f ▸ rm
+  · obtain ⟨r,rm,f⟩ := (Prime.dvd_finsetProd_iff qpr.prime _).1 supp
+    exact (Nat.prime_dvd_prime_iff_eq qpr (h.prime r rm)).1 f ▸ rm
 
 theorem seed_mem {q : ℕ} (h : Residual p D a S) (qpr : q.Prime) (off : ¬q∣2*D)
     (dv : q∣K p) : q∈S :=
@@ -598,21 +468,21 @@ theorem off_scalar {q : ℕ} (h : Residual p D a S) (off : ∀d∈scalars,¬q∣
 
 theorem budget_three {x y z : ℕ} (h : Residual p D a S) (xm : x∈S) (ym : y∈S) (zm : z∈S)
     (xy : x≠y) (xz : x≠z) (yz : y≠z) : v3 x+v3 y+v3 z ≤ Budget D := by
-  have sub : ({x,y,z}:Finset ℕ)⊆S := by simpa [Finset.insert_subset_iff] using And.intro xm (And.intro ym zm)
-  have le := Finset.sum_le_sum_of_subset_of_nonneg (f:=v3) sub (by intros; omega)
+  have sub : ({x,y,z}:Finset ℕ)⊆S := by simpa [insert_subset_iff] using And.intro xm (And.intro ym zm)
+  have le := sum_le_sum_of_subset_of_nonneg (f:=v3) sub (by intros; omega)
   simpa [xy,xz,yz,h.budget,Nat.add_assoc] using le
 
 theorem other_source {M x y : ℕ} (h : Residual p D a S) (divides : M∣K p)
     (rem : M%3=2) (off : M.Coprime (2*D*x*y)) :
     ∃ z∈S, x≠z ∧ y≠z ∧ 1≤v3 z := by
   obtain ⟨z,pr,dz,zm⟩ := OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.exists_prime_mod3 M rem
-  have no := pr.coprime_iff_not_dvd.mp (off.coprime_dvd_left dz)
+  have no := pr.coprime_iff_not_dvd.1 (off.coprime_dvd_left dz)
   have bad : ¬z∣2*D := fun v => no ((v.mul_right x).mul_right y)
   have mx : x≠z := fun e => no (e ▸ ((dvd_mul_left x (2*D)).mul_right y))
   have my : y≠z := fun e => no (e ▸ dvd_mul_left y (2*D*x))
   have vz : 3∣z+1 := by omega
   exact ⟨z,seed_mem h pr bad (dz.trans divides),mx,my,
-    ((by decide : Nat.Prime 3).dvd_iff_one_le_factorization (by omega)).mp vz⟩
+    ((by decide : Nat.Prime 3).dvd_iff_one_le_factorization (by omega)).1 vz⟩
 
 end OMA.FortySevenAllSeeds
 
@@ -834,7 +704,7 @@ def excluded : Finset ℕ := {53,739,863,2029,40433,138461,338321,470891}
 
 theorem index_excluded {p D a : ℕ} {S : Finset ℕ} (h : Residual p D a S) : p∉excluded := by
   intro mem
-  simp only [excluded,Finset.mem_insert,Finset.mem_singleton] at mem
+  simp only [excluded,mem_insert,mem_singleton] at mem
   rcases mem with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
   · exact no_53 h
   · exact no_739 h
