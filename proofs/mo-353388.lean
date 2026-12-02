@@ -24,12 +24,11 @@ theorem main : (∀ p q r : ℕ, p.Prime → q.Prime → r.Prime →
         nlinarith
       refine ⟨r-q, r+q, by omega, by omega, ?_, by omega, by omega, by omega⟩
       have hd := Nat.sub_add_cancel hlt.le
-      nlinarith [congrArg (fun t : ℕ => t * (r+q)) hd]
+      nlinarith
     · rintro ⟨d,e,hd,hde,hprod,hpar,hq',hr'⟩
       have he : e = q+r := by omega
       have hd' : d + q = r := by omega
-      nlinarith [congrArg (fun t : ℕ => t * (q+r)) hd',
-        congrArg (fun t : ℕ => d*t) he]
+      nlinarith
   · decide
 
 end Proof_mo_353388
