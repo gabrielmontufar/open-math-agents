@@ -32,12 +32,12 @@ theorem a_eq (n : ℕ) : a n = r (n + 1) := by
 
 theorem t_succ (k : ℕ) : t (k + 1) = t k + r (k + 1) := by
   rw [t, sum_range_succ']
-  simp only [Nat.add_sub_add_right, Nat.sub_zero]
+  simp
   rfl
 
 theorem s_succ (k : ℕ) : s (k + 1) = s k + t (k + 1) := by
   rw [t_succ, s, sum_range_succ', s, t]
-  simp only [Nat.add_sub_add_right, Nat.sub_zero]
+  simp
   push_cast
   rw [show (∑ i ∈ range (k + 1), ((i : ℤ) + 1 + 1) * r (k - i)) =
       ∑ i ∈ range (k + 1), ((i : ℤ) + 1) * r (k - i) + ∑ i ∈ range (k + 1), r (k - i) by
