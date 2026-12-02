@@ -14,7 +14,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a004125.main := by
   have s : σ (m + 1) = ∑ k ∈ Icc 1 (m + 1), if k ∣ m + 1 then k else 0 := sum_filter _ _
   rw [sum_add_distrib, sum_add_distrib, ← s, sum_Icc_succ_top (by omega) fun k => m % k,
     Nat.mod_eq_of_lt (by omega)] at e
-  simp only [sum_const, Nat.card_Icc, smul_eq_mul, mul_one] at e
+  simp at e
   change a (m + 1) + _ = a m + _ + _ at e
-  simp only [Nat.add_sub_cancel]
+  simp
   omega
