@@ -11,7 +11,7 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2112_00357.main := by
     intro c
     apply cut {fusion a b} {a, b} _ c (hab c)
     intro x hx
-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hx
+    simp at hx
     rcases hx with rfl | rfl
     · exact (elim _ _).1
     · exact (elim _ _).2
