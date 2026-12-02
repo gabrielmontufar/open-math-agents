@@ -29,13 +29,13 @@ theorem OMA.solution : type_of% @OMA.S_mo_284464.main := by
             ((LinearMap.proj i).comp (comparison (R := R) (M := M) N)) := by
       apply TensorProduct.ext'
       intro m p
-      simp [comparison, incT, inc, TensorProduct.map_tmul] <;> rfl
+      simp <;> rfl
     intro x y hxy
     have he : incT x = incT y := (h P) (by
       funext i
       have hx := LinearMap.congr_fun (commute i) x
       have hy := LinearMap.congr_fun (commute i) y
-      simp only [LinearMap.comp_apply, LinearMap.proj_apply] at hx hy
+      simp at hx hy
       rw [hx, hy, hxy])
     simpa only [← LinearMap.comp_apply, retract, LinearMap.id_apply] using congrArg retT he
   · intro h P _ _
