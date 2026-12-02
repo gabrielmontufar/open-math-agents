@@ -11,11 +11,11 @@ theorem OMA.solution : type_of% @OMA.S_mo_65799.main := by
   rintro ⟨m, n, p, h1, h2⟩
   have hm : m ∈ Finset.Icc (-6 : ℤ) 6 := by
     rw [Finset.mem_Icc]
-    constructor <;> nlinarith [sq_nonneg n, sq_nonneg p]
+    constructor <;> nlinarith
   have hn : n ∈ Finset.Icc (-6 : ℤ) 6 := by
     rw [Finset.mem_Icc]
-    constructor <;> nlinarith [sq_nonneg m, sq_nonneg p]
+    constructor <;> nlinarith
   have hp : p ∈ Finset.Icc (-6 : ℤ) 6 := by
     rw [Finset.mem_Icc]
-    constructor <;> nlinarith [sq_nonneg m, sq_nonneg n]
+    constructor <;> nlinarith
   exact OMA.key65799 m hm n hn p hp ⟨h1, h2⟩
