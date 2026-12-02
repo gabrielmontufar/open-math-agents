@@ -15,9 +15,9 @@ theorem minimal :
   intro w r h
   have hl := congrArg List.length h
   rw [rep_length, rep_length] at hl
-  simp only [List.length_cons, List.length_nil] at hl
+  simp at hl
   by_contra hlt
-  simp only [List.length_cons, List.length_nil, not_le] at hlt
+  simp at hlt
   obtain ⟨r', rfl⟩ : ∃ r', r = r' + 1 := ⟨r - 1, by cases r <;> simp_all⟩
   have hw : w = (rep [0, 1, 0, 1, 0] 2).take w.length := by
     rw [← h, rep_succ]; simp
@@ -38,7 +38,7 @@ theorem not_power : ∀ v : ℕ, [1, 0, 0, 1] ≠ rep [0, 1, 0, 1, 0] v := by
   intro v h
   have hl := congrArg List.length h
   rw [rep_length] at hl
-  simp only [List.length_cons, List.length_nil] at hl
+  simp at hl
   omega
 
 end OMA.P_mo_234266
