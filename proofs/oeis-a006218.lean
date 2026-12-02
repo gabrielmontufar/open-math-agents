@@ -9,7 +9,7 @@ private theorem lengthCount {n x d : ℕ} (hx : x ∈ Icc 1 n) (hd : 0 < d) :
   have lengths : (Icc 2 n).filter (fun l => x + (l-1)*d ≤ n) =
       Icc 2 ((n-x)/d + 1) := by
     ext l
-    simp only [mem_filter, mem_Icc]
+    simp
     have hdiv := Nat.le_div_iff_mul_le hd (x := l-1) (y := n-x)
     have hb := Nat.div_le_self (n-x) d
     omega
@@ -36,21 +36,21 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a006218.main := by
       symm
       apply sum_subset_zero_on_sdiff
       · intro k hk
-        simp only [mem_Icc] at *
+        simp at *
         omega
       · intro k hk
         apply Nat.div_eq_of_lt
-        simp only [mem_sdiff, mem_Icc] at hk
+        simp at hk
         omega
       · simp
     _ = ∑ m ∈ range n, a m := by
       apply sum_bij (fun x _ => n-x)
       · intro x hx
-        simp only [mem_Icc, mem_range] at *
+        simp at *
         omega
       · intro x hx y hy h
-        simp only [mem_Icc] at *
+        simp at *
         omega
       · intro m hm
-        refine ⟨n-m, ?_, ?_⟩ <;> simp only [mem_range, mem_Icc] at * <;> omega
+        refine ⟨n-m, ?_, ?_⟩ <;> simp at * <;> omega
       · simp
