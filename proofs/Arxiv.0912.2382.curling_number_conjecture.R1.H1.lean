@@ -24,8 +24,7 @@ private theorem curling_append_fresh (L : List ℤ) (c : ℤ) (hc : c ∉ L) :
     simpa only [W, List.append_assoc] using hrep
   have hcy : c = y := by
     have hh := congrArg List.reverse he
-    simp only [List.reverse_append, List.reverse_singleton, List.singleton_append,
-      List.cons.injEq] at hh
+    simp at hh
     exact hh.1
   subst c
   have hL := List.append_cancel_right he
