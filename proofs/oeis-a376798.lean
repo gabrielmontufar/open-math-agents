@@ -69,22 +69,22 @@ def Sym (S : Finset V) (f : Rigid) := S.image f.act=S
 theorem sym_iff {S : Finset V} {f : Rigid} : Sym S f ↔ ∀ p∈S,f.act p∈S := by
   constructor
   · intro h p hp;rw [←h];exact mem_image_of_mem _ hp
-  · intro h;apply eq_of_subset_of_card_le (image_subset_iff.mpr h)
+  · intro h;apply eq_of_subset_of_card_le (image_subset_iff.2 h)
     rw [card_image_of_injective _ f.inj]
 
 theorem sym_comp {S : Finset V} {f g : Rigid} (hf : Sym S f) (hg : Sym S g) : Sym S (f.comp g) := by
-  apply sym_iff.mpr
+  apply sym_iff.2
   intro p hp
-  rw [Rigid.comp_act];exact sym_iff.mp hf _ (sym_iff.mp hg p hp)
+  rw [Rigid.comp_act];exact sym_iff.1 hf _ (sym_iff.1 hg p hp)
 
 def center (S : Finset V) (p : V) := S.card • p - ∑ q∈S,q
 
 theorem center_inj {S : Finset V} (hs : S.Nonempty) : Function.Injective (center S) := by
   intro p q h
-  have e := sub_left_inj.mp h
+  have e := sub_left_inj.1 h
   funext i
   have eq := congrFun e i
-  have hn : (0:ℤ)<S.card := by exact_mod_cast card_pos.mpr hs
+  have hn : (0:ℤ)<S.card := by exact_mod_cast card_pos.2 hs
   change (S.card:ℤ)*p i=(S.card:ℤ)*q i at eq
   exact mul_left_cancel₀ hn.ne' eq
 
@@ -133,27 +133,27 @@ def equivalent (S : Finset V) (x y : V) := ∃ f : Rigid,Sym S f ∧ f.act x=y
 theorem mem_rot {S : Finset V} {g : Orient} : g∈rotations S ↔ allowed S g := by simp [rotations]
 
 theorem lifted {S : Finset V} {g : Orient} (h : g∈rotations S) : Sym S (lift S g) := by
-  have a:=mem_rot.mp h
+  have a:=mem_rot.1 h
   simpa only [lift,dif_pos a] using a.choose_spec
 
 theorem lifted_eq {S : Finset V} (hs : S.Nonempty) {f : Rigid} (hf : Sym S f) :
     lift S f.orient=f := by
   apply same_shift (f:=lift S f.orient) (g:=f) hs _ hf rfl
   apply lifted
-  exact mem_rot.mpr ⟨f.shift,hf⟩
+  exact mem_rot.2 ⟨f.shift,hf⟩
 
 theorem mem_orbit {S : Finset V} (hs : S.Nonempty) {x y : V} :
     y∈orbit S x ↔ equivalent S x y := by
   constructor
-  · intro h;obtain ⟨g,hg,e⟩:=mem_image.mp h
+  · intro h;obtain ⟨g,hg,e⟩:=mem_image.1 h
     exact ⟨_,lifted hg,e⟩
   · rintro ⟨f,hf,e⟩
-    exact mem_image.mpr ⟨f.orient,mem_rot.mpr ⟨f.shift,hf⟩,by rw [lifted_eq hs hf,e]⟩
+    exact mem_image.2 ⟨f.orient,mem_rot.2 ⟨f.shift,hf⟩,by rw [lifted_eq hs hf,e]⟩
 
 theorem self_equiv (S : Finset V) (x : V) : equivalent S x x := by
   let f : Rigid:=⟨ident,0⟩
   have h (v : V) : f.act v=v := by simp [f,Rigid.act,linear,turn_id]
-  exact ⟨f,sym_iff.mpr (fun p hp => by rw [h];exact hp),h x⟩
+  exact ⟨f,sym_iff.2 (fun p hp => by rw [h];exact hp),h x⟩
 
 theorem equiv_trans {S : Finset V} {x y z : V} (a : equivalent S x y)
     (b : equivalent S y z) : equivalent S x z := by
@@ -174,7 +174,7 @@ theorem full_orbit {S : Finset V} {x : V} (h : (orbit S x).card=48) :
     rw [orientation_count] at b;omega
   have r : rotations S=univ := eq_univ_of_card _ (eq.trans orientation_count.symm)
   refine ⟨r,?_⟩
-  have inj := (card_image_iff (s:=rotations S) (f:=fun g => (lift S g).act x)).mp (h.trans eq.symm)
+  have inj := (card_image_iff (s:=rotations S) (f:=fun g => (lift S g).act x)).1 (h.trans eq.symm)
   intro i j hi;exact inj (by simp [r]) (by simp [r]) hi
 
 theorem full_card {S : Finset V} (all : rotations S=univ) {x : V}
@@ -183,25 +183,25 @@ theorem full_card {S : Finset V} (all : rotations S=univ) {x : V}
 
 theorem orbit_sym {S : Finset V} (hs : S.Nonempty) {f : Rigid} (hf : Sym S f) (y : V) :
     Sym (orbit S y) f := by
-  apply sym_iff.mpr
+  apply sym_iff.2
   intro p hp
-  obtain ⟨g,hg,e⟩:=(mem_orbit hs).mp hp
-  exact (mem_orbit hs).mpr ⟨f.comp g,sym_comp hf hg,by rw [Rigid.comp_act,e]⟩
+  obtain ⟨g,hg,e⟩:=(mem_orbit hs).1 hp
+  exact (mem_orbit hs).2 ⟨f.comp g,sym_comp hf hg,by rw [Rigid.comp_act,e]⟩
 
 theorem sym_union {S T : Finset V} {f : Rigid} (s : Sym S f) (t : Sym T f) : Sym (S∪T) f := by
-  apply sym_iff.mpr
+  apply sym_iff.2
   intro p hp
-  rcases mem_union.mp hp with hp|hp
-  · exact mem_union_left _ (sym_iff.mp s _ hp)
-  · exact mem_union_right _ (sym_iff.mp t _ hp)
+  rcases mem_union.1 hp with hp|hp
+  · exact mem_union_left _ (sym_iff.1 s _ hp)
+  · exact mem_union_right _ (sym_iff.1 t _ hp)
 
 theorem orbit_disjoint {S : Finset V} (hs : S.Nonempty) {y : V} (hy : y∉S) :
     Disjoint S (orbit S y) := by
-  apply disjoint_left.mpr
+  apply disjoint_left.2
   intro p hp ho
-  obtain ⟨f,hf,e⟩:=(mem_orbit hs).mp ho
+  obtain ⟨f,hf,e⟩:=(mem_orbit hs).1 ho
   have mem : p∈S.image f.act := by rw [show S.image f.act=S from hf];exact hp
-  obtain ⟨x,hx,k⟩:=mem_image.mp mem
+  obtain ⟨x,hx,k⟩:=mem_image.1 mem
   exact hy (by rw [f.inj (e.trans k.symm)];exact hx)
 
 end
@@ -252,7 +252,7 @@ theorem connected_attach {S T : Finset V} (hc : Connected S)
   obtain ⟨r,hr,paths⟩:=hc
   refine ⟨r,mem_union_left _ hr,?_⟩
   intro y hy
-  rcases mem_union.mp hy with old|new
+  rcases mem_union.1 hy with old|new
   · exact walk_mono subset_union_left (paths y old)
   · obtain ⟨x,hx,adj⟩:=h y new
     exact (walk_mono subset_union_left (paths x hx)).tail ⟨hy,adj⟩
@@ -261,8 +261,8 @@ theorem connected_orbit {S : Finset V} (hc : Connected S) {z y : V} (hz : z∈S)
     (h : Adj z y) : Connected (S∪orbit S y) := by
   apply connected_attach hc
   intro p hp
-  obtain ⟨f,hf,e⟩:=(mem_orbit (connected_ne hc)).mp hp
-  exact ⟨f.act z,sym_iff.mp hf z hz,e ▸ adj_act f h⟩
+  obtain ⟨f,hf,e⟩:=(mem_orbit (connected_ne hc)).1 hp
+  exact ⟨f.act z,sym_iff.1 hf z hz,e ▸ adj_act f h⟩
 
 theorem preserve_equiv {S : Finset V} (hs : S.Nonempty) (z : V) {x y : V}
     (e : equivalent S x y) : equivalent (S∪orbit S z) x y := by
@@ -271,27 +271,27 @@ theorem preserve_equiv {S : Finset V} (hs : S.Nonempty) (z : V) {x y : V}
 theorem orbit_mono_attach {S : Finset V} (hs : S.Nonempty) (z x : V) :
     orbit S x⊆orbit (S∪orbit S z) x := by
   intro y hy
-  exact (mem_orbit (hs.mono subset_union_left)).mpr (preserve_equiv hs z ((mem_orbit hs).mp hy))
+  exact (mem_orbit (hs.mono subset_union_left)).2 (preserve_equiv hs z ((mem_orbit hs).1 hy))
 
 theorem cover_attach {S R : Finset V} (hs : S.Nonempty) (hc : Covers S R) (z : V) :
     Covers (S∪orbit S z) (insert z R) := by
-  have hz : z∈orbit S z := (mem_orbit hs).mpr (self_equiv S z)
+  have hz : z∈orbit S z := (mem_orbit hs).2 (self_equiv S z)
   constructor
   · intro x hx
-    rcases mem_insert.mp hx with rfl|hr
+    rcases mem_insert.1 hx with rfl|hr
     · exact mem_union_right _ hz
     · exact mem_union_left _ (hc.1 hr)
   · intro y hy
-    rcases mem_union.mp hy with old|new
+    rcases mem_union.1 hy with old|new
     · obtain ⟨r,hr,h⟩:=hc.2 y old
       exact ⟨r,mem_insert_of_mem hr,preserve_equiv hs z h⟩
-    · exact ⟨z,mem_insert_self ..,preserve_equiv hs z ((mem_orbit hs).mp new)⟩
+    · exact ⟨z,mem_insert_self ..,preserve_equiv hs z ((mem_orbit hs).1 new)⟩
 
 theorem cover_bound {S R : Finset V} (hs : S.Nonempty) (hc : Covers S R)
     {b : ℕ} (bound : ∀ r∈R,(orbit S r).card≤b) : S.card≤R.card*b := by
   have sub : S⊆R.biUnion (orbit S) := by
     intro y hy;obtain ⟨r,hr,e⟩:=hc.2 y hy
-    exact mem_biUnion.mpr ⟨r,hr,(mem_orbit hs).mpr e⟩
+    exact mem_biUnion.2 ⟨r,hr,(mem_orbit hs).2 e⟩
   calc
     _ ≤ _ := card_le_card sub
     _ ≤ _ := card_biUnion_le
@@ -361,7 +361,7 @@ theorem exit_ray (S : Finset V) {x : V} (hx : x∈S) (i : Axis) (b : Bool) :
   have h:=Nat.find_spec ex
   have nz : t≠0 := by intro e;change ray x i b t∉S at h;apply h;simpa [e,ray] using hx
   have e : t-1+1=t := by omega
-  exact ⟨t-1,by rw [e];exact h,not_not.mp (Nat.find_min ex (by change t-1<t;omega))⟩
+  exact ⟨t-1,by rw [e];exact h,not_not.1 (Nat.find_min ex (by change t-1<t;omega))⟩
 
 theorem fresh_orbit {S : Finset V} {x : V} (hx : x∈S) (full : (orbit S x).card=48) :
     ∃ y,y∉S ∧ (orbit S y).card=48 ∧ ∃ z∈S,Adj z y := by
@@ -388,7 +388,7 @@ theorem enlarge {S R : Finset V} (hc : Connected S) (hr : Covers S R) {x : V}
       ∃ y∈T,(orbit T y).card=48 := by
   obtain ⟨y,hy,hw,z,hz,face⟩:=fresh_orbit hx full
   have hs:=connected_ne hc
-  have mem : y∈orbit S y := (mem_orbit hs).mpr (self_equiv S y)
+  have mem : y∈orbit S y := (mem_orbit hs).2 (self_equiv S y)
   refine ⟨S∪orbit S y,insert y R,connected_orbit hc hz face,cover_attach hs hr y,?_,
     card_insert_le ..,y,mem_union_right _ mem,?_⟩
   · rw [card_union_of_disjoint (orbit_disjoint hs hy),hw]
@@ -410,13 +410,13 @@ theorem lin_act (g : Orient) (p : V) : (Rigid.mk g 0).act p=turn g p := by
   simp only [Rigid.act,add_zero];rfl
 
 theorem block_invariant (x : V) : Invariant (block x) := by
-  intro g;apply sym_iff.mpr
+  intro g;apply sym_iff.2
   intro q hq
-  obtain ⟨h,_,rfl⟩:=mem_image.mp hq
-  exact mem_image.mpr ⟨compose g h,mem_univ _,by rw [lin_act,turn_comp]⟩
+  obtain ⟨h,_,rfl⟩:=mem_image.1 hq
+  exact mem_image.2 ⟨compose g h,mem_univ _,by rw [lin_act,turn_comp]⟩
 
 theorem block_self (x : V) : x∈block x :=
-  mem_image.mpr ⟨ident,mem_univ _,turn_id x⟩
+  mem_image.2 ⟨ident,mem_univ _,turn_id x⟩
 theorem inv_union {S T : Finset V} (h : Invariant S) (k : Invariant T) : Invariant (S∪T) :=
   fun g => sym_union (h g) (k g)
 
@@ -424,17 +424,16 @@ theorem add_block {S : Finset V} (hc : Connected S) (hi : Invariant S)
     {x y : V} (hx : x∈S) (h : Adj x y) : Connected (S∪block y) := by
   apply connected_attach hc
   intro v hv
-  obtain ⟨g,_,rfl⟩:=mem_image.mp hv
-  refine ⟨(Rigid.mk g 0).act x,sym_iff.mp (hi g) x hx,?_⟩
+  obtain ⟨g,_,rfl⟩:=mem_image.1 hv
+  refine ⟨(Rigid.mk g 0).act x,sym_iff.1 (hi g) x hx,?_⟩
   rw [← lin_act];exact adj_act _ h
 
 theorem block_subset {S : Finset V} (hs : S.Nonempty) (hi : Invariant S) (x : V) :
     block x⊆orbit S x := by
   intro p hp
-  obtain ⟨g,_,e⟩:=mem_image.mp hp
-  exact (mem_orbit hs).mpr ⟨⟨g,0⟩,hi g,(lin_act g x).trans e⟩
+  obtain ⟨g,_,e⟩:=mem_image.1 hp
+  exact (mem_orbit hs).2 ⟨⟨g,0⟩,hi g,(lin_act g x).trans e⟩
 
-set_option maxRecDepth 8000 in
 theorem generic_size : (block (point 3 2 1)).card=48 := by decide +kernel
 
 end Conjectures.Polycube
@@ -473,21 +472,20 @@ theorem insertCells_conn (S : Finset V) (xs : List V) (h : Connected S)
   induction xs generalizing S with
   | nil => exact h
   | cons y ys ih =>
-    have e:=Bool.and_eq_true_iff.mp ok
+    have e:=Bool.and_eq_true_iff.1 ok
     apply ih _ _ e.2
     rw [← singleton_union,union_comm]
     apply connected_attach h
     intro z hz
-    rw [mem_singleton.mp hz]
-    exact near_iff.mp e.1
+    rw [mem_singleton.1 hz]
+    exact near_iff.1 e.1
 
-set_option maxRecDepth 8000 in
 theorem cross_certified : cellsOK {seedRoot} crossOrder=true ∧ insertCells {seedRoot} crossOrder=cross := by decide +kernel
 
 theorem cross_connected : Connected cross := by
   have h : Connected {seedRoot} := by
     refine ⟨seedRoot,mem_singleton_self _,?_⟩
-    intro y hy;rw [mem_singleton.mp hy];exact Relation.ReflTransGen.refl
+    intro y hy;rw [mem_singleton.1 hy];exact Relation.ReflTransGen.refl
   rw [← cross_certified.2];exact insertCells_conn _ _ h cross_certified.1
 
 end Conjectures.Polycube
@@ -518,7 +516,7 @@ theorem tag_turn (g : Orient) (p : V) : tag (turn g p)=tag p := by
     _ = _ := Equiv.sum_comp g.1 (fun i => p i^4)
 
 theorem tag_block {y : V} {p : Piece} (h : y∈block (emit p.1)) : tag y=key p := by
-  obtain ⟨g,_,rfl⟩:=mem_image.mp h
+  obtain ⟨g,_,rfl⟩:=mem_image.1 h
   rw [tag_turn,tag_emit]
 
 def assembly : List Piece → Finset V
@@ -537,12 +535,12 @@ theorem assembly_size (ps : List Piece) (keys : (ps.map key).Nodup)
   induction ps with
   | nil => simp [assembly]
   | cons p ps ih =>
-    have no:=List.nodup_cons.mp keys
+    have no:=List.nodup_cons.1 keys
     have dis : Disjoint (block (emit p.1)) (assembly ps) := by
-      apply disjoint_left.mpr
+      apply disjoint_left.2
       intro y hp hps
-      obtain ⟨q,hq,hy⟩:=assembly_mem.mp hps
-      exact no.1 (List.mem_map.mpr ⟨q,hq,(tag_block hy).symm.trans (tag_block hp)⟩)
+      obtain ⟨q,hq,hy⟩:=assembly_mem.1 hps
+      exact no.1 (List.mem_map.2 ⟨q,hq,(tag_block hy).symm.trans (tag_block hp)⟩)
     rw [assembly,card_union_of_disjoint dis,sizes p (by simp),
       ih no.2 (fun q hq => sizes q (List.mem_cons_of_mem _ hq))]
     rfl
@@ -567,12 +565,12 @@ theorem grow_connected (ps : List Piece) (S : Finset V) (seen : List Code)
   induction ps generalizing S seen with
   | nil => exact ⟨c,inv⟩
   | cons p ps ih =>
-    have pair:=Bool.and_eq_true_iff.mp ok
-    obtain ⟨q,hq,adj⟩:=List.any_eq_true.mp pair.1
+    have pair:=Bool.and_eq_true_iff.1 ok
+    obtain ⟨q,hq,adj⟩:=List.any_eq_true.1 pair.1
     refine ih _ _ ?_ (add_block c inv (base q hq) (of_decide_eq_true adj))
       (inv_union inv (block_invariant _)) pair.2
     intro z hz
-    rcases List.mem_cons.mp hz with rfl|hz
+    rcases List.mem_cons.1 hz with rfl|hz
     · exact mem_union_right _ (block_self _)
     · exact mem_union_left _ (base z hz)
 
@@ -592,41 +590,23 @@ open Finset
 def bases : List Piece := [((1,0,0),6),((1,1,0),12)]
 def backbone : List Piece := [((2,0,0),6),((2,1,0),24),((2,1,1),24),((2,2,0),12),((2,2,1),24),((3,2,1),48)]
 def stock : List Piece := [((1,0,0),6),((1,1,0),12),((2,0,0),6),((2,1,0),24),((2,1,1),24),((2,2,0),12),((2,2,1),24),((3,2,1),48),((0,0,0),1),((1,1,1),8),((2,2,2),8),((3,0,0),6),((4,0,0),6),((5,0,0),6),((6,0,0),6),((7,0,0),6),((8,0,0),6),((9,0,0),6)]
-set_option maxRecDepth 8000 in
 private theorem size0 : (block (emit (1,0,0))).card=6 := by decide +kernel
-set_option maxRecDepth 8000 in
 private theorem size1 : (block (emit (1,1,0))).card=12 := by decide +kernel
-set_option maxRecDepth 8000 in
 private theorem size2 : (block (emit (2,0,0))).card=6 := by decide +kernel
-set_option maxRecDepth 8000 in
 private theorem size3 : (block (emit (2,1,0))).card=24 := by decide +kernel
-set_option maxRecDepth 8000 in
 private theorem size4 : (block (emit (2,1,1))).card=24 := by decide +kernel
-set_option maxRecDepth 8000 in
 private theorem size5 : (block (emit (2,2,0))).card=12 := by decide +kernel
-set_option maxRecDepth 8000 in
 private theorem size6 : (block (emit (2,2,1))).card=24 := by decide +kernel
-set_option maxRecDepth 8000 in
 private theorem size7 : (block (emit (3,2,1))).card=48 := by decide +kernel
-set_option maxRecDepth 8000 in
 private theorem size8 : (block (emit (0,0,0))).card=1 := by decide +kernel
-set_option maxRecDepth 8000 in
 private theorem size9 : (block (emit (1,1,1))).card=8 := by decide +kernel
-set_option maxRecDepth 8000 in
 private theorem size10 : (block (emit (2,2,2))).card=8 := by decide +kernel
-set_option maxRecDepth 8000 in
 private theorem size11 : (block (emit (3,0,0))).card=6 := by decide +kernel
-set_option maxRecDepth 8000 in
 private theorem size12 : (block (emit (4,0,0))).card=6 := by decide +kernel
-set_option maxRecDepth 8000 in
 private theorem size13 : (block (emit (5,0,0))).card=6 := by decide +kernel
-set_option maxRecDepth 8000 in
 private theorem size14 : (block (emit (6,0,0))).card=6 := by decide +kernel
-set_option maxRecDepth 8000 in
 private theorem size15 : (block (emit (7,0,0))).card=6 := by decide +kernel
-set_option maxRecDepth 8000 in
 private theorem size16 : (block (emit (8,0,0))).card=6 := by decide +kernel
-set_option maxRecDepth 8000 in
 private theorem size17 : (block (emit (9,0,0))).card=6 := by decide +kernel
 
 theorem stock_sizes {p : Piece} (h : p∈stock) : (block (emit p.1)).card=p.2 := by
@@ -680,15 +660,15 @@ theorem seed_of_good (r : ℕ) (ok : good r) :
     Connected (seed r) ∧ (seed r).card%48=r ∧ ∃ x∈seed r,(orbit (seed r) x).card=48 := by
   obtain ⟨ok,known,distinct,total,generic⟩:=ok
   have incl (p : Piece) (h : p∈bases++pieces r) : p∈stock :=
-    of_decide_eq_true (List.all_eq_true.mp known p h)
+    of_decide_eq_true (List.all_eq_true.1 known p h)
   have base (q : Code) (h : q∈bases.map Prod.fst) : emit q∈cross := by
-    obtain ⟨p,hp,rfl⟩:=List.mem_map.mp h
-    rw [← base_assembly];exact assembly_mem.mpr ⟨p,hp,block_self _⟩
+    obtain ⟨p,hp,rfl⟩:=List.mem_map.1 h
+    rw [← base_assembly];exact assembly_mem.2 ⟨p,hp,block_self _⟩
   obtain ⟨c,inv⟩:=grow_connected _ _ _ base cross_connected (inv_union (block_invariant _) (block_invariant _)) ok
   have eq : seed r=assembly (bases++pieces r) := by rw [seed,grow_eq,assembly_append,base_assembly]
   have card:=assembly_size _ distinct (fun p h => stock_sizes (incl p h))
   have mem : point 3 2 1∈seed r := by
-    rw [eq];exact assembly_mem.mpr ⟨((3,2,1),48),List.mem_append_right _ generic,block_self _⟩
+    rw [eq];exact assembly_mem.2 ⟨((3,2,1),48),List.mem_append_right _ generic,block_self _⟩
   refine ⟨c,by rw [eq,card];exact total,_,mem,le_antisymm (orbit_bound ..) ?_⟩
   exact generic_size ▸ card_le_card (block_subset (connected_ne c) inv (point 3 2 1))
 
@@ -807,101 +787,53 @@ proved in PolycubeSeeds.
 -/
 
 namespace Conjectures.Polycube
-set_option maxRecDepth 8000 in
 private theorem residue0 : good 0 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue1 : good 1 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue2 : good 2 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue3 : good 3 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue4 : good 4 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue5 : good 5 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue6 : good 6 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue7 : good 7 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue8 : good 8 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue9 : good 9 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue10 : good 10 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue11 : good 11 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue12 : good 12 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue13 : good 13 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue14 : good 14 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue15 : good 15 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue16 : good 16 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue17 : good 17 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue18 : good 18 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue19 : good 19 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue20 : good 20 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue21 : good 21 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue22 : good 22 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue23 : good 23 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue24 : good 24 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue25 : good 25 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue26 : good 26 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue27 : good 27 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue28 : good 28 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue29 : good 29 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue30 : good 30 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue31 : good 31 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue32 : good 32 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue33 : good 33 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue34 : good 34 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue35 : good 35 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue36 : good 36 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue37 : good 37 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue38 : good 38 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue39 : good 39 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue40 : good 40 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue41 : good 41 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue42 : good 42 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue43 : good 43 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue44 : good 44 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue45 : good 45 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue46 : good 46 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue47 : good 47 := by unfold good; decide +kernel
 
 theorem certified_residue (r : ℕ) (hr : r<48) : good r := by
