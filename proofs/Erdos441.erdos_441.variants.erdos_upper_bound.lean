@@ -24,7 +24,7 @@ theorem OMA.solution : type_of% @Erdos441.erdos_441.variants.erdos_upper_bound :
       le_sqrt.2 (mem_filter.1 ha).2⟩).trans (card_Icc 1 (sqrt N)).le
     have : #(A.filter fun a => ¬ a * a ≤ N) ≤ #(Icc 1 (sqrt N)) := by
       refine card_le_card_of_injOn (N / ·) (fun a ha => ?_) fun a ha b hb e => ?_ <;>
-        simp only [coe_filter, Set.mem_ofPred_eq, coe_Icc, Set.mem_Icc] at *
+        simp at *
       · have h := mem_Icc.1 (hA ha.1)
         have : N / a < a := (div_lt_iff_lt_mul (by omega)).2 (by omega)
         exact ⟨div_pos h.2 (by omega), le_sqrt.2 ((Nat.mul_le_mul_left _ this.le).trans (div_mul_le_self N a))⟩
@@ -38,4 +38,4 @@ theorem OMA.solution : type_of% @Erdos441.erdos_441.variants.erdos_upper_bound :
   rw [add_zero, Real.le_sqrt (by positivity) (by positivity)]
   have : (Erdos441.g N : ℝ) ≤ 2 * sqrt N := by exact_mod_cast this
   have : ((sqrt N : ℕ) : ℝ) ^ 2 ≤ N := by exact_mod_cast sqrt_le' N
-  nlinarith [(Erdos441.g N).cast_nonneg (α := ℝ)]
+  nlinarith
