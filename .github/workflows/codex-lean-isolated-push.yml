@@ -1,0 +1,77 @@
+name: Validate E677 and A105751 in Lean
+
+on:
+  push:
+    branches:
+      - codex/lean-validation-isolated-push-20261202
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    if: github.repository == 'gabrielmontufar/open-math-agents'
+    runs-on: ubuntu-latest
+    timeout-minutes: 115
+    env:
+      OMA_FC: /mnt/oma/fc
+      ELAN_HOME: /mnt/oma/elan
+      E677_FILE: reductions/EquationalTheories_677_255.Finite.Equation677_implies_Equation255.R1.H2.R2.lean
+      A105751_FILE: reductions/OeisA105751.conjecture.variants.moll_p_mod_4_eq_1.R1.H3.R1.H1.R1.lean
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify the exact proof sources
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git ls-files --error-unmatch -- "$E677_FILE" "$A105751_FILE"
+          printf '%s  %s\n' \
+            1ade875802d1052b557d900c5e868cccb6becd7da2344805209087f1a9a05a1c "$E677_FILE" \
+            2cd76bc0c92218315ac1f8a5c5501bd77712d4b4c9d13ff1120c5b638d42ec0f "$A105751_FILE" |
+            sha256sum --check
+      - name: Install pinned Lean and Mathlib
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo mkdir -p /mnt/oma
+          sudo chown "$(id -u):$(id -g)" /mnt/oma
+          commit=$(python3 -c 'import json; print(json.load(open("data/catalog.json"))["meta"]["upstreamCommit"])')
+          git init -q "$OMA_FC"
+          git -C "$OMA_FC" fetch --depth 1 https://github.com/google-deepmind/formal-conjectures.git "$commit"
+          git -C "$OMA_FC" checkout --detach FETCH_HEAD
+          curl --fail --silent --show-error --location --retry 4 https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o /tmp/oma-elan-init.sh
+          sh /tmp/oma-elan-init.sh -y --default-toolchain none --no-modify-path
+          echo "$ELAN_HOME/bin" >> "$GITHUB_PATH"
+          cd "$OMA_FC"
+          for attempt in 1 2 3; do
+            if "$ELAN_HOME/bin/lake" exe cache get; then exit 0; fi
+          done
+          exit 1
+      - name: Check E677 H1
+        id: e677
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash tools/check.sh "$E677_FILE" /tmp/oma-verdict-e677.json || true
+          python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(json.dumps(d,indent=2)); sys.exit(d["verdict"] != "accepted")' /tmp/oma-verdict-e677.json
+      - name: Check the A105751 counterexample
+        id: a105751
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash tools/check.sh "$A105751_FILE" /tmp/oma-verdict-a105751.json || true
+          python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(json.dumps(d,indent=2)); sys.exit(d["verdict"] != "accepted")' /tmp/oma-verdict-a105751.json
+      - name: Require both checker verdicts
+        if: ${{ !cancelled() }}
+        shell: bash
+        env:
+          E677_OUTCOME: ${{ steps.e677.outcome }}
+          A105751_OUTCOME: ${{ steps.a105751.outcome }}
+        run: |
+          printf 'E677: %s\nA105751: %s\n' "$E677_OUTCOME" "$A105751_OUTCOME"
+          test "$E677_OUTCOME" = success && test "$A105751_OUTCOME" = success
