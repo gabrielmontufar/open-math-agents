@@ -11,9 +11,9 @@ theorem OMA.solution : OMA.R_Green100_green_100_variants_operator_norm_R1_H1_R1.
         apply SemidirectProduct.ext <;> simp
       map_mul' := fun x y => by
         apply SemidirectProduct.ext
-        · simp only [SemidirectProduct.mul_left, map_mul]
+        · simp
           ac_rfl
-        · simp only [SemidirectProduct.mul_right] }
+        · simp }
   refine ⟨φ, ?_, ?_⟩
   · intro x y hxy
     have hL : x.left * x.left = y.left * y.left := congrArg SemidirectProduct.left hxy
@@ -24,7 +24,7 @@ theorem OMA.solution : OMA.R_Green100_green_100_variants_operator_norm_R1_H1_R1.
     have hadd : Multiplicative.toAdd (x.left * x.left) i =
         Multiplicative.toAdd (y.left * y.left) i :=
       congrArg (fun (z : Multiplicative (Fin 3 → ℤ)) => Multiplicative.toAdd z i) hL
-    simp only [toAdd_mul, Pi.add_apply] at hadd
+    simp at hadd
     omega
   · intro hsurj
     obtain ⟨x, hx⟩ := hsurj ⟨Multiplicative.ofAdd (fun _ => (1 : ℤ)), 1⟩
@@ -33,5 +33,5 @@ theorem OMA.solution : OMA.R_Green100_green_100_variants_operator_norm_R1_H1_R1.
     have h0 : Multiplicative.toAdd (x.left * x.left) 0 = (1 : ℤ) := by
       have := congrArg (fun (z : Multiplicative (Fin 3 → ℤ)) => Multiplicative.toAdd z 0) hL
       simpa using this
-    simp only [toAdd_mul, Pi.add_apply] at h0
+    simp at h0
     omega
