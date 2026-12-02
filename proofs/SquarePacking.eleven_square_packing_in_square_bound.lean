@@ -41,20 +41,20 @@ noncomputable def imageOf (P : Pose) (h : P.c ^ 2 + P.s ^ 2 = 1) : ℝ² ≃ᵢ 
       linear_combination ((p 0 - q 0) ^ 2 + (p 1 - q 1) ^ 2) * h)
 
 /-- Doubled support interval of a placed square along the axis v. -/
-def lower (P : Pose) (v : ℚ × ℚ) : ℚ :=
-  2 * (v.1 * P.x + v.2 * P.y) - |v.1 * P.c + v.2 * P.s| - |v.2 * P.c - v.1 * P.s|
+def w (P : Pose) (v : ℚ × ℚ) : ℚ := |v.1 * P.c + v.2 * P.s| + |v.2 * P.c - v.1 * P.s|
 
-def upper (P : Pose) (v : ℚ × ℚ) : ℚ :=
-  2 * (v.1 * P.x + v.2 * P.y) + |v.1 * P.c + v.2 * P.s| + |v.2 * P.c - v.1 * P.s|
+def lower (P : Pose) (v : ℚ × ℚ) : ℚ := 2 * (v.1 * P.x + v.2 * P.y) - w P v
+
+def upper (P : Pose) (v : ℚ × ℚ) : ℚ := 2 * (v.1 * P.x + v.2 * P.y) + w P v
 
 lemma projection {P : Pose} {h} {z : ℝ²} (hz : z ∈ imageOf P h '' UnitSquare) (v : ℚ × ℚ) :
     (lower P v : ℝ) ≤ 2 * (v.1 * z 0 + v.2 * z 1) ∧ 2 * (v.1 * z 0 + v.2 * z 1) ≤ upper P v := by
   obtain ⟨p, ⟨hx, hx', hy, hy'⟩, rfl⟩ := hz
-  dsimp [imageOf, IsometryEquiv.mk', lower, upper]
+  dsimp [imageOf, IsometryEquiv.mk', lower, upper, w]
   push_cast
-  constructor <;> nlinarith [le_abs_self (v.1 * P.c + v.2 * P.s : ℝ),
-    neg_abs_le (v.1 * P.c + v.2 * P.s : ℝ), le_abs_self (v.2 * P.c - v.1 * P.s : ℝ),
-    neg_abs_le (v.2 * P.c - v.1 * P.s : ℝ)]
+  have := abs_le.1 (le_refl |(v.1 * P.c + v.2 * P.s : ℝ)|)
+  have := abs_le.1 (le_refl |(v.2 * P.c - v.1 * P.s : ℝ)|)
+  constructor <;> nlinarith
 
 -- Centres are on the 10⁻⁹ grid. The five turned squares share a rational
 -- point of the unit circle, obtained from the tangent half-angle parametrization.
@@ -62,17 +62,15 @@ def cosTilt : ℚ := 236816615 / 367034137
 
 def sinTilt : ℚ := 280413888 / 367034137
 
-def upright (x y : ℚ) : Pose := ⟨x, y, 1, 0⟩
-
 def tilted (x y : ℚ) : Pose := ⟨x, y, cosTilt, sinTilt⟩
 
 def poses : Fin 11 → Pose := ![
-  upright 0.500000053 0.500000053,
-  upright 0.500000053 3.377083947,
-  upright 3.377083947 2.532558582,
-  upright 2.377083841 0.500000053,
-  upright 3.377083947 0.500000053,
-  upright 3.377083947 1.500000159,
+  ⟨0.500000053, 0.500000053, 1, 0⟩,
+  ⟨0.500000053, 3.377083947, 1, 0⟩,
+  ⟨3.377083947, 2.532558582, 1, 0⟩,
+  ⟨2.377083841, 0.500000053, 1, 0⟩,
+  ⟨3.377083947, 0.500000053, 1, 0⟩,
+  ⟨3.377083947, 1.500000159, 1, 0⟩,
   tilted 1.452558328 1.272254031,
   tilted 0.704608244 1.936475099,
   tilted 2.188525121 1.959613035,
@@ -87,8 +85,6 @@ lemma walls : ∀ i : Fin 11,
     0 < lower (poses i) (1, 0) ∧ upper (poses i) (1, 0) < 7.754168 ∧
     0 < lower (poses i) (0, 1) ∧ upper (poses i) (0, 1) < 7.754168 := by decide +kernel
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 3500000 in
 lemma separated : ∀ i j : Fin 11, i ≠ j → ∃ k : Fin 4,
     upper (poses i) (axes k) < lower (poses j) (axes k) ∨
       upper (poses j) (axes k) < lower (poses i) (axes k) := by decide +kernel
