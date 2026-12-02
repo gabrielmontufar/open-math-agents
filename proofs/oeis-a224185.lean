@@ -55,14 +55,14 @@ lemma gd_succ (k : ℕ) (f : Fin (k + 2) → σ) :
 lemma cnt_zero (y : σ) : cnt B T 0 y = if B y then 1 else 0 := by
   unfold cnt
   split_ifs with hy
-  · rw [Finset.card_eq_one]
+  · rw [card_eq_one]
     refine ⟨fun _ => y, ?_⟩
     ext f
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
+    simp only [mem_filter, mem_univ, true_and, mem_singleton]
     constructor
     · rintro ⟨-, h⟩; funext i; rw [show i = Fin.last 0 from Fin.ext (by omega)]; exact h
     · rintro rfl; exact ⟨⟨fun _ => hy, fun i j hij => by omega⟩, rfl⟩
-  · rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+  · rw [card_eq_zero, filter_eq_empty_iff]
     rintro f - ⟨⟨h0, -⟩, h⟩; exact hy (h ▸ h0 _)
 
 lemma cnt_succ (k : ℕ) (y : σ) :
@@ -71,43 +71,43 @@ lemma cnt_succ (k : ℕ) (y : σ) :
   · have e : cnt B T (k + 1) y = ((univ : Finset (Fin (k + 1) → σ)).filter
         (fun g => Gd B T (k + 1) g ∧ T (g (Fin.last k)) y)).card := by
       unfold cnt
-      apply Finset.card_nbij' (fun f => Fin.init f) (fun g => Fin.snoc g y)
+      apply card_nbij' (fun f => Fin.init f) (fun g => Fin.snoc g y)
       · intro f hf
-        simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_setOf_eq] at hf ⊢
+        simp only [coe_filter, mem_univ, true_and, Set.mem_setOf_eq] at hf ⊢
         obtain ⟨hg, hl⟩ := hf
         rw [gd_succ] at hg
         refine ⟨hg.1, ?_⟩
         have := hg.2.2; rw [hl] at this; simpa [Fin.init] using this
       · intro g hg
-        simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_setOf_eq] at hg ⊢
+        simp only [coe_filter, mem_univ, true_and, Set.mem_setOf_eq] at hg ⊢
         refine ⟨?_, by simp⟩
         rw [gd_succ]
         refine ⟨by simpa using hg.1, by simpa using hy, ?_⟩
         simpa using hg.2
       · intro f hf
-        simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_setOf_eq] at hf
+        simp only [coe_filter, mem_univ, true_and, Set.mem_setOf_eq] at hf
         rw [← hf.2]; exact Fin.snoc_init_self f
       · intro g _; exact Fin.init_snoc _ _
-    rw [e, Finset.card_eq_sum_card_fiberwise
+    rw [e, card_eq_sum_card_fiberwise
       (f := fun g : Fin (k + 1) → σ => g (Fin.last k))
-      (t := univ) (fun _ _ => Finset.mem_univ _)]
-    apply Finset.sum_congr rfl
+      (t := univ) (fun _ _ => mem_univ _)]
+    apply sum_congr rfl
     intro x _
-    rw [Finset.filter_filter]
+    rw [filter_filter]
     split_ifs with h
-    · unfold cnt; congr 1; apply Finset.filter_congr
+    · unfold cnt; congr 1; apply filter_congr
       intro g _
       constructor
       · rintro ⟨⟨hg, -⟩, hx⟩; exact ⟨hg, hx⟩
       · rintro ⟨hg, hx⟩; exact ⟨⟨hg, hx ▸ h.2⟩, hx⟩
-    · rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+    · rw [card_eq_zero, filter_eq_empty_iff]
       rintro g - ⟨⟨-, ha⟩, hx⟩; exact h ⟨hy, hx ▸ ha⟩
   · have : cnt B T (k + 1) y = 0 := by
       unfold cnt
-      rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+      rw [card_eq_zero, filter_eq_empty_iff]
       rintro f - ⟨⟨h0, -⟩, h⟩; exact hy (h ▸ h0 _)
     rw [this]; symm
-    apply Finset.sum_eq_zero; intro x _
+    apply sum_eq_zero; intro x _
     rw [if_neg (fun h => hy h.1)]
 
 lemma cnt_eq (k : ℕ) (y : σ) : cnt B T k y = w B T k y := by
@@ -119,19 +119,19 @@ lemma total (k : ℕ) :
     ((univ : Finset (Fin (k + 1) → σ)).filter (Gd B T (k + 1))).card = ∑ y, w B T k y := by
   simp only [← cnt_eq]
   unfold cnt
-  rw [Finset.card_eq_sum_card_fiberwise
+  rw [card_eq_sum_card_fiberwise
     (f := fun g : Fin (k + 1) → σ => g (Fin.last k))
-    (t := univ) (fun _ _ => Finset.mem_univ _)]
-  apply Finset.sum_congr rfl
+    (t := univ) (fun _ _ => mem_univ _)]
+  apply sum_congr rfl
   intro y _
-  rw [Finset.filter_filter]
+  rw [filter_filter]
 
 lemma w_zero_of (k : ℕ) (x : σ) (hx : ¬ B x) : w B T k x = 0 := by
   cases k with
   | zero => simp [w, hx]
   | succ k =>
     simp only [w]
-    apply Finset.sum_eq_zero; intro y _
+    apply sum_eq_zero; intro y _
     rw [if_neg (fun h => hx h.1)]
 
 lemma dual (j k : ℕ) : ∑ y, w B T (k + j) y = ∑ x, w B T k x * u B T j x := by
@@ -139,10 +139,10 @@ lemma dual (j k : ℕ) : ∑ y, w B T (k + j) y = ∑ x, w B T k x * u B T j x :
   | zero => simp [u]
   | succ j ih =>
     rw [show k + (j + 1) = (k + 1) + j by ring, ih (k + 1)]
-    simp only [w, u, Finset.sum_mul, Finset.mul_sum]
-    rw [Finset.sum_comm]
-    apply Finset.sum_congr rfl; intro x _
-    apply Finset.sum_congr rfl; intro y _
+    simp only [w, u, sum_mul, mul_sum]
+    rw [sum_comm]
+    apply sum_congr rfl; intro x _
+    apply sum_congr rfl; intro y _
     split_ifs <;> simp
 
 /-- The count of valid sequences of length k + 1 + j through the dual vectors. -/
@@ -193,10 +193,8 @@ def T5 : List ℕ := [5852, 1302, 196, 2275, 616, 91, 441, 126, 21, 1302, 161, 2
 def T6 : List ℕ := [13524, 2604, 336, 4676, 1106, 140, 784, 196, 28, 2604, 252, 28, 1106, 252, 28, 196, 49, 7, 336, 28, 1, 140, 28, 1, 28, 7, 1]
 def T7 : List ℕ := [28176, 4782, 540, 8772, 1842, 204, 1296, 288, 36, 4782, 372, 36, 1842, 372, 36, 288, 64, 8, 540, 36, 1, 204, 36, 1, 36, 8, 1]
 
-set_option maxRecDepth 100000 in
 lemma hu1 : ∀ x, u B T 1 x = tb T1 x := by decide +kernel
 
-set_option maxRecDepth 100000 in
 lemma hs2 : ∀ x, (∑ y, if B y ∧ T x y then tb T1 y else 0) = tb T2 x := by
   decide +kernel
 
@@ -204,7 +202,6 @@ lemma hu2 (x : St) : u B T 2 x = tb T2 x := by
   show (∑ y, if B y ∧ T x y then u B T 1 y else 0) = _
   simp only [hu1]; exact hs2 x
 
-set_option maxRecDepth 100000 in
 lemma hs3 : ∀ x, (∑ y, if B y ∧ T x y then tb T2 y else 0) = tb T3 x := by
   decide +kernel
 
@@ -212,7 +209,6 @@ lemma hu3 (x : St) : u B T 3 x = tb T3 x := by
   show (∑ y, if B y ∧ T x y then u B T 2 y else 0) = _
   simp only [hu2]; exact hs3 x
 
-set_option maxRecDepth 100000 in
 lemma hs4 : ∀ x, (∑ y, if B y ∧ T x y then tb T3 y else 0) = tb T4 x := by
   decide +kernel
 
@@ -220,7 +216,6 @@ lemma hu4 (x : St) : u B T 4 x = tb T4 x := by
   show (∑ y, if B y ∧ T x y then u B T 3 y else 0) = _
   simp only [hu3]; exact hs4 x
 
-set_option maxRecDepth 100000 in
 lemma hs5 : ∀ x, (∑ y, if B y ∧ T x y then tb T4 y else 0) = tb T5 x := by
   decide +kernel
 
@@ -228,7 +223,6 @@ lemma hu5 (x : St) : u B T 5 x = tb T5 x := by
   show (∑ y, if B y ∧ T x y then u B T 4 y else 0) = _
   simp only [hu4]; exact hs5 x
 
-set_option maxRecDepth 100000 in
 lemma hs6 : ∀ x, (∑ y, if B y ∧ T x y then tb T5 y else 0) = tb T6 x := by
   decide +kernel
 
@@ -236,7 +230,6 @@ lemma hu6 (x : St) : u B T 6 x = tb T6 x := by
   show (∑ y, if B y ∧ T x y then u B T 5 y else 0) = _
   simp only [hu5]; exact hs6 x
 
-set_option maxRecDepth 100000 in
 lemma hs7 : ∀ x, (∑ y, if B y ∧ T x y then tb T6 y else 0) = tb T7 x := by
   decide +kernel
 
@@ -244,7 +237,6 @@ lemma hu7 (x : St) : u B T 7 x = tb T7 x := by
   show (∑ y, if B y ∧ T x y then u B T 6 y else 0) = _
   simp only [hu6]; exact hs7 x
 
-set_option maxRecDepth 100000 in
 lemma hrel : ∀ x, B x → tb T7 x + 21 * tb T5 x + 35 * tb T3 x + 7 * tb T1 x = 7 * tb T6 x + 35 * tb T4 x + 21 * tb T2 x + 1 := by
   decide +kernel
 
@@ -258,8 +250,8 @@ lemma arec (k : ℕ) : (a (k + 8) : ℤ) = 7 * a (k + 7) - 21 * a (k + 6) + 35 *
   have e1 : a (k + 2) = ∑ x, w B T k x * u B T 1 x := aw k 1
   have e0 : a (k + 1) = ∑ x, w B T k x * u B T 0 x := aw k 0
   have key : ∑ x, w B T k x * u B T 7 x + 21 * ∑ x, w B T k x * u B T 5 x + 35 * ∑ x, w B T k x * u B T 3 x + 7 * ∑ x, w B T k x * u B T 1 x = 7 * ∑ x, w B T k x * u B T 6 x + 35 * ∑ x, w B T k x * u B T 4 x + 21 * ∑ x, w B T k x * u B T 2 x + ∑ x, w B T k x * u B T 0 x := by
-    simp only [Finset.mul_sum, ← Finset.sum_add_distrib]
-    apply Finset.sum_congr rfl; intro x _
+    simp only [mul_sum, ← sum_add_distrib]
+    apply sum_congr rfl; intro x _
     by_cases hx : B x
     · have h := hrel x hx
       rw [hu7, hu6, hu5, hu4, hu3, hu2, hu1]
@@ -277,31 +269,24 @@ lemma arec (k : ℕ) : (a (k + 8) : ℤ) = 7 * a (k + 7) - 21 * a (k + 6) + 35 *
 lemma val (j : ℕ) : a (j + 1) = ∑ x, (if B x then 1 else 0) * u B T j x := by
   rw [show j + 1 = 0 + j + 1 by ring, aw]; rfl
 
-set_option maxRecDepth 100000 in
 lemma av1 : a 1 = 22 := by
   rw [val 0]; simp only [u]; decide +kernel
 
-set_option maxRecDepth 100000 in
 lemma av2 : a 2 = 158 := by
   rw [val 1]; simp only [hu1]; decide +kernel
 
-set_option maxRecDepth 100000 in
 lemma av3 : a 3 = 684 := by
   rw [val 2]; simp only [hu2]; decide +kernel
 
-set_option maxRecDepth 100000 in
 lemma av4 : a 4 = 2205 := by
   rw [val 3]; simp only [hu3]; decide +kernel
 
-set_option maxRecDepth 100000 in
 lemma av5 : a 5 = 5852 := by
   rw [val 4]; simp only [hu4]; decide +kernel
 
-set_option maxRecDepth 100000 in
 lemma av6 : a 6 = 13524 := by
   rw [val 5]; simp only [hu5]; decide +kernel
 
-set_option maxRecDepth 100000 in
 lemma av7 : a 7 = 28176 := by
   rw [val 6]; simp only [hu6]; decide +kernel
 
