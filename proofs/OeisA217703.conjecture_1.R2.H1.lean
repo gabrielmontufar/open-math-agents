@@ -13,8 +13,7 @@ private theorem eval_sub_step (n : ℕ) (x : ℤ) :
         ((n + 1 : ℕ) : ℤ) ^ 2 *
           ((polyS (n + 1)).eval x - ((n + 1 : ℕ) : ℤ) ^ 2 * (polyS n).eval x) := by
   rw [polyS]
-  simp only [eval_sub, eval_mul, eval_add, eval_X, eval_C, Nat.cast_add, Nat.cast_one,
-    Nat.cast_ofNat]
+  simp
   ring
 
 private theorem eval_one_step (n : ℕ) :
