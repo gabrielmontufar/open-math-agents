@@ -13,14 +13,14 @@ theorem OMA.solution : type_of% @OMA.S_mo_394503.main := by
     have := congrArg (MvPolynomial.eval (fun _ => (1 : ℝ))) h
     simp at this
   · ext x
-    simp only [Set.mem_ofPred_eq, map_add, map_pow, MvPolynomial.eval_X]
+    simp
     constructor
     · intro h
-      constructor <;> nlinarith [sq_nonneg (x 0), sq_nonneg (x 1)]
+      constructor <;> nlinarith
     · rintro ⟨h0, h1⟩
       rw [h0, h1]; ring
   · intro x hx i
-    simp only [map_add, map_pow, MvPolynomial.eval_X] at hx
-    have h0 : x 0 = 0 := by nlinarith [sq_nonneg (x 0), sq_nonneg (x 1)]
-    have h1 : x 1 = 0 := by nlinarith [sq_nonneg (x 0), sq_nonneg (x 1)]
+    simp at hx
+    have h0 : x 0 = 0 := by nlinarith
+    have h1 : x 1 = 0 := by nlinarith
     simp [Derivation.leibniz_pow, MvPolynomial.pderiv_X, h0, h1]
