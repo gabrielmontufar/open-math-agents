@@ -21,49 +21,49 @@ def Cy (y : Fin 4 → ℕ) : Prop :=
 
 theorem cy_to (y : Fin 4 → ℕ) (h : Cy y) (w : ℕ) : (univ.filter (fun t => y t ≤ w)).card ≠ 2 := by
   obtain ⟨S, hS, v, h1, ⟨s, hs, hsv⟩, h3, ⟨t0, ht0, ht0v⟩⟩ := h
-  have hc : S.card = 2 := (Finset.mem_powersetCard.1 hS).2
+  have hc : S.card = 2 := (mem_powersetCard.1 hS).2
   by_cases hw : w < v
   · have hsub : univ.filter (fun t => y t ≤ w) ⊆ S.erase s := by
       intro t ht
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ht
+      simp only [mem_filter, mem_univ, true_and] at ht
       have htS : t ∈ S := by
         by_contra hn
         have := h3 t hn
         omega
-      refine Finset.mem_erase.2 ⟨?_, htS⟩
+      refine mem_erase.2 ⟨?_, htS⟩
       rintro rfl
       omega
-    have h1' := Finset.card_le_card hsub
-    rw [Finset.card_erase_of_mem hs, hc] at h1'
+    have h1' := card_le_card hsub
+    rw [card_erase_of_mem hs, hc] at h1'
     omega
   · have hsub : insert t0 S ⊆ univ.filter (fun t => y t ≤ w) := by
       intro t ht
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-      rcases Finset.mem_insert.1 ht with rfl | ht'
+      simp only [mem_filter, mem_univ, true_and]
+      rcases mem_insert.1 ht with rfl | ht'
       · omega
       · have := h1 t ht'
         omega
-    have h1' := Finset.card_le_card hsub
-    rw [Finset.card_insert_of_notMem ht0, hc] at h1'
+    have h1' := card_le_card hsub
+    rw [card_insert_of_notMem ht0, hc] at h1'
     omega
 
 theorem cy_of (y : Fin 4 → ℕ) (h : ∀ w : ℕ, (univ.filter (fun t => y t ≤ w)).card ≠ 2) :
     Cy y := by
   set U := univ.filter (fun s => 2 ≤ (univ.filter (fun t => y t ≤ y s)).card) with hU
   have hUne : U.Nonempty := by
-    obtain ⟨m, _, hm⟩ := Finset.exists_max_image (univ : Finset (Fin 4)) y Finset.univ_nonempty
+    obtain ⟨m, _, hm⟩ := exists_max_image (univ : Finset (Fin 4)) y univ_nonempty
     refine ⟨m, ?_⟩
-    rw [hU, Finset.mem_filter]
-    refine ⟨Finset.mem_univ _, ?_⟩
+    rw [hU, mem_filter]
+    refine ⟨mem_univ _, ?_⟩
     have : univ.filter (fun t => y t ≤ y m) = univ := by
-      apply Finset.filter_true_of_mem
+      apply filter_true_of_mem
       intro t _
-      exact hm t (Finset.mem_univ t)
+      exact hm t (mem_univ t)
     rw [this]
     simp
-  obtain ⟨s, hsU, hmin⟩ := Finset.exists_min_image U y hUne
+  obtain ⟨s, hsU, hmin⟩ := exists_min_image U y hUne
   have hs2 : 2 ≤ (univ.filter (fun t => y t ≤ y s)).card := by
-    rw [hU, Finset.mem_filter] at hsU
+    rw [hU, mem_filter] at hsU
     exact hsU.2
   have hs3 : 3 ≤ (univ.filter (fun t => y t ≤ y s)).card := by
     have := h (y s)
@@ -72,118 +72,118 @@ theorem cy_of (y : Fin 4 → ℕ) (h : ∀ w : ℕ, (univ.filter (fun t => y t �
   set E := univ.filter (fun t => y t = y s) with hE
   have hLc : L.card ≤ 1 := by
     by_cases hLne : L.Nonempty
-    · obtain ⟨l, hl, hlmax⟩ := Finset.exists_max_image L y hLne
+    · obtain ⟨l, hl, hlmax⟩ := exists_max_image L y hLne
       have hyl : y l < y s := by
-        rw [hL, Finset.mem_filter] at hl
+        rw [hL, mem_filter] at hl
         exact hl.2
       have hlU : l ∉ U := by
         intro hlU
         have := hmin l hlU
         omega
       have hcl : (univ.filter (fun t => y t ≤ y l)).card ≤ 1 := by
-        rw [hU, Finset.mem_filter] at hlU
+        rw [hU, mem_filter] at hlU
         have : ¬ 2 ≤ (univ.filter (fun t => y t ≤ y l)).card :=
-          fun h2 => hlU ⟨Finset.mem_univ _, h2⟩
+          fun h2 => hlU ⟨mem_univ _, h2⟩
         omega
       have hsub : L ⊆ univ.filter (fun t => y t ≤ y l) := by
         intro t ht
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+        simp only [mem_filter, mem_univ, true_and]
         exact hlmax t ht
-      exact le_trans (Finset.card_le_card hsub) hcl
-    · rw [Finset.not_nonempty_iff_eq_empty.mp hLne]
+      exact le_trans (card_le_card hsub) hcl
+    · rw [not_nonempty_iff_eq_empty.1 hLne]
       simp
   have hsplit : (univ.filter (fun t => y t ≤ y s)) ⊆ L ∪ E := by
     intro t ht
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ht
-    rw [Finset.mem_union, hL, hE, Finset.mem_filter, Finset.mem_filter]
+    simp only [mem_filter, mem_univ, true_and] at ht
+    rw [mem_union, hL, hE, mem_filter, mem_filter]
     rcases Nat.lt_or_ge (y t) (y s) with h' | h'
-    · exact Or.inl ⟨Finset.mem_univ _, h'⟩
-    · exact Or.inr ⟨Finset.mem_univ _, by omega⟩
-  have hcard := le_trans (Finset.card_le_card hsplit) (Finset.card_union_le L E)
+    · exact Or.inl ⟨mem_univ _, h'⟩
+    · exact Or.inr ⟨mem_univ _, by omega⟩
+  have hcard := le_trans (card_le_card hsplit) (card_union_le L E)
   have hsE : s ∈ E := by
-    rw [hE, Finset.mem_filter]
-    exact ⟨Finset.mem_univ _, rfl⟩
+    rw [hE, mem_filter]
+    exact ⟨mem_univ _, rfl⟩
   have hnotL : ∀ t, ¬ y t < y s → t ∉ L := by
     intro t ht htL
-    rw [hL, Finset.mem_filter] at htL
+    rw [hL, mem_filter] at htL
     exact ht htL.2
   rcases Nat.lt_or_ge 0 L.card with hpos | hzero
   · -- one value below `y s`
-    obtain ⟨l, hLl⟩ := Finset.card_eq_one.1 (by omega : L.card = 1)
-    have hlL : l ∈ L := by rw [hLl]; exact Finset.mem_singleton_self l
+    obtain ⟨l, hLl⟩ := card_eq_one.1 (by omega : L.card = 1)
+    have hlL : l ∈ L := by rw [hLl]; exact mem_singleton_self l
     have hyl : y l < y s := by
-      rw [hL, Finset.mem_filter] at hlL
+      rw [hL, mem_filter] at hlL
       exact hlL.2
     have hE1 : 1 ≤ (E.erase s).card := by
-      rw [Finset.card_erase_of_mem hsE]
+      rw [card_erase_of_mem hsE]
       omega
-    obtain ⟨e, he⟩ := Finset.card_pos.1 (by omega : 0 < (E.erase s).card)
-    have hes : e ≠ s := (Finset.mem_erase.1 he).1
+    obtain ⟨e, he⟩ := card_pos.1 (by omega : 0 < (E.erase s).card)
+    have hes : e ≠ s := (mem_erase.1 he).1
     have hye : y e = y s := by
-      have := (Finset.mem_erase.1 he).2
-      rw [hE, Finset.mem_filter] at this
+      have := (mem_erase.1 he).2
+      rw [hE, mem_filter] at this
       exact this.2
     have hls : l ≠ s := by
       rintro rfl
       omega
     refine ⟨{l, s}, ?_, y s, ?_, ⟨s, by simp, rfl⟩, ?_, ⟨e, ?_, hye⟩⟩
-    · rw [Finset.mem_powersetCard]
-      exact ⟨Finset.subset_univ _, Finset.card_pair hls⟩
+    · rw [mem_powersetCard]
+      exact ⟨subset_univ _, card_pair hls⟩
     · intro t ht
-      rcases Finset.mem_insert.1 ht with rfl | ht'
+      rcases mem_insert.1 ht with rfl | ht'
       · omega
-      · rw [Finset.mem_singleton.1 ht']
+      · rw [mem_singleton.1 ht']
     · intro t ht
       by_contra hlt
       rw [not_le] at hlt
       have htL : t ∈ L := by
-        rw [hL, Finset.mem_filter]
-        exact ⟨Finset.mem_univ _, hlt⟩
-      rw [hLl, Finset.mem_singleton] at htL
+        rw [hL, mem_filter]
+        exact ⟨mem_univ _, hlt⟩
+      rw [hLl, mem_singleton] at htL
       apply ht
       rw [htL]
-      exact Finset.mem_insert_self l {s}
+      exact mem_insert_self l {s}
     · intro he'
-      rcases Finset.mem_insert.1 he' with rfl | he''
+      rcases mem_insert.1 he' with rfl | he''
       · omega
-      · exact hes (Finset.mem_singleton.1 he'')
+      · exact hes (mem_singleton.1 he'')
   · -- no value below `y s`
     have hL0 : L.card = 0 := by omega
     have hE3 : 3 ≤ E.card := by omega
     have hE2 : 1 < (E.erase s).card := by
-      rw [Finset.card_erase_of_mem hsE]
+      rw [card_erase_of_mem hsE]
       omega
-    obtain ⟨e1, he1, e2, he2, he12⟩ := Finset.one_lt_card.1 hE2
-    have he1s : e1 ≠ s := (Finset.mem_erase.1 he1).1
-    have he2s : e2 ≠ s := (Finset.mem_erase.1 he2).1
+    obtain ⟨e1, he1, e2, he2, he12⟩ := one_lt_card.1 hE2
+    have he1s : e1 ≠ s := (mem_erase.1 he1).1
+    have he2s : e2 ≠ s := (mem_erase.1 he2).1
     have hye1 : y e1 = y s := by
-      have := (Finset.mem_erase.1 he1).2
-      rw [hE, Finset.mem_filter] at this
+      have := (mem_erase.1 he1).2
+      rw [hE, mem_filter] at this
       exact this.2
     have hye2 : y e2 = y s := by
-      have := (Finset.mem_erase.1 he2).2
-      rw [hE, Finset.mem_filter] at this
+      have := (mem_erase.1 he2).2
+      rw [hE, mem_filter] at this
       exact this.2
-    have hLempty : L = ∅ := Finset.card_eq_zero.1 hL0
+    have hLempty : L = ∅ := card_eq_zero.1 hL0
     refine ⟨{s, e1}, ?_, y s, ?_, ⟨s, by simp, rfl⟩, ?_, ⟨e2, ?_, hye2⟩⟩
-    · rw [Finset.mem_powersetCard]
-      exact ⟨Finset.subset_univ _, Finset.card_pair he1s.symm⟩
+    · rw [mem_powersetCard]
+      exact ⟨subset_univ _, card_pair he1s.symm⟩
     · intro t ht
-      rcases Finset.mem_insert.1 ht with rfl | ht'
+      rcases mem_insert.1 ht with rfl | ht'
       · exact le_rfl
-      · rw [Finset.mem_singleton.1 ht', hye1]
+      · rw [mem_singleton.1 ht', hye1]
     · intro t _
       by_contra hlt
       rw [not_le] at hlt
       have htL : t ∈ L := by
-        rw [hL, Finset.mem_filter]
-        exact ⟨Finset.mem_univ _, hlt⟩
+        rw [hL, mem_filter]
+        exact ⟨mem_univ _, hlt⟩
       rw [hLempty] at htL
-      exact Finset.notMem_empty t htL
+      exact notMem_empty t htL
     · intro he'
-      rcases Finset.mem_insert.1 he' with h' | h'
+      rcases mem_insert.1 he' with h' | h'
       · exact he2s h'
-      · exact he12 (Finset.mem_singleton.1 h').symm
+      · exact he12 (mem_singleton.1 h').symm
 
 theorem window_iff (y : Fin 4 → ℕ) :
     Cy y ↔ ∀ v : ℕ, (univ.filter (fun t => y t ≤ v)).card ≠ 2 :=
@@ -201,15 +201,15 @@ theorem not_cy_iff (y : Fin 4 → ℕ) :
     rcases Nat.lt_or_ge w v with h | h
     · have hsub : univ.filter (fun t => y t ≤ w) ⊆ univ.filter (fun t => y t < v) := by
         intro t ht
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ht ⊢
+        simp only [mem_filter, mem_univ, true_and] at ht ⊢
         omega
-      have := Finset.card_le_card hsub
+      have := card_le_card hsub
       omega
     · have hsub : univ.filter (fun t => y t < v + 1) ⊆ univ.filter (fun t => y t ≤ w) := by
         intro t ht
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ht ⊢
+        simp only [mem_filter, mem_univ, true_and] at ht ⊢
         omega
-      have := Finset.card_le_card hsub
+      have := card_le_card hsub
       omega
   · intro h
     by_contra hne
@@ -223,15 +223,15 @@ theorem not_cy_iff (y : Fin 4 → ℕ) :
         have h2 := hne v
         have e : univ.filter (fun t => y t < v + 1) = univ.filter (fun t => y t ≤ v) := by
           ext t
-          simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+          simp only [mem_filter, mem_univ, true_and]
           omega
         rw [e] at h1 ⊢
         by_contra hc
         exact h1 ⟨ih, by omega⟩
     have hall : univ.filter (fun t => y t < univ.sup y + 1) = univ := by
-      apply Finset.filter_true_of_mem
+      apply filter_true_of_mem
       intro t _
-      have := Finset.le_sup (f := y) (Finset.mem_univ t)
+      have := le_sup (f := y) (mem_univ t)
       omega
     have := key (univ.sup y + 1)
     rw [hall] at this
@@ -288,7 +288,7 @@ theorem good_iff {n : ℕ} (x : Fin 8 → Fin (n + 1)) :
     unfold cntW
     congr 1
     ext t
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    simp only [mem_filter, mem_univ, true_and]
     have ht : i + (t : ℕ) < 8 := by have := t.isLt; omega
     unfold OMA.S_oeis_a250391.get fget Lt
     rw [dif_pos ht, dif_pos ht, decide_eq_true_iff]
@@ -319,7 +319,6 @@ theorem good_iff {n : ℕ} (x : Fin 8 → Fin (n + 1)) :
 /-- Arrays with entries in `0..n` whose consecutive strict threshold sets are compatible, with
 `Lt x n ⊆ T` and `Lt x n` compatible with `T`. -/
 noncomputable def M (n : ℕ) (T : Fin 8 → Bool) : ℕ := by
-  classical
   exact ((univ : Finset (Fin 8 → Fin (n + 1))).filter
     (fun x => (∀ p, Lt x n p = true → T p = true) ∧ (∀ v < n, Comp (Lt x v) (Lt x (v + 1))) ∧
       Comp (Lt x n) T)).card
@@ -330,10 +329,9 @@ theorem Lt_zero {n : ℕ} (x : Fin 8 → Fin (n + 1)) : Lt x 0 = fun _ => false 
   simp
 
 theorem M_zero (T : Fin 8 → Bool) : M 0 T = if Comp (fun _ => false) T then 1 else 0 := by
-  classical
   unfold M
   split_ifs with h
-  · rw [Finset.filter_true_of_mem]
+  · rw [filter_true_of_mem]
     · simp
     · intro x _
       refine ⟨fun p hp => ?_, fun v hv => absurd hv (Nat.not_lt_zero _), ?_⟩
@@ -341,7 +339,7 @@ theorem M_zero (T : Fin 8 → Bool) : M 0 T = if Comp (fun _ => false) T then 1 
         exact absurd hp (by simp)
       · rw [Lt_zero]
         exact h
-  · rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+  · rw [card_eq_zero, filter_eq_empty_iff]
     intro x _ hx
     apply h
     rw [← Lt_zero x]
@@ -370,16 +368,15 @@ theorem raise_val {n : ℕ} (S : Fin 8 → Bool) (x : Fin 8 → Fin (n + 1)) (p 
 theorem M_succ (n : ℕ) (T : Fin 8 → Bool) :
     M (n + 1) T = ∑ S : Fin 8 → Bool,
       if Comp S T ∧ (∀ p, S p = true → T p = true) then M n S else 0 := by
-  classical
   unfold M
-  rw [Finset.card_eq_sum_card_fiberwise (f := fun x => Lt x (n + 1)) (t := univ)
-    (fun x _ => Finset.mem_univ _)]
-  refine Finset.sum_congr rfl fun S _ => ?_
-  rw [Finset.filter_filter]
+  rw [card_eq_sum_card_fiberwise (f := fun x => Lt x (n + 1)) (t := univ)
+    (fun x _ => mem_univ _)]
+  refine sum_congr rfl fun S _ => ?_
+  rw [filter_filter]
   split_ifs with hS
-  · apply Finset.card_bij' (fun x _ => lower x) (fun x _ => raise S x)
+  · apply card_bij' (fun x _ => lower x) (fun x _ => raise S x)
     · intro x hx
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx ⊢
+      simp only [mem_filter, mem_univ, true_and] at hx ⊢
       obtain ⟨⟨_, h2, _⟩, h3⟩ := hx
       refine ⟨fun p hp => ?_, fun v hv => ?_, ?_⟩
       · rw [Lt_lower x n le_rfl] at hp
@@ -391,7 +388,7 @@ theorem M_succ (n : ℕ) (T : Fin 8 → Bool) :
       · rw [Lt_lower x n le_rfl, ← h3]
         exact h2 n (by omega)
     · intro x hx
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx ⊢
+      simp only [mem_filter, mem_univ, true_and] at hx ⊢
       obtain ⟨h1, h2, h3⟩ := hx
       have hTS : Lt (raise S x) (n + 1) = S := by
         funext p
@@ -427,7 +424,7 @@ theorem M_succ (n : ℕ) (T : Fin 8 → Bool) :
       · rw [hTS]
         exact hS.1
     · intro x hx
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx
+      simp only [mem_filter, mem_univ, true_and] at hx
       obtain ⟨_, h3⟩ := hx
       funext p
       apply Fin.ext
@@ -443,7 +440,7 @@ theorem M_succ (n : ℕ) (T : Fin 8 → Bool) :
         have := (x p).isLt
         omega
     · intro x hx
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx
+      simp only [mem_filter, mem_univ, true_and] at hx
       obtain ⟨h1, _⟩ := hx
       funext p
       apply Fin.ext
@@ -455,7 +452,7 @@ theorem M_succ (n : ℕ) (T : Fin 8 → Bool) :
       · have hxp : ¬ (x p : ℕ) < n := fun h => hp (h1 p (decide_eq_true h))
         have := (x p).isLt
         omega
-  · rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+  · rw [card_eq_zero, filter_eq_empty_iff]
     intro x _
     rintro ⟨⟨h1, _, h3⟩, h4⟩
     apply hS
@@ -563,8 +560,8 @@ theorem M_eq_G (n : ℕ) : ∀ u : Fin 256, M n (row u) = G n u := by
     intro u
     rw [M_succ, ← row_bijective.sum_comp]
     simp only [G, subs]
-    rw [Finset.sum_filter]
-    refine Finset.sum_congr rfl fun w _ => ?_
+    rw [sum_filter]
+    refine sum_congr rfl fun w _ => ?_
     rw [ih w]
     by_cases h1 : (w.val &&& u.val == w.val) = true
     · rw [if_pos h1]
@@ -575,11 +572,10 @@ theorem row_full : ∀ p, row 255 p = true := by
   decide
 
 theorem a_eq_G (n : ℕ) : a n = (G n 255 : ℤ) := by
-  classical
   have h1 : (univ.filter (fun x : Fin 8 → Fin (n + 1) => good x)) =
       univ.filter (fun x => (∀ p, Lt x n p = true → row 255 p = true) ∧
         (∀ v < n, Comp (Lt x v) (Lt x (v + 1))) ∧ Comp (Lt x n) (row 255)) := by
-    apply Finset.filter_congr
+    apply filter_congr
     intro x _
     rw [good_iff]
     have hr : row 255 = fun _ => true := funext row_full
@@ -630,118 +626,84 @@ def tabT : ℕ → ℕ × ℕ
   | 9 => (26, 0xae59ad848b16312bc6f408652f132c4a408a831026ca7800f843139908c08d9ff027f67800ffc302cc4f0011e860047a18001ca7139908c0910d7024435c010617027987c0127e60049f98001d9702c9e44014dfc00537f000216600537f00021660008598000357132c4a4082e15024435c010617024435c0106170049f98001d97027987c011de100537f000216600537f0002166000859800035702cc4f0014dfc00537f000271000537f00027100009c400003e800537f00027100009c400003e80009c400003e80000fa000006412bc6f407c425020fbd400ec31024435c0106170049f98001d97024435c0106170049f98001d9700537f00021660008598000357027f6780127e60049f9800216600537f00027100009c400003e800537f00027100009c400003e80009c400003e80000fa0000064026ca780108420049f980021660049f980021660009c400003e80049f980021660009c400003e80009c400003e80000fa00000640047a1800216600085980003e800085980003e80000fa000006400085980003e80000fa00000640000fa0000064000019000000a122c58c0785b501f109400de5d020b85400ec310042108001a6d024435c0106170049f98001d9700537f0002166000859800035702367fc010617004185c001d970047784002166000859800035700537f00027100009c400003e80009c400003e80000fa0000064022a0c400ec31004185c001d97004185c001d9700085980003570049f980021660009c400003e80009c400003e80000fa00000640047a1800216600085980003e800085980003e80000fa000006400085980003e80000fa00000640000fa0000064000019000000a02194bc00de5d003b0c4001a6d004185c001d970008598000357004185c001d9700085980003570009c400003e80000fa0000064003ff0c001d97000765c00035700085980003e80000fa000006400085980003e80000fa00000640000fa0000064000019000000a003e10c001a6d000765c000357000765c0003570000fa0000064000765c0003570000fa00000640000fa0000064000019000000a000729c0003570000d5c0000640000d5c000064000019000000a0000d5c000064000019000000a000019000000a0000028000001)
   | _ => (1, 0)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 def base_T : ∀ u : Fin 256, G 0 u = tb (tabT 0) u.val := by
   decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 def chunk_0 : ∀ u : Fin 256, u.val / 16 = 0 → ∀ n < (9 : ℕ),
     (∑ w ∈ subs u, if compc w.val u.val = true then tb (tabT n) w.val else 0) =
       tb (tabT (n + 1)) u.val := by
   decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 def chunk_1 : ∀ u : Fin 256, u.val / 16 = 1 → ∀ n < (9 : ℕ),
     (∑ w ∈ subs u, if compc w.val u.val = true then tb (tabT n) w.val else 0) =
       tb (tabT (n + 1)) u.val := by
   decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 def chunk_2 : ∀ u : Fin 256, u.val / 16 = 2 → ∀ n < (9 : ℕ),
     (∑ w ∈ subs u, if compc w.val u.val = true then tb (tabT n) w.val else 0) =
       tb (tabT (n + 1)) u.val := by
   decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 def chunk_3 : ∀ u : Fin 256, u.val / 16 = 3 → ∀ n < (9 : ℕ),
     (∑ w ∈ subs u, if compc w.val u.val = true then tb (tabT n) w.val else 0) =
       tb (tabT (n + 1)) u.val := by
   decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 def chunk_4 : ∀ u : Fin 256, u.val / 16 = 4 → ∀ n < (9 : ℕ),
     (∑ w ∈ subs u, if compc w.val u.val = true then tb (tabT n) w.val else 0) =
       tb (tabT (n + 1)) u.val := by
   decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 def chunk_5 : ∀ u : Fin 256, u.val / 16 = 5 → ∀ n < (9 : ℕ),
     (∑ w ∈ subs u, if compc w.val u.val = true then tb (tabT n) w.val else 0) =
       tb (tabT (n + 1)) u.val := by
   decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 def chunk_6 : ∀ u : Fin 256, u.val / 16 = 6 → ∀ n < (9 : ℕ),
     (∑ w ∈ subs u, if compc w.val u.val = true then tb (tabT n) w.val else 0) =
       tb (tabT (n + 1)) u.val := by
   decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 def chunk_7 : ∀ u : Fin 256, u.val / 16 = 7 → ∀ n < (9 : ℕ),
     (∑ w ∈ subs u, if compc w.val u.val = true then tb (tabT n) w.val else 0) =
       tb (tabT (n + 1)) u.val := by
   decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 def chunk_8 : ∀ u : Fin 256, u.val / 16 = 8 → ∀ n < (9 : ℕ),
     (∑ w ∈ subs u, if compc w.val u.val = true then tb (tabT n) w.val else 0) =
       tb (tabT (n + 1)) u.val := by
   decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 def chunk_9 : ∀ u : Fin 256, u.val / 16 = 9 → ∀ n < (9 : ℕ),
     (∑ w ∈ subs u, if compc w.val u.val = true then tb (tabT n) w.val else 0) =
       tb (tabT (n + 1)) u.val := by
   decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 def chunk_10 : ∀ u : Fin 256, u.val / 16 = 10 → ∀ n < (9 : ℕ),
     (∑ w ∈ subs u, if compc w.val u.val = true then tb (tabT n) w.val else 0) =
       tb (tabT (n + 1)) u.val := by
   decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 def chunk_11 : ∀ u : Fin 256, u.val / 16 = 11 → ∀ n < (9 : ℕ),
     (∑ w ∈ subs u, if compc w.val u.val = true then tb (tabT n) w.val else 0) =
       tb (tabT (n + 1)) u.val := by
   decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 def chunk_12 : ∀ u : Fin 256, u.val / 16 = 12 → ∀ n < (9 : ℕ),
     (∑ w ∈ subs u, if compc w.val u.val = true then tb (tabT n) w.val else 0) =
       tb (tabT (n + 1)) u.val := by
   decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 def chunk_13 : ∀ u : Fin 256, u.val / 16 = 13 → ∀ n < (9 : ℕ),
     (∑ w ∈ subs u, if compc w.val u.val = true then tb (tabT n) w.val else 0) =
       tb (tabT (n + 1)) u.val := by
   decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 def chunk_14 : ∀ u : Fin 256, u.val / 16 = 14 → ∀ n < (9 : ℕ),
     (∑ w ∈ subs u, if compc w.val u.val = true then tb (tabT n) w.val else 0) =
       tb (tabT (n + 1)) u.val := by
   decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 def chunk_15 : ∀ u : Fin 256, u.val / 16 = 15 → ∀ n < (9 : ℕ),
     (∑ w ∈ subs u, if compc w.val u.val = true then tb (tabT n) w.val else 0) =
       tb (tabT (n + 1)) u.val := by
@@ -781,8 +743,6 @@ theorem G_eq_T (n : ℕ) (hn : n ≤ 9) : ∀ u : Fin 256, G n u = tb (tabT n) u
     simp only [ih']
     exact step_all n (by omega) u
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 def tab_base : ∀ u : Fin 256,
     tb (tabT 9) u.val + 36 * tb (tabT 7) u.val + 126 * tb (tabT 5) u.val + 84 * tb (tabT 3) u.val + 9 * tb (tabT 1) u.val =
       9 * tb (tabT 8) u.val + 84 * tb (tabT 6) u.val + 126 * tb (tabT 4) u.val + 36 * tb (tabT 2) u.val + tb (tabT 0) u.val := by
@@ -804,8 +764,8 @@ theorem G_rec (m : ℕ) : ∀ u : Fin 256,
     intro u
     rw [show m + 1 + 2 = (m + 2) + 1 by omega, show m + 1 + 3 = (m + 3) + 1 by omega, show m + 1 + 4 = (m + 4) + 1 by omega, show m + 1 + 5 = (m + 5) + 1 by omega, show m + 1 + 6 = (m + 6) + 1 by omega, show m + 1 + 7 = (m + 7) + 1 by omega, show m + 1 + 8 = (m + 8) + 1 by omega, show m + 1 + 9 = (m + 9) + 1 by omega]
     rw [G_succ (m + 9), G_succ (m + 7), G_succ (m + 5), G_succ (m + 3), G_succ (m + 1), G_succ (m + 8), G_succ (m + 6), G_succ (m + 4), G_succ (m + 2), G_succ m]
-    simp only [Finset.mul_sum, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun w _ => ?_
+    simp only [mul_sum, ← sum_add_distrib]
+    refine sum_congr rfl fun w _ => ?_
     split_ifs
     · exact ih w
     · rfl
