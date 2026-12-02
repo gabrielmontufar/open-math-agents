@@ -39,8 +39,7 @@ lemma admits (k : ℕ) : Admits (k + 3) := by
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · have h0 := v3_apply0 k
     have h1 := v3_apply1 k
-    simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false,
-      not_or, List.nodup_nil, and_true, not_false_eq_true]
+    simp
     refine ⟨⟨?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_⟩, ⟨?_, ?_⟩, ?_⟩ <;> intro h
     all_goals
       have a0 := congrArg (· ⟨0, by omega⟩) h; have a1 := congrArg (· ⟨1, by omega⟩) h
