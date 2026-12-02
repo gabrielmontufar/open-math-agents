@@ -41,10 +41,9 @@ open OMA.S_oeis_a087214 OMAA087214Helpers
 theorem OMA.solution : type_of% @OMA.S_oeis_a087214.main := by
   intro n hn
   obtain ⟨k, rfl⟩ : ∃ k, n = k + 3 := ⟨n - 3, by omega⟩
-  simp only [show k + 3 - 1 = k + 2 by omega, show k + 3 - 2 = k + 1 by omega,
-    show k + 3 - 3 = k by omega]
+  simp
   have e1 := key (k + 1)
   have e0 := key k
-  simp only [show k + 1 + 2 = k + 3 from rfl] at e1
+  simp at e1
   push_cast at e1 ⊢
   linear_combination e1 - e0
