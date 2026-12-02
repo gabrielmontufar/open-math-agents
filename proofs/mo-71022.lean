@@ -23,12 +23,12 @@ theorem OMA.solution : type_of% @OMA.S_mo_71022.main := by
   · intro h
     refine h [1, 2, 2, 1, 2] [3, 3, 3, 3] (by decide) (by decide) rfl ?_
     intro a ha hb
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at ha hb
+    simp at ha hb
     omega
   · intro h
     refine h [1, 1] [2, 3, 2, 3, 3, 3, 2] (by decide) (by decide) rfl ?_
     intro a ha hb
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at ha hb
+    simp at ha hb
     omega
   · exact ent_of_cuts _ (by decide)
   · exact ent_of_cuts _ (by decide)
