@@ -11,9 +11,9 @@ lemma fiber_card (n : ℕ) (y : ℤ) (hy : y ∈ Icc (-(n:ℤ)) n) :
     (((Icc (-(n:ℤ)) n).filter (fun x => x + y ∈ Icc (-(n:ℤ)) n)).card : ℤ) = 2*n+1 - |y| := by
   have e : (Icc (-(n:ℤ)) n).filter (fun x => x + y ∈ Icc (-(n:ℤ)) n) =
       Icc (max (-(n:ℤ)) (-n - y)) (min (n:ℤ) (n - y)) := by
-    ext x; simp only [mem_filter, mem_Icc, max_le_iff, le_min_iff]; omega
+    ext x; simp; omega
   rw [e, Int.card_Icc]
-  simp only [mem_Icc] at hy
+  simp at hy
   rcases le_total 0 y with h | h
   · rw [abs_of_nonneg h]; omega
   · rw [abs_of_nonpos h]; omega
@@ -24,8 +24,8 @@ lemma abs_sum (n : ℕ) : ∑ y ∈ Icc (-(n:ℤ)) n, |y| = n * (n + 1) := by
   | succ k ih =>
     have e : Icc (-((k+1 : ℕ):ℤ)) ((k+1 : ℕ):ℤ) =
         insert (-((k:ℤ)+1)) (insert ((k:ℤ)+1) (Icc (-(k:ℤ)) k)) := by
-      ext x; simp only [mem_insert, mem_Icc]; push_cast; omega
-    rw [e, sum_insert (by simp only [mem_insert, mem_Icc]; omega),
+      ext x; simp; push_cast; omega
+    rw [e, sum_insert (by simp; omega),
       sum_insert (by simp only [mem_Icc]; omega), ih]
     rw [abs_of_nonpos (by omega), abs_of_nonneg (by omega)]
     push_cast; ring
