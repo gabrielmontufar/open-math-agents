@@ -14,5 +14,5 @@ theorem OMA.solution : type_of% @OMA.S_mo_270237.main := by
     simpa only [Nat.mod_mod_of_dvd d (show 2 ∣ 4 by decide)] using
       table ⟨d % 4, Nat.mod_lt _ (by decide)⟩ ⟨m*y % 4, Nat.mod_lt _ (by decide)⟩
   · intro d hd
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hd
+    simp at hd
     rcases hd with rfl | rfl | rfl <;> unfold validDate equation <;> decide
