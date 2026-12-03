@@ -15,18 +15,18 @@ private theorem finite_part (n : ℕ) (hn : 1 ≤ n) :
   rw [a, Finset.mul_sum, Finset.mul_sum]
   refine Finset.sum_nbij' (n - ·) (n - ·) ?_ ?_ ?_ ?_ ?_
   · intro k hk
-    simp only [mem_Icc] at hk
-    simp only [mem_range]
+    simp at hk
+    simp
     omega
   · intro j hj
-    simp only [mem_range] at hj
-    simp only [mem_Icc]
+    simp at hj
+    simp
     omega
   · intro k hk
-    simp only [mem_Icc] at hk
+    simp at hk
     omega
   · intro j hj
-    simp only [mem_range] at hj
+    simp at hj
     omega
   · intro k hk
     obtain ⟨_, hk⟩ := mem_Icc.mp hk
