@@ -8,7 +8,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_116306.main := by
     change HasDerivAt (fun x : ℝ => f (x + 2 * Real.pi)) ((1 : ℝ) • deriv f (t + 2 * Real.pi)) t at h₁
     rw [funext ha] at h₁
     have hh := h₁.unique (hf t).hasDerivAt.neg
-    simp only [one_smul] at hh
+    simp at hh
     dsimp [D]
     rw [hh, mul_neg]
   have hA (x : ℝ) : HasDerivAt a (2 / (1 + x^2)) x := by
@@ -28,12 +28,12 @@ theorem OMA.solution : type_of% @OMA.S_mo_116306.main := by
   refine ⟨hD, ?_, ?_, ?_, ?_⟩
   · intro x
     rw [((hf (a x)).hasDerivAt.scomp x (hA x)).deriv]
-    simp only [Complex.real_smul, Complex.ofReal_div, Complex.ofReal_add, Complex.ofReal_one, Complex.ofReal_pow, Complex.ofReal_ofNat]
+    simp
     dsimp only [D]
     field_simp [hden x] <;> ring
   · intro x
     rw [((hf (b x)).hasDerivAt.scomp x (hB x)).deriv]
-    simp only [Complex.real_smul, Complex.ofReal_neg, Complex.ofReal_div, Complex.ofReal_add, Complex.ofReal_one, Complex.ofReal_pow, Complex.ofReal_ofNat]
+    simp
     dsimp only [D]
     field_simp [hden x] <;> ring
   · intro x hx
