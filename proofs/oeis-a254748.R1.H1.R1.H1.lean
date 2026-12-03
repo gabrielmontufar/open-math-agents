@@ -20,7 +20,7 @@ theorem L1 : ∀ n : ℕ, Odd n → IsSquare n → Odd (∑ d ∈ n.divisors, d)
     have h1 : ∀ p ∈ (m * m).primeFactors, ((m * m).factorization p + 1) % 2 = 1 := by
       intro p _
       rw [Nat.factorization_mul hm0 hm0]
-      simp only [Finsupp.add_apply]
+      simp
       omega
     rw [Finset.prod_congr rfl h1]
     simp
@@ -29,7 +29,7 @@ theorem L1 : ∀ n : ℕ, Odd n → IsSquare n → Odd (∑ d ∈ n.divisors, d)
     have hdd : d ∣ m * m := (Nat.mem_divisors.mp hd).1
     exact Nat.odd_iff.mp (Odd.of_dvd_nat hn hdd)
   rw [Nat.odd_iff, Finset.sum_nat_mod, Finset.sum_congr rfl hodd]
-  simp only [Finset.sum_const, smul_eq_mul, mul_one]
+  simp
   exact Nat.odd_iff.mp hcard
 
 theorem L2 : ∀ n : ℕ, Odd n → IsSquare n →
@@ -40,7 +40,7 @@ theorem L2 : ∀ n : ℕ, Odd n → IsSquare n →
     exact absurd hn (by decide)
   have hset : (Finset.Icc 1 n).filter (fun d => n % d = 0) = n.divisors := by
     ext d
-    simp only [Finset.mem_filter, Finset.mem_Icc, Nat.mem_divisors]
+    simp
     constructor
     · rintro ⟨_, h⟩
       exact ⟨Nat.dvd_of_mod_eq_zero h, hn0⟩
