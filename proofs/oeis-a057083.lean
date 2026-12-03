@@ -10,7 +10,7 @@ private theorem truncate_b (n r : ℕ) :
     (∑ j ∈ range (n/3+1), (-1)^j * (n.choose (3*j+r) : ℤ)) = b n r := by
   apply sum_subset (range_mono (by omega))
   intro j hj hj'
-  simp only [mem_range] at hj hj'
+  simp at hj hj'
   rw [Nat.choose_eq_zero_of_lt (by omega), Nat.cast_zero, mul_zero]
 
 private theorem b_next (n r : ℕ) : b (n+1) (r+1) = b n r + b n (r+1) := by
@@ -27,9 +27,9 @@ private theorem b_wrap (n : ℕ) : b (n+1) 0 = b n 0 - b n 2 := by
     simp [b]
   rw [hp]
   unfold b
-  simp only [Nat.add_zero]
+  simp
   rw [sum_range_succ', sum_range_succ' (fun j => (-1:ℤ)^j * n.choose (3*j))]
-  simp only [pow_zero, Nat.mul_zero, Nat.choose_zero_right, Nat.cast_one, mul_one]
+  simp
   rw [add_sub_right_comm, ← sum_sub_distrib]
   congr 1
   apply sum_congr rfl
