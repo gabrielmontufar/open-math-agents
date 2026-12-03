@@ -52,8 +52,7 @@ private lemma L6 (n : ℕ) : a (n+1) = 10 * a n + L5 (n+1) := by
 private lemma L7 (n : ℕ) (hn : 4 < n) :
     a n = 10 * a (n - 1) + a (n - 4) - 10 * a (n - 5) := by
   obtain ⟨q, rfl⟩ : ∃ q, n = q + 5 := ⟨n-5, by omega⟩
-  simp only [show q+5-1 = q+4 by omega, show q+5-4 = q+1 by omega,
-    show q+5-5 = q by omega]
+  simp
   rw [L6 (q+4), L6 q]
   have he : L5 (q+4+1) = L5 (q+1) := by
     unfold L5
@@ -70,13 +69,13 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a265380.main := by
   change F * _ = _
   have product : F * ((1-X)*(1+X)*(1-10*X)*(1+X^2)) =
       F - 10 • (F * X^1) - F * X^4 + 10 • (F * X^5) := by
-    simp only [nsmul_eq_mul]
+    simp
     ring
   rw [product]
   ext n
   simp only [map_add, map_sub, map_nsmul, coeff_mul_X_pow', F, coeff_mk,
     coeff_one, coeff_X, coeff_X_pow]
-  simp only [nsmul_eq_mul, Nat.cast_ofNat]
+  simp
   by_cases h : 4 < n
   · simp (disch := omega) only [if_pos, if_neg, zero_add]
     have hr : (a n : ℚ) = 10 * (a (n-1) : ℚ) + (a (n-4) : ℚ) - 10 * (a (n-5) : ℚ) := by
