@@ -36,8 +36,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_190854.main := by
     simp [Q, norm_smul, real_inner_smul_left, he, Real.norm_eq_abs]
     have hk : 1 < k := by dsimp [k]; linarith [abs_nonneg L]
     have hL : L < k := by dsimp [k]; linarith [le_abs_self L]
-    have hk2 : k < k^2 := by nlinarith [mul_pos (show 0 < k-1 by linarith) (show 0 < k by linarith)]
-    have hk4 : k^2 ≤ k^4 := by nlinarith [mul_nonneg (show 0 ≤ k^2-1 by linarith) (sq_nonneg k)]
+    have hk2 : k < k^2 := by nlinarith
+    have hk4 : k^2 ≤ k^4 := by nlinarith
     nlinarith
   · intro C
     let a := 32*|C|+1
@@ -56,5 +56,5 @@ theorem OMA.solution : type_of% @OMA.S_mo_190854.main := by
           simpa only [mul_one] using (((hasDerivAt_id y).const_mul (2:ℝ)).neg).deriv
         rw [hdx, hdy]
         ring
-    · dsimp [a]
+    · dsimp
       nlinarith [le_abs_self C]
