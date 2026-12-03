@@ -21,7 +21,7 @@ theorem eq (n : ℕ) (hn : 1 ≤ n) : a n = totalParts n := by
   unfold a totalParts
   refine Finset.sum_nbij' (fun k => (k, n / k + 1 - k)) (fun p => p.1) ?_ ?_ ?_ ?_ ?_
   · intro k hk
-    simp only [Finset.mem_filter, Nat.mem_divisors] at hk
+    simp at hk
     obtain ⟨⟨hdvd, _⟩, hsq⟩ := hk
     have hkpos : 0 < k := Nat.pos_of_dvd_of_pos hdvd (by omega)
     have hkn : k ≤ n := Nat.le_of_dvd (by omega) hdvd
@@ -29,7 +29,7 @@ theorem eq (n : ℕ) (hn : 1 ≤ n) : a n = totalParts n := by
     have hqn : n / k ≤ n := Nat.div_le_self n k
     obtain ⟨d, hd⟩ : ∃ d, n / k = k + d := ⟨n / k - k, by omega⟩
     have hm : n / k + 1 - k = d + 1 := by omega
-    simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_Icc]
+    simp
     refine ⟨⟨⟨hkpos, hkn⟩, by omega, by omega⟩, ?_⟩
     rw [sum_ap, hm]
     have hmul : k * (n / k) = n := Nat.mul_div_cancel' hdvd
@@ -37,10 +37,10 @@ theorem eq (n : ℕ) (hn : 1 ≤ n) : a n = totalParts n := by
     rw [← hmul, hd, Nat.add_sub_cancel]
     ring
   · intro p hp
-    simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_Icc] at hp
+    simp at hp
     obtain ⟨⟨⟨hk1, hkn⟩, hm1, _⟩, hsum⟩ := hp
     rw [sum_ap] at hsum
-    simp only [Finset.mem_filter, Nat.mem_divisors]
+    simp
     refine ⟨⟨⟨p.2 + (p.1 - 1), by rw [← hsum]; ring⟩, by omega⟩, ?_⟩
     have h1 : p.1 * 1 ≤ p.1 * p.2 := Nat.mul_le_mul_left _ hm1
     have h2 : p.1 * p.1 = p.1 * 1 + p.1 * (p.1 - 1) := by
@@ -51,7 +51,7 @@ theorem eq (n : ℕ) (hn : 1 ≤ n) : a n = totalParts n := by
   · intro k _
     rfl
   · intro p hp
-    simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_Icc] at hp
+    simp at hp
     obtain ⟨⟨⟨hk1, _⟩, hm1, _⟩, hsum⟩ := hp
     rw [sum_ap] at hsum
     have hdiv : n / p.1 = p.2 + (p.1 - 1) := by
