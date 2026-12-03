@@ -62,7 +62,7 @@ lemma W_zero (x : Fin 6) : W 0 x = 1 := by
   rw [Finset.card_eq_one]
   refine ⟨fun _ => x, ?_⟩
   ext f
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
+  simp
   constructor
   · rintro ⟨_, hf⟩
     funext i
@@ -167,11 +167,7 @@ theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) 
   · simp [a_one, a_two]
     norm_num
   · have h := a_rec n
-    simp only [show ¬ (n + 3 = 0) by omega, show ¬ (n + 3 - 1 = 0) by omega,
-      show ¬ (n + 3 - 2 = 0) by omega, if_false, show 1 ≤ n + 3 by omega,
-      show 2 ≤ n + 3 by omega, if_true, show ¬ (n + 3 = 1) by omega,
-      show ¬ (n + 3 = 2) by omega, show n + 3 - 1 = n + 2 by omega,
-      show n + 3 - 2 = n + 1 by omega]
+    simp
     rw [h]
     push_cast
     ring
