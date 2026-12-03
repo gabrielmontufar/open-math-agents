@@ -16,8 +16,7 @@ private lemma partialDensity_pillai_eq (N : ℕ) :
     rw [← Set.ncard_coe_finset]
     congr 1
     ext p
-    simp only [Set.mem_inter_iff, Set.mem_ofPred_eq, Set.mem_Iio, Finset.mem_coe,
-      Finset.mem_filter, Finset.mem_range]
+    simp
     constructor
     · rintro ⟨⟨hp, _⟩, hlt⟩; exact ⟨hlt, hp⟩
     · rintro ⟨hlt, hp⟩; exact ⟨⟨hp, hp.1⟩, hlt⟩
@@ -25,8 +24,7 @@ private lemma partialDensity_pillai_eq (N : ℕ) :
     rw [← Set.ncard_coe_finset]
     congr 1
     ext p
-    simp only [Set.mem_inter_iff, Set.mem_ofPred_eq, Set.mem_Iio, Finset.mem_coe,
-      Finset.mem_filter, Finset.mem_range]
+    simp
     tauto
   rw [h1, h2]
 
