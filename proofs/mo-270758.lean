@@ -14,7 +14,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_270758.main := by
     norm_num at hv
   refine ⟨Finset.card_pair hne, ?_, ?_, ?_⟩
   · intro s hs
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hs ⊢
+    simp at hs ⊢
     rcases hs with rfl | rfl <;> simp
   · apply top_unique
     intro x hx
@@ -33,7 +33,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_270758.main := by
         have a := hw i hi'
         have b := hw (i+1) hi
         have r := hr i hi
-        simp only [Finset.mem_insert, Finset.mem_singleton] at a b
+        simp at a b
         have he : w (i+1) = w i := by
           rcases a with a | a <;> rcases b with b | b
           · exact b.trans a.symm
@@ -55,7 +55,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_270758.main := by
       have ha : a.val + 1 < n := by have := a.isLt; omega
       have hb : b.val + 1 < n := by have := b.isLt; omega
       have hw0 := hw 0 (by omega)
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hw0
+      simp at hw0
       have he : (↑(a.val+1) : ZMod n) = ↑(b.val+1) := by
         rcases hw0 with h | h
         · simpa [f, h] using hab
@@ -75,5 +75,5 @@ theorem OMA.solution : type_of% @OMA.S_mo_270758.main := by
       apply hf
       exact congrArg Subtype.val h
     have hcard := Fintype.card_le_of_injective g hg
-    simp only [Fintype.card_fin, Fintype.card_coe] at hcard
+    simp at hcard
     omega
