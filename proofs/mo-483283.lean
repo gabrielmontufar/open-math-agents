@@ -21,7 +21,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_483283.main := by
     · subst m; rfl
     · have : V n ∩ V m = ∅ := by
         ext x
-        simp only [V, mem_inter_iff, mem_singleton_iff, mem_empty_iff_false, iff_false, not_and]
+        simp
         intro hx hy
         exact h (OnePoint.coe_injective (hx.symm.trans hy))
       simp only [this, Measure.restrict_empty, ae_zero]
@@ -52,4 +52,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_483283.main := by
     obtain ⟨n, hn⟩ := exists_nat_gt (∫ x, ‖g x‖^2 ∂(μ.restrict U))
     have := hb n
     have hn0 : (0 : ℝ) ≤ n := Nat.cast_nonneg n
-    nlinarith [sq_nonneg (n : ℝ)]
+    nlinarith
