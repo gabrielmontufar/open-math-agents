@@ -9,7 +9,7 @@ private theorem beyond {n p : ℕ} (hp : n+1 < p) : primeTerm n p = 0 := by
     have hd : (0:ℝ) < p-1 := by linarith
     have hs : (n:ℝ)/(p-1) + n/(p-1)^2 < 1 := by
       field_simp [hd.ne'] 
-      nlinarith [mul_nonneg (show (0:ℝ) ≤ p by positivity) (show (0:ℝ) ≤ p - n - 2 by linarith)]
+      nlinarith
     simp [Nat.floor_eq_zero.mpr hs]
   · rfl
 
@@ -32,9 +32,9 @@ private theorem succFormula {n : ℕ} (hn : 2 ≤ n) :
     constructor
     · norm_num
     · have := (div_lt_one hpos).2 (show (1:ℝ) < n by linarith)
-      norm_num [one_div] at this ⊢
+      norm_num at this ⊢
       linarith
-  simp only [one_div] at hf
+  simp at hf
   simp [primeTerm, Nat.cast_add, hs, hf]
 
 theorem OMA.solution : type_of% @OMA.S_mo_226307.main := by
