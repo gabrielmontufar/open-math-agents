@@ -7,13 +7,13 @@ private lemma rot (a b t : ℝ) (ha : 0 < a) (hb : 0 < b) (ht : b < t) :
       Polynomial.X ∣ ((diagTwo a b) ^ 2 + t • (R * diagTwo a b + diagTwo a b * Rᵀ)).charpoly := by
   let r := (t * (a - b) - a * b) / (t * (a + b))
   have hp : 0 < t * (a + b) := mul_pos (hb.trans ht) (add_pos ha hb)
-  have hlo : -1 < r := (lt_div_iff₀ hp).2 (by nlinarith [mul_pos ha (show 0 < 2 * t - b by linarith)])
-  have hhi : r < 1 := (div_lt_iff₀ hp).2 (by nlinarith [mul_pos hb (show 0 < 2 * t + a by linarith)])
+  have hlo : -1 < r := (lt_div_iff₀ hp).2 (by nlinarith)
+  have hhi : r < 1 := (div_lt_iff₀ hp).2 (by nlinarith)
   let s := √(1 - r ^ 2)
-  have hs : s ^ 2 = 1 - r ^ 2 := Real.sq_sqrt (by nlinarith [mul_pos (sub_pos.2 hhi) (show 0 < 1 + r by linarith)])
+  have hs : s ^ 2 = 1 - r ^ 2 := Real.sq_sqrt (by nlinarith)
   have hr : a * b + t * (a + b) * r = t * (a - b) := by dsimp [r]; field_simp [(hb.trans ht).ne', (add_pos ha hb).ne']; ring
   let R : Two := !![r, -s; s, r]
-  refine ⟨R, by ext i j; fin_cases i <;> fin_cases j <;> norm_num [R, mul_apply, Fin.sum_univ_two, one_apply] <;> nlinarith [hs],
+  refine ⟨R, by ext i j; fin_cases i <;> fin_cases j <;> norm_num [R, mul_apply, Fin.sum_univ_two, one_apply] <;> nlinarith,
     fun i => by fin_cases i <;> simpa [R] using abs_lt.2 ⟨hlo, hhi⟩, ?_⟩
   let H := (diagTwo a b) ^ 2 + t • (R * diagTwo a b + diagTwo a b * Rᵀ)
   have hd : H.det = 0 := by
