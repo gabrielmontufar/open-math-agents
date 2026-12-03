@@ -22,7 +22,7 @@ lemma exists_lower_fixed (f : ℝ → ℝ) (hc : ContinuousOn f (Set.Icc 0 1))
   have threeQuarters := hS (1/4)
   have left := hL (2/3)
   have right := hL (3/4)
-  norm_num [Set.mem_Icc] at half third twoThirds quarter threeQuarters left right
+  norm_num at half third twoThirds quarter threeQuarters left right
   have c : ContinuousOn (fun x ↦ f x - x) (Set.Icc (2/5 : ℝ) (3/7)) :=
     (hc.mono (Set.Icc_subset_Icc (by norm_num) (by norm_num))).sub continuousOn_id
   have cross : 0 ∈ Set.Ioo (f (2/5) - 2/5) (f (3/7) - 3/7) := by
@@ -48,11 +48,11 @@ theorem five_points (f : ℝ → ℝ)
   dsimp only
   constructor
   · repeat rw [Finset.card_insert_of_notMem (by
-      simp only [Finset.mem_insert, Finset.mem_singleton, not_or]
+      simp
       grind)]
     rfl
   · intro z hz
-    simp only [Finset.mem_coe, Finset.mem_insert, Finset.mem_singleton] at hz
+    simp at hz
     rcases hz with rfl | rfl | rfl | rfl | rfl
     all_goals exact ⟨⟨by linarith, by linarith⟩, by linarith⟩
 
