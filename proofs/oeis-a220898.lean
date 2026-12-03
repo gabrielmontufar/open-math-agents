@@ -29,10 +29,8 @@ theorem ode (G T : PowerSeries ℚ) (hG : G = T * (3 - T)) (hT : (1 + X) * T = (
   try simp only [map_ofNat] at hG2
   try push_cast at hG2
   have hT1 := congrArg (d⁄dX ℚ) hT
-  simp only [Derivation.leibniz, Derivation.leibniz_pow, derivative_X, smul_eq_mul,
-    nsmul_eq_mul, map_add, Derivation.map_one_eq_zero, mul_one,
-    zero_add] at hT1
-  try simp only [map_ofNat] at hT1
+  simp at hT1
+  try simp at hT1
   try push_cast at hT1
   have hT2 := congrArg (d⁄dX ℚ) hT1
   simp only [nC, Derivation.leibniz, Derivation.leibniz_pow, derivative_X, derivative_C, smul_eq_mul,
@@ -47,8 +45,8 @@ theorem ode (G T : PowerSeries ℚ) (hG : G = T * (3 - T)) (hT : (1 + X) * T = (
   have hf2 : (X ^ 1 * (-1) : PowerSeries ℚ) ≠ 0 := by simp [PowerSeries.X_ne_zero]
   have hE := (mul_eq_zero.mp key).resolve_left (mul_ne_zero (mul_ne_zero (pow_ne_zero _ hf0) (pow_ne_zero _ hf1)) (pow_ne_zero _ hf2))
   have th2 : X * d⁄dX ℚ (X * d⁄dX ℚ G) = 1 * X ^ 1 * (d⁄dX ℚ G) + 1 * X ^ 2 * (d⁄dX ℚ (d⁄dX ℚ G)) := by
-    simp only [Derivation.leibniz, derivative_X, smul_eq_mul]
-    try simp only [map_ofNat]
+    simp
+    try simp
     ring
   rw [th2]
   linear_combination hE
@@ -63,8 +61,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a220898.main := by
     linear_combination h
   have e := congrArg (coeff n) (P220898.ode G T hG hT hT0)
   obtain ⟨k, rfl⟩ : ∃ k, n = k + 3 := ⟨n - 3, by omega⟩
-  simp only [show k + 3 - 1 = k + 2 by omega, show k + 3 - 2 = k + 1 by omega,
-    show k + 3 - 3 = k by omega]
+  simp
   norm_num only at e ⊢
   simp only [P220898.nC, sub_mul, add_mul, neg_mul, pow_succ, pow_zero, one_mul, mul_assoc, map_add,
     map_sub, map_neg, coeff_C_mul, P220898.cXd, coeff_succ_X_mul, coeff_derivative, coeff_X] at e
