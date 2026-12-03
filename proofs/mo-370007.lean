@@ -12,15 +12,15 @@ theorem respects {A B} (f : Map A B) : relations A ≤ (raw f).ker := by
   cases hx with
   | add p v w =>
     have H := vanish (Rel.add (A := B) (push f p) v w)
-    simp only [map_sub, raw_gen, inc] at H ⊢
+    simp at H ⊢
     exact H
   | scale p r v =>
     have H := vanish (Rel.scale (A := B) (push f p) r v)
-    simp only [map_sub, map_smul, raw_gen, inc] at H ⊢
+    simp at H ⊢
     exact H
   | change p q h sm hz maps triangle v =>
     have H := vanish (Rel.change (A := B) (push f p) (push f q) h sm hz maps (fun z => congrArg f.f (triangle z)) v)
-    simp only [map_sub, raw_gen, inc] at H ⊢
+    simp at H ⊢
     exact H
 noncomputable def deriv {A B} (f : Map A B) : Tangent A →ₗ[ℝ] Tangent B := (relations A).liftQ (raw f) (respects f)
 @[simp] theorem action {A B} (f : Map A B) (p : Plot A) (v) : deriv f (inc p v) = inc (push f p) v := raw_gen f p v
