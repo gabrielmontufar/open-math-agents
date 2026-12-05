@@ -1,58 +1,22 @@
 import OMAStatements.S_mo_420243
 import Mathlib
 open OMA.S_mo_420243
- theorem OMA.solution : type_of% @OMA.S_mo_420243.main := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
-  · intro a b c z w h hz
-    have hn : z-a ≠ 0 := sub_ne_zero.mpr hz
-    dsimp [cubic] at h
-    dsimp [quartic, X, Y, Z, W]
-    constructor
-    · field_simp [hn]
-      linear_combination (-256*(z-a)^3)*h
-    constructor <;> field_simp [hn] <;> ring
-  · intro a b c x y h hn
-    dsimp [quartic] at h
-    have hz : Z a x y ≠ a := by
-      dsimp [Z]
-      intro he
-      apply hn
-      linear_combination 2*he
-    have hn' := sub_ne_zero.mpr hz
-    refine ⟨?_, hz, ?_, ?_⟩
-    · dsimp [cubic, Z, W]
-      linear_combination ((y-x^2+3*a)/2)*h
-    · unfold X
-      field_simp [hn']
-      unfold W Z
-      ring
-    · unfold Y
-      field_simp [hn']
-      unfold W Z
-      ring
-  · intro a b c z w dz dw h hz ht
-    have hn : z-a ≠ 0 := sub_ne_zero.mpr hz
-    dsimp [cubic] at h
-    dsimp [Y]
-    field_simp [hn]
-    linear_combination 2*(z-a)*ht - 2*dz*h
-  · intro a b c z w h hz hw
-    unfold X
-    field_simp [sub_ne_zero.mpr hz, hw]
-    unfold cubic at h
-    linear_combination h
-  · intro a b c x y h hx
-    dsimp
-    constructor
-    · unfold quartic at h
-      field_simp [hx]
-      linear_combination h
-    · intro dx
-      by_cases hy : y=0
-      · simp [hy]
-      · field_simp [hx, hy]
-  · intro a b c
-    simp [H]
-    have h : HasDerivAt (fun t : ℂ => t^2-c*t^4) (2*(0:ℂ)^1*1-c*(4*(0:ℂ)^3*1)) 0 :=
-      ((hasDerivAt_id (0:ℂ)).pow 2).sub (((hasDerivAt_id (0:ℂ)).pow 4).const_mul c)
+theorem OMA.solution : type_of% @OMA.S_mo_420243.main := by
+  refine ⟨fun a b c z w h hz => ?_, fun a b c x y h hn => ?_, fun a b c z w dz dw h hz ht => ?_, fun a b c z w h hz hw => ?_, fun a b c x y h hx => ⟨?_, fun dx => ?_⟩, fun a b c => ?_⟩
+  · have := sub_ne_zero.2 hz
+    unfold cubic at h; unfold quartic X Y Z W
+    exact ⟨by field_simp; linear_combination -256 * (z - a) ^ 3 * h, by field_simp; ring, by field_simp; ring⟩
+  · have hz : Z a x y ≠ a := fun he => hn (by unfold Z at he; linear_combination 2 * he)
+    have := sub_ne_zero.2 hz
+    unfold quartic at h
+    refine ⟨by unfold cubic Z W; linear_combination (y - x ^ 2 + 3 * a) / 2 * h, hz, ?_, ?_⟩ <;> simp only [X, Y] <;> field_simp <;> simp only [W, Z] <;> ring
+  · have := sub_ne_zero.2 hz
+    unfold cubic at h; unfold Y; field_simp; linear_combination 2 * (z - a) * ht - 2 * dz * h
+  · unfold X; field_simp [sub_ne_zero.2 hz, hw]; unfold cubic at h; linear_combination h
+  · unfold quartic at h; field_simp; linear_combination h
+  · rcases eq_or_ne y 0 with hy | hy
+    · simp [hy]
+    · field_simp
+  · simp [H]
+    have h : HasDerivAt (fun t : ℂ => t^2-c*t^4) (2*(0:ℂ)^1*1-c*(4*(0:ℂ)^3*1)) 0 := ((hasDerivAt_id (0:ℂ)).pow 2).sub (((hasDerivAt_id (0:ℂ)).pow 4).const_mul c)
     simpa using h.deriv
