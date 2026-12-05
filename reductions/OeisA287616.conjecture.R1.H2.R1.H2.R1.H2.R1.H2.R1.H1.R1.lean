@@ -296,6 +296,28 @@ private theorem vw_positive {n a b w : ℕ}
     hinvB ▸ Int.dvd_add py (Int.dvd_mul_of_dvd_right pz),
     hinvW ▸ Int.dvd_sub (Int.dvd_mul_of_dvd_right py) pz⟩
 
+/-- If the second signed coordinate is negative, its absolute value repairs the residue modulo six. -/
+private theorem uv_negative {n u v w : ℕ}
+    (hn : 15 * u ^ 2 + 5 * v ^ 2 + 3 * w ^ 2 = 120 * n + 23)
+    (hp : u.gcd (v.gcd w) = 1) (hu : u % 2 = 1) (hv : v % 6 = 5)
+    (huv : u % 4 = v % 4) (hbound : 3 * u < v) :
+    ∃ x y : ℕ, 15 * x ^ 2 + 5 * y ^ 2 + 3 * w ^ 2 = 120 * n + 23 ∧
+      x.gcd (y.gcd w) = 1 ∧ x % 2 = 1 ∧ y % 6 = 1 := by
+  obtain ⟨hq, hg⟩ := ElementaryChambers.pair_uv u v w 1 (Or.inl rfl) (by omega) n hn hp
+  simp only [Int.mul_one] at hq hg
+  let x := ((u : ℤ) + v) / 2
+  let y := (3 * (u : ℤ) - v) / 2
+  change 15 * x.natAbs ^ 2 + 5 * y.natAbs ^ 2 + 3 * w ^ 2 = 120 * n + 23 at hq
+  change x.natAbs.gcd (y.natAbs.gcd w) = 1 at hg
+  have hx : 2 * x = (u : ℤ) + v := by dsimp [x]; omega
+  have hy : 2 * y = 3 * (u : ℤ) - v := by dsimp [y]; omega
+  have hyneg : y < 0 := by omega
+  have hxo := ElementaryChambers.natAbs_odd (z := x) (by omega)
+  have hy6 : y.natAbs % 6 = 1 := by
+    rcases Int.natAbs_eq_iff.mp (rfl : y.natAbs = y.natAbs) with hpos | hneg <;> omega
+  exact ⟨x.natAbs, y.natAbs, hq, hg, hxo, hy6⟩
+
+set_option maxHeartbeats 600000 in
 /-- Take the first two coordinate change, then the first-third change.
 When neither regret drops, a third first-two change covers two additional height regions. -/
 private theorem uv_uw_descent {n u v w : ℕ}
@@ -339,27 +361,19 @@ private theorem uv_uw_descent {n u v w : ℕ}
   · have haw : a % 4 = w % 4 := by
       have hxa := hx4.trans hab.symm
       omega
-    have heq : (2 * a) % 8 = (2 * w) % 8 := by omega
+    have heq : (2 * a) % 8 = (2 * w) % 8 := by
+      change (2 * a) % (2 * 4) = (2 * w) % (2 * 4)
+      simp only [Nat.mul_mod_mul_left, haw]
     exact False.elim (h (by simpa only [ha] using heq))
   · have hs : 6 * (x + z) + 2 * w = 7 * (u + v) := by omega
     rw [← hs] at h
     exact ⟨x, b, z, hq2, hg2, hdrop (Or.inr (Or.inl (by omega)))⟩
   · exact ⟨x, b, z, hq2, hg2, hdrop (Or.inr (Or.inr (by omega)))⟩
   · by_cases hnegative : 3 * v + 2 * w < u
-    · obtain ⟨hq3, hg3⟩ := ElementaryChambers.pair_uv x b z 1 (Or.inl rfl) (by omega) n hq2 hg2
-      simp only [Int.mul_one] at hq3 hg3
-      let X := ((x : ℤ) + b) / 2
-      let Y := (3 * (x : ℤ) - b) / 2
-      change 15 * X.natAbs ^ 2 + 5 * Y.natAbs ^ 2 + 3 * z ^ 2 = 120 * n + 23 at hq3
-      change X.natAbs.gcd (Y.natAbs.gcd z) = 1 at hg3
-      have ha2 : 2 * X = (x : ℤ) + b := by dsimp [X]; omega
-      have hb2 : 2 * Y = 3 * (x : ℤ) - b := by dsimp [Y]; omega
-      have hnY : Y < 0 := by omega
-      have haOdd := ElementaryChambers.natAbs_odd (z := X) (by omega)
-      have hY6 : Y.natAbs % 6 = 1 := by
-        rcases Int.natAbs_eq_iff.mp (rfl : Y.natAbs = Y.natAbs) with hpos | hneg <;> omega
-      exact ⟨X.natAbs, Y.natAbs, z, hq3, hg3,
-        drop_repair hq3 hu hv hw huv hne haOdd (by omega) hzo (Or.inl hY6)⟩
+    · have hbnd : 3 * x < b := by omega
+      obtain ⟨x3, y3, hq3, hg3, hxo3, hy6⟩ := uv_negative hq2 hg2 hxo hb5 hx4 hbnd
+      exact ⟨x3, y3, z, hq3, hg3,
+        drop_repair hq3 hu hv hw huv hne hxo3 (by omega) hzo (Or.inl hy6)⟩
     · have hbnd : b ≤ 3 * x := by omega
       obtain ⟨x3, y3, hq3, hg3, hx3, hy3, hxo3, hyo3⟩ :=
         ElementaryChambers.uv_positive hq2 hg2 hxo hx4 hbnd
@@ -575,13 +589,13 @@ theorem main : H1 → H2 → H3 → OMA.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_
     have hno : ¬ (5 * (u + v) < 4 * w ∨ (u + v) % 8 ≠ (2 * w) % 8 ∨
         (7 * (u + v)) % 18 = (2 * w) % 18 ∨ 5 * u < v + 4 * w ∨
         3 * v + 2 * w < u ∨ u + v < 2 * w) := fun h => hcompUw ⟨hs, h⟩
-    push_neg at hno
+    push Not at hno
     exact hno
   have rVw (he : (3 * u) % 16 = (v + 2 * w) % 16) :
       (u + w) % 3 ≠ 2 ∧ (3 * u) % 32 = (v + 2 * w) % 32 ∧ 5 * v + 2 * w ≤ 7 * u := by
     have hno : ¬ ((u + w) % 3 = 2 ∨ (3 * u) % 32 ≠ (v + 2 * w) % 32 ∨
         7 * u < 5 * v + 2 * w) := fun h => hcompVw ⟨he, h⟩
-    push_neg at hno
+    push Not at hno
     exact hno
   have rEightPos : (3 * u) % 32 ≠ (v + 6 * w) % 32 := fun h => hcompEight (Or.inl h)
   have rEightNeg : (3 * u + 6 * w) % 32 ≠ v % 32 := fun h => hcompEight (Or.inr h)
