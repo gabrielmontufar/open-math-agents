@@ -1,27 +1,28 @@
 import OMAStatements.S_mo_438749
 import Mathlib
+open Real
 
 open OMA.S_mo_438749 Set Filter
 open scoped Topology
 
 private theorem half_square {x : ℝ} (hx : 0 < x) :
-    ((besselK (1/2) x)⁻¹)^2 = (2 / Real.pi) * x * Real.exp (2*x) := by
-  have he : Real.exp (-x) ≠ 0 := (Real.exp_pos _).ne'
-  have hs : Real.sqrt (x / 2) ^ 2 = x / 2 := Real.sq_sqrt (by positivity)
-  have hp : Real.sqrt Real.pi ^ 2 = Real.pi := Real.sq_sqrt Real.pi_pos.le
-  have hi : besselK (1/2) x = Real.sqrt Real.pi * Real.sqrt (x/2) * (Real.exp (-x) / x) := by
+    ((besselK (1/2) x)⁻¹)^2 = (2 / π) * x * exp (2*x) := by
+  have he : exp (-x) ≠ 0 := (exp_pos _).ne'
+  have hs : √ (x / 2) ^ 2 = x / 2 := sq_sqrt (by positivity)
+  have hp : √ π ^ 2 = π := sq_sqrt pi_pos.le
+  have hi : besselK (1/2) x = √ π * √ (x/2) * (exp (-x) / x) := by
     unfold besselK
     rw [show (1/2 : ℝ) + 1/2 = 1 by norm_num, Real.Gamma_one, div_one,
-      ← Real.sqrt_eq_rpow (x / 2), show (1/2 : ℝ) - 1/2 = 0 by norm_num]
-    simp only [Real.rpow_zero, mul_one]
+      ← sqrt_eq_rpow (x / 2), show (1/2 : ℝ) - 1/2 = 0 by norm_num]
+    simp only [rpow_zero, mul_one]
     rw [integral_exp_mul_Ioi (neg_neg_of_pos hx)]
     ring
-  have hex : Real.exp (2*x) = (Real.exp (-x) ^ 2)⁻¹ := by
+  have hex : exp (2*x) = (exp (-x) ^ 2)⁻¹ := by
     calc
-      Real.exp (2*x) = Real.exp (-((-x) + (-x))) := by congr 1; ring
-      _ = (Real.exp (-x) ^ 2)⁻¹ := by rw [Real.exp_neg, Real.exp_add, pow_two]
+      exp (2*x) = exp (-((-x) + (-x))) := by congr 1; ring
+      _ = (exp (-x) ^ 2)⁻¹ := by rw [exp_neg, exp_add, pow_two]
   rw [hi, inv_pow, mul_pow, mul_pow, div_pow, hs, hp, hex]
-  field_simp [hx.ne', Real.pi_ne_zero, he]
+  field_simp [hx.ne', pi_ne_zero, he]
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_438749.main) := by
   intro h
@@ -32,11 +33,11 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_438749.main) := by
     omega
   obtain ⟨f, a, r, hf, heq⟩ := h (1/2) (by norm_num) hn
   have hd := hf.analyticAt.differentiableAt
-  let g : ℝ → ℝ := fun x => (2 / Real.pi) * x * Real.exp (2*x)
-  have hg : HasDerivAt g (2 / Real.pi) 0 := by
-    have ht : HasDerivAt (fun x : ℝ => (2 / Real.pi) * x * Real.exp (2*x))
-        ((2 / Real.pi) * 1 * Real.exp (2*0) + (2 / Real.pi) * 0 * (Real.exp (2*0) * (2*1))) 0 :=
-      (((hasDerivAt_id (0:ℝ)).const_mul (2 / Real.pi)).mul
+  let g : ℝ → ℝ := fun x => (2 / π) * x * exp (2*x)
+  have hg : HasDerivAt g (2 / π) 0 := by
+    have ht : HasDerivAt (fun x : ℝ => (2 / π) * x * exp (2*x))
+        ((2 / π) * 1 * exp (2*0) + (2 / π) * 0 * (exp (2*0) * (2*1))) 0 :=
+      (((hasDerivAt_id (0:ℝ)).const_mul (2 / π)).mul
         (((hasDerivAt_id (0:ℝ)).const_mul 2).exp))
     simpa [g] using ht
   have hev : (fun x => f x ^ 2) =ᶠ[𝓝[>] (0 : ℝ)] g := by
@@ -59,4 +60,4 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_438749.main) := by
     exact hv.congr_of_eventuallyEq hev.symm (by simp [g, hf0])
   have hu : UniqueDiffWithinAt ℝ (Ioi (0:ℝ)) 0 := uniqueDiffWithinAt_Ioi 0
   have hz := (hzero.derivWithin hu).symm.trans (hg.hasDerivWithinAt.derivWithin hu)
-  exact (ne_of_gt (div_pos (by norm_num) Real.pi_pos)) hz.symm
+  exact (ne_of_gt (div_pos (by norm_num) pi_pos)) hz.symm

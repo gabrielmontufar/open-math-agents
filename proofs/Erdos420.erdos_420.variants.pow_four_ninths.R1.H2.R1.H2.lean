@@ -15,8 +15,8 @@ open Filter Real
 set_option maxHeartbeats 1000000 in
 theorem OMA.solution : OMA.R_Erdos420_erdos_420_variants_pow_four_ninths_R1_H2_R1.H2 := by
   intro ε hε
-  have hlog : ∀ᶠ n : ℕ in atTop, (2 * Real.log 2 + 1) / ε ≤ Real.log n :=
-    (Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop).eventually_ge_atTop _
+  have hlog : ∀ᶠ n : ℕ in atTop, (2 * log 2 + 1) / ε ≤ log n :=
+    (tendsto_log_atTop.comp tendsto_natCast_atTop_atTop).eventually_ge_atTop _
   filter_upwards [hlog, eventually_ge_atTop 512] with n hL hn
   intro h
   have hh : h = ⌊(n : ℝ) ^ ((4 : ℝ) / 9)⌋₊ := rfl
@@ -26,15 +26,15 @@ theorem OMA.solution : OMA.R_Erdos420_erdos_420_variants_pow_four_ninths_R1_H2_R
   set y : ℝ := (n : ℝ) ^ ((4 : ℝ) / 9) with hy
   have hy16 : (16 : ℝ) ≤ y := by
     have h1 : (512 : ℝ) ^ ((4 : ℝ) / 9) ≤ y :=
-      Real.rpow_le_rpow (by norm_num) hn' (by norm_num)
+      rpow_le_rpow (by norm_num) hn' (by norm_num)
     have h2 : (512 : ℝ) ^ ((4 : ℝ) / 9) = 16 := by
-      rw [show (512 : ℝ) = 2 ^ (9 : ℝ) by norm_num, ← Real.rpow_mul (by norm_num)]
+      rw [show (512 : ℝ) = 2 ^ (9 : ℝ) by norm_num, ← rpow_mul (by norm_num)]
       norm_num
     linarith
   have hyn : y ≤ n := by
-    have := Real.rpow_le_rpow_of_exponent_le hn1 (show (4 : ℝ) / 9 ≤ 1 by norm_num)
+    have := rpow_le_rpow_of_exponent_le hn1 (show (4 : ℝ) / 9 ≤ 1 by norm_num)
     simpa [hy] using this
-  have hlogy : Real.log y = (4 / 9) * Real.log n := by rw [hy, Real.log_rpow hnpos]
+  have hlogy : log y = (4 / 9) * log n := by rw [hy, log_rpow hnpos]
   have hh_le : (h : ℝ) ≤ y := by rw [hh]; exact Nat.floor_le (by linarith)
   have hh_gt : y - 1 < (h : ℝ) := by rw [hh]; have := Nat.lt_floor_add_one y; linarith
   have hhalf : y / 2 ≤ (h : ℝ) := by linarith
@@ -45,38 +45,38 @@ theorem OMA.solution : OMA.R_Erdos420_erdos_420_variants_pow_four_ninths_R1_H2_R
     have := Nat.choose_le_pow_div (α := ℝ) h (n + h)
     push_cast at this
     exact this
-  have hfact : (h : ℝ) ^ h / (h.factorial : ℝ) ≤ Real.exp h :=
-    Real.pow_div_factorial_le_exp _ (by positivity) h
+  have hfact : (h : ℝ) ^ h / (h.factorial : ℝ) ≤ exp h :=
+    pow_div_factorial_le_exp _ (by positivity) h
   have hfpos : (0 : ℝ) < (h.factorial : ℝ) := by exact_mod_cast Nat.factorial_pos h
   have hpow : (0 : ℝ) < (h : ℝ) ^ h := by positivity
-  have hB : ((n : ℝ) + h) ^ h / (h.factorial : ℝ) ≤ ((n : ℝ) + h) ^ h * Real.exp h / (h : ℝ) ^ h := by
+  have hB : ((n : ℝ) + h) ^ h / (h.factorial : ℝ) ≤ ((n : ℝ) + h) ^ h * exp h / (h : ℝ) ^ h := by
     rw [div_le_div_iff₀ hfpos hpow]
     have := (div_le_iff₀ hfpos).mp hfact
     have hnh : (0 : ℝ) ≤ ((n : ℝ) + h) ^ h := by positivity
     nlinarith [mul_le_mul_of_nonneg_left this hnh]
   have hCpos : (0 : ℝ) < (((n + h).choose h : ℕ) : ℝ) := by
     exact_mod_cast Nat.choose_pos (by omega)
-  have hlogC : Real.log (((n + h).choose h : ℕ) : ℝ) ≤
-      Real.log (((n : ℝ) + h) ^ h * Real.exp h / (h : ℝ) ^ h) :=
-    Real.log_le_log hCpos (le_trans hchoose hB)
+  have hlogC : log (((n + h).choose h : ℕ) : ℝ) ≤
+      log (((n : ℝ) + h) ^ h * exp h / (h : ℝ) ^ h) :=
+    log_le_log hCpos (le_trans hchoose hB)
   have hnh0 : (0 : ℝ) < (n : ℝ) + h := by linarith
-  rw [Real.log_div (by positivity) hpow.ne', Real.log_mul (by positivity) (Real.exp_pos _).ne',
-    Real.log_pow, Real.log_exp, Real.log_pow] at hlogC
+  rw [log_div (by positivity) hpow.ne', log_mul (by positivity) (exp_pos _).ne',
+    log_pow, log_exp, log_pow] at hlogC
   -- bounds on the logarithms
-  have hl1 : Real.log ((n : ℝ) + h) ≤ Real.log 2 + Real.log n := by
-    rw [← Real.log_mul (by norm_num) hnpos.ne']
-    exact Real.log_le_log hnh0 (by linarith)
-  have hl2 : (4 / 9) * Real.log n - Real.log 2 ≤ Real.log h := by
-    have := Real.log_le_log (by linarith) hhalf
-    rw [Real.log_div (by linarith) (by norm_num), hlogy] at this
+  have hl1 : log ((n : ℝ) + h) ≤ log 2 + log n := by
+    rw [← log_mul (by norm_num) hnpos.ne']
+    exact log_le_log hnh0 (by linarith)
+  have hl2 : (4 / 9) * log n - log 2 ≤ log h := by
+    have := log_le_log (by linarith) hhalf
+    rw [log_div (by linarith) (by norm_num), hlogy] at this
     linarith
-  have hεL : 2 * Real.log 2 + 1 ≤ ε * Real.log n := by
+  have hεL : 2 * log 2 + 1 ≤ ε * log n := by
     have := (div_le_iff₀ hε).mp hL
     linarith
-  have inner : Real.log ((n : ℝ) + h) + 1 - Real.log h ≤ (5 / 9 + ε) * Real.log n := by
+  have inner : log ((n : ℝ) + h) + 1 - log h ≤ (5 / 9 + ε) * log n := by
     nlinarith
-  calc Real.log (((n + h).choose h : ℕ) : ℝ)
-      ≤ (h : ℝ) * Real.log ((n : ℝ) + h) + h - (h : ℝ) * Real.log h := hlogC
-    _ = (h : ℝ) * (Real.log ((n : ℝ) + h) + 1 - Real.log h) := by ring
-    _ ≤ (h : ℝ) * ((5 / 9 + ε) * Real.log n) := mul_le_mul_of_nonneg_left inner hhpos.le
-    _ = (5 / 9 + ε) * (h : ℝ) * Real.log n := by ring
+  calc log (((n + h).choose h : ℕ) : ℝ)
+      ≤ (h : ℝ) * log ((n : ℝ) + h) + h - (h : ℝ) * log h := hlogC
+    _ = (h : ℝ) * (log ((n : ℝ) + h) + 1 - log h) := by ring
+    _ ≤ (h : ℝ) * ((5 / 9 + ε) * log n) := mul_le_mul_of_nonneg_left inner hhpos.le
+    _ = (5 / 9 + ε) * (h : ℝ) * log n := by ring
