@@ -1,4 +1,5 @@
 import OMAReductions.R_Erdos1013_erdos_1013_variants_upper_R1_H1_R1
+open Real
 
 /-! Put a = 1 / (1 - ε), β = a^2 > 1, δ = (β - 1) / (4 β) and τ = (β - 1) / 16, so that
 (1/2 - δ) β = 1/2 + 4 τ. For large n put L = log n, s = (n L)^(1/2) and k = ⌊a s⌋.
@@ -42,23 +43,23 @@ theorem OMA.solution : OMA.R_Erdos1013_erdos_1013_variants_upper_R1_H1_R1.H3 := 
       linarith
     linarith
   intro K
-  have tlog : Tendsto (fun n : ℕ => Real.log (n : ℝ)) atTop atTop :=
-    Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
+  have tlog : Tendsto (fun n : ℕ => log (n : ℝ)) atTop atTop :=
+    tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
   have tlittle := tlog.eventually
-    (Real.isLittleO_log_id_atTop.bound hτpos)
-  filter_upwards [tlog.eventually_ge_atTop (max 1 (Real.log a / τ)), tlittle,
+    (isLittleO_log_id_atTop.bound hτpos)
+  filter_upwards [tlog.eventually_ge_atTop (max 1 (log a / τ)), tlittle,
     eventually_ge_atTop (⌈(a / τ) ^ 2⌉₊ + (K + 1) ^ 2)] with n h1 h2 h3
-  obtain ⟨L, hL⟩ : ∃ L, L = Real.log (n : ℝ) := ⟨_, rfl⟩
+  obtain ⟨L, hL⟩ : ∃ L, L = log (n : ℝ) := ⟨_, rfl⟩
   rw [← hL] at h1 h2 ⊢
   have hL1 : 1 ≤ L := le_trans (le_max_left _ _) h1
-  have hLa : Real.log a / τ ≤ L := le_trans (le_max_right _ _) h1
+  have hLa : log a / τ ≤ L := le_trans (le_max_right _ _) h1
   have hLpos : 0 < L := by linarith
-  have hloga : Real.log a ≤ τ * L := by
+  have hloga : log a ≤ τ * L := by
     rw [div_le_iff₀ hτpos] at hLa
     linarith
-  have hlogL : Real.log L ≤ τ * L := by
+  have hlogL : log L ≤ τ * L := by
     have h := h2
-    simp only [id, Real.norm_eq_abs] at h
+    simp only [id, norm_eq_abs] at h
     rw [abs_of_pos hLpos] at h
     exact (le_abs_self _).trans h
   have hn1 : ((⌈(a / τ) ^ 2⌉₊ + (K + 1) ^ 2 : ℕ) : ℝ) ≤ n := by exact_mod_cast h3
@@ -75,19 +76,19 @@ theorem OMA.solution : OMA.R_Erdos1013_erdos_1013_variants_upper_R1_H1_R1.H3 := 
     rw [hX]
     nlinarith
   have hXpos : 0 < X := by linarith
-  obtain ⟨s, hs⟩ : ∃ s : ℝ, s = Real.sqrt X := ⟨_, rfl⟩
+  obtain ⟨s, hs⟩ : ∃ s : ℝ, s = √ X := ⟨_, rfl⟩
   have hss : s ^ 2 = X := by
-    rw [hs, Real.sq_sqrt hXpos.le]
+    rw [hs, sq_sqrt hXpos.le]
   have hspos : 0 < s := by
     rw [hs]
-    exact Real.sqrt_pos.2 hXpos
+    exact sqrt_pos.2 hXpos
   have hsK : (K : ℝ) + 1 ≤ s := by
     rw [hs]
-    apply Real.le_sqrt_of_sq_le
+    apply le_sqrt_of_sq_le
     linarith
   have hsa : a / τ ≤ s := by
     rw [hs]
-    apply Real.le_sqrt_of_sq_le
+    apply le_sqrt_of_sq_le
     linarith
   have has : a ≤ τ * s := by
     rw [div_le_iff₀ hτpos] at hsa
@@ -110,19 +111,19 @@ theorem OMA.solution : OMA.R_Erdos1013_erdos_1013_variants_upper_R1_H1_R1.H3 := 
       exact Nat.sub_one_lt_floor _
     have hkpos : (0 : ℝ) < k := by nlinarith
     -- log k ≤ log a + (L + log L) / 2
-    have hlogk : Real.log k ≤ Real.log a + (L + Real.log L) / 2 := by
-      have e1 : Real.log k ≤ Real.log (a * s) := Real.log_le_log hkpos hkle
-      have e2 : Real.log (a * s) = Real.log a + Real.log s :=
-        Real.log_mul hapos.ne' hspos.ne'
-      have e3 : Real.log s = Real.log X / 2 := by
-        rw [hs, Real.log_sqrt hXpos.le]
-      have e4 : Real.log X = L + Real.log L := by
-        rw [hX, Real.log_mul hnpos.ne' hLpos.ne', hL]
+    have hlogk : log k ≤ log a + (L + log L) / 2 := by
+      have e1 : log k ≤ log (a * s) := log_le_log hkpos hkle
+      have e2 : log (a * s) = log a + log s :=
+        log_mul hapos.ne' hspos.ne'
+      have e3 : log s = log X / 2 := by
+        rw [hs, log_sqrt hXpos.le]
+      have e4 : log X = L + log L := by
+        rw [hX, log_mul hnpos.ne' hLpos.ne', hL]
       rw [e2, e3, e4] at e1
       exact e1
     have hτL : 0 ≤ τ * L := by positivity
-    have hlogk' : Real.log k ≤ (1 / 2 + 2 * τ) * L := by nlinarith
-    have hleft : (n : ℝ) * Real.log k ≤ (1 / 2 + 2 * τ) * X := by
+    have hlogk' : log k ≤ (1 / 2 + 2 * τ) * L := by nlinarith
+    have hleft : (n : ℝ) * log k ≤ (1 / 2 + 2 * τ) * X := by
       rw [hX]
       have := mul_le_mul_of_nonneg_left hlogk' hnpos.le
       linarith
@@ -152,15 +153,15 @@ theorem OMA.solution : OMA.R_Erdos1013_erdos_1013_variants_upper_R1_H1_R1.H3 := 
     have f4 : D * (β * X - 2 * (τ * X)) = D * (β * X) - D * (2 * (τ * X)) := by ring
     linarith
   · have hkle : (⌊a * s⌋₊ : ℝ) ≤ a * s := Nat.floor_le hasx
-    have hsq : s = Real.sqrt n * Real.sqrt L := by
-      rw [hs, hX, Real.sqrt_mul hnpos.le]
-    have hsL : 0 < Real.sqrt L := Real.sqrt_pos.2 hLpos
-    have hcoef : 0 ≤ (1 - ε) * Real.sqrt n / Real.sqrt L := by positivity
-    calc (1 - ε) * Real.sqrt n / Real.sqrt L * (⌊a * s⌋₊ : ℝ)
-        ≤ (1 - ε) * Real.sqrt n / Real.sqrt L * (a * s) :=
+    have hsq : s = √ n * √ L := by
+      rw [hs, hX, sqrt_mul hnpos.le]
+    have hsL : 0 < √ L := sqrt_pos.2 hLpos
+    have hcoef : 0 ≤ (1 - ε) * √ n / √ L := by positivity
+    calc (1 - ε) * √ n / √ L * (⌊a * s⌋₊ : ℝ)
+        ≤ (1 - ε) * √ n / √ L * (a * s) :=
           mul_le_mul_of_nonneg_left hkle hcoef
-      _ = ((1 - ε) * a) * (Real.sqrt n * Real.sqrt n) * (Real.sqrt L / Real.sqrt L) := by
+      _ = ((1 - ε) * a) * (√ n * √ n) * (√ L / √ L) := by
           rw [hsq]; ring
       _ = n := by
-          rw [hae, Real.mul_self_sqrt hnpos.le, div_self hsL.ne']
+          rw [hae, mul_self_sqrt hnpos.le, div_self hsL.ne']
           ring
