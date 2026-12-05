@@ -1,5 +1,6 @@
 import OMAStatements.S_mo_386644
 import Mathlib
+open Real
 
 open OMA.S_mo_386644
 
@@ -8,7 +9,7 @@ namespace ThreeCycleSteps
 def f (n : ℕ) := if n % 3 = 2 then n - 1 else n + 2
 
 noncomputable def g (z : ℂ) :=
-  z + 1 + (-2) * Complex.cos (((2 * Real.pi / 3 : ℝ) : ℂ) * (z + 1))
+  z + 1 + (-2) * Complex.cos (((2 * π / 3 : ℝ) : ℂ) * (z + 1))
 
 lemma reach (k : ℕ) : f^[3*k] 0 = 3*k := by
   induction k with
@@ -36,23 +37,23 @@ lemma reaches (n : ℕ) : ∃ k : ℕ, f^[k] 0 = n := by
     omega
 
 lemma eval_nat (n : ℕ) : g n = (f n : ℂ) := by
-  have hc : Real.cos (2*Real.pi/3) = -(1/2:ℝ) := by
-    rw [show 2*Real.pi/3 = Real.pi - Real.pi/3 by ring,
-      Real.cos_pi_sub, Real.cos_pi_div_three]
+  have hc : cos (2*π/3) = -(1/2:ℝ) := by
+    rw [show 2*π/3 = π - π/3 by ring,
+      cos_pi_sub, cos_pi_div_three]
   have hh (k : ℕ) (r : ℕ) :
-      Real.cos ((2*Real.pi/3) * ((3*k+r:ℕ)+1 : ℝ)) =
-        Real.cos ((2*Real.pi/3)*(r+1)) := by
+      cos ((2*π/3) * ((3*k+r:ℕ)+1 : ℝ)) =
+        cos ((2*π/3)*(r+1)) := by
     push_cast
-    rw [← Real.cos_add_nat_mul_two_pi ((2*Real.pi/3)*((r:ℝ)+1)) k]
+    rw [← cos_add_nat_mul_two_pi ((2*π/3)*((r:ℝ)+1)) k]
     congr 1 <;> ring
   obtain ⟨k,r,hr,hn⟩ : ∃ k r : ℕ, r < 3 ∧ n = 3*k+r :=
     ⟨n/3,n%3,Nat.mod_lt _ (by decide),by omega⟩
   subst n
-  have hfour : Real.cos (2*Real.pi/3 * 2) = -(1/2:ℝ) := by
-    rw [show 2*Real.pi/3 * 2 = 2*Real.pi - (2*Real.pi/3) by ring, Real.cos_two_pi_sub,hc]
-  have hthree : Real.cos (2*Real.pi/3 * 3) = 1 := by
-    rw [show 2*Real.pi/3 * 3 = 2*Real.pi by ring, Real.cos_two_pi]
-  have hreal : (3*k+r : ℕ) + 1 + (-2:ℝ) * Real.cos (2*Real.pi/3 * ((3*k+r:ℕ)+1)) =
+  have hfour : cos (2*π/3 * 2) = -(1/2:ℝ) := by
+    rw [show 2*π/3 * 2 = 2*π - (2*π/3) by ring, cos_two_pi_sub,hc]
+  have hthree : cos (2*π/3 * 3) = 1 := by
+    rw [show 2*π/3 * 3 = 2*π by ring, cos_two_pi]
+  have hreal : (3*k+r : ℕ) + 1 + (-2:ℝ) * cos (2*π/3 * ((3*k+r:ℕ)+1)) =
       (f (3*k+r) : ℝ) := by
     rw [hh]
     interval_cases r <;> norm_num [f,Nat.add_mod,hc,hfour,hthree] <;> ring
