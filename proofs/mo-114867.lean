@@ -1,48 +1,13 @@
 import OMAStatements.S_mo_114867
-
-
-theorem OMA.solution : type_of% @OMA.S_mo_114867.main := by
-  intro X _ A
-  constructor
-  · intro H U V hU hV hAU hAV
+import Mathlib
+theorem OMA.solution : type_of% @OMA.S_mo_114867.main := fun A =>
+  ⟨fun H U V hU hV ⟨x, hx, xu⟩ ⟨y, hy, yv⟩ => by
     by_contra h
-    have hsub : A ⊆ Uᶜ ∪ Vᶜ := by
-      intro x hx
-      by_contra hxnot
-      have hxU : x ∈ U := by
-        by_contra hxU
-        exact hxnot (Or.inl hxU)
-      have hxV : x ∈ V := by
-        by_contra hxV
-        exact hxnot (Or.inr hxV)
-      exact h ⟨x, ⟨⟨hx, hxU⟩, hxV⟩⟩
-    have hdisj := H Uᶜ Vᶜ hU.isClosed_compl hV.isClosed_compl hsub
-    cases hdisj with
-    | inl hAUc =>
-        rcases hAU with ⟨x, hx⟩
-        exact (hAUc hx.1) hx.2
-    | inr hAVc =>
-        rcases hAV with ⟨x, hx⟩
-        exact (hAVc hx.1) hx.2
-  · intro H F1 F2 hF1 hF2 hsub
+    rcases H Uᶜ Vᶜ hU.isClosed_compl hV.isClosed_compl (fun z hz => by by_contra c; simp only [Set.mem_union, Set.mem_compl_iff, not_or, not_not] at c; exact h ⟨z, ⟨hz, c.1⟩, c.2⟩) with a | a
+    exacts [a hx xu, a hy yv],
+   fun H F G hF hG s => by
     by_contra h
-    have h1 : ¬ (A ⊆ F1) := fun h1 => h (Or.inl h1)
-    have h2 : ¬ (A ⊆ F2) := fun h2 => h (Or.inr h2)
-    have hAU : (A ∩ F1ᶜ).Nonempty := by
-      by_contra hne
-      apply h1
-      intro x hx
-      by_contra hxF1
-      exact hne ⟨x, ⟨hx, hxF1⟩⟩
-    have hAV : (A ∩ F2ᶜ).Nonempty := by
-      by_contra hne
-      apply h2
-      intro x hx
-      by_contra hxF2
-      exact hne ⟨x, ⟨hx, hxF2⟩⟩
-    have hUV := H F1ᶜ F2ᶜ hF1.isOpen_compl hF2.isOpen_compl hAU hAV
-    rcases hUV with ⟨x, hx⟩
-    have hxUnion : x ∈ F1 ∪ F2 := hsub hx.1.1
-    cases hxUnion with
-    | inl hxF1 => exact hx.1.2 hxF1
-    | inr hxF2 => exact hx.2 hxF2
+    simp only [not_or, Set.not_subset] at h
+    obtain ⟨⟨x, hx, xf⟩, y, hy, yg⟩ := h
+    obtain ⟨z, ⟨hz, zf⟩, zg⟩ := H _ _ hF.isOpen_compl hG.isOpen_compl ⟨x, hx, xf⟩ ⟨y, hy, yg⟩
+    exact (s hz).elim zf zg⟩
