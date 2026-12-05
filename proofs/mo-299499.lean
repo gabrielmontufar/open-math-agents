@@ -1,5 +1,6 @@
 import OMAStatements.S_mo_299499
 import Mathlib
+open Real
 open OMA.S_mo_299499 Set Filter Topology
  theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_299499.main) := by
   intro h
@@ -17,14 +18,14 @@ open OMA.S_mo_299499 Set Filter Topology
       rfl
   have hh := ((h 2 1 4 (by norm_num) (by norm_num) (by norm_num) f
     contDiff_const.contDiffOn (by intro p hp; norm_num [f]) per).mp extn).2
-    Real.pi (by simp)
-  have hc : (Real.pi,Real.pi,Real.pi) ∈ closure cube := by
+    π (by simp)
+  have hc : (π,π,π) ∈ closure cube := by
     rw [cube, closure_prod_eq, closure_prod_eq,
-      closure_Ioo (by linarith [Real.pi_pos] : -Real.pi ≠ Real.pi)]
-    simp [le_of_lt Real.pi_pos]
-  haveI : NeBot (𝓝[cube] ((Real.pi,Real.pi,Real.pi) : E)) :=
+      closure_Ioo (by linarith [pi_pos] : -π ≠ π)]
+    simp [le_of_lt pi_pos]
+  haveI : NeBot (𝓝[cube] ((π,π,π) : E)) :=
     mem_closure_iff_nhdsWithin_neBot.mp hc
   have he := tendsto_nhds_unique
     (tendsto_const_nhds (x := (1:ℝ)) :
-      Tendsto f (𝓝[cube] ((Real.pi,Real.pi,Real.pi) : E)) (𝓝 1)) hh
+      Tendsto f (𝓝[cube] ((π,π,π) : E)) (𝓝 1)) hh
   norm_num at he
