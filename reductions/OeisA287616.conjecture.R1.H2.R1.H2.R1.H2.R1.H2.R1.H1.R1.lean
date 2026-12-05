@@ -317,6 +317,52 @@ private theorem uv_negative {n u v w : ℕ}
     rcases Int.natAbs_eq_iff.mp (rfl : y.natAbs = y.natAbs) with hpos | hneg <;> omega
   exact ⟨x.natAbs, y.natAbs, hq, hg, hxo, hy6⟩
 
+private theorem sum_mod_three {s w : ℕ}
+    (h : (6 * s + 2 * w) % 18 = (2 * w) % 18) : s % 3 = 0 := by
+  have hleft := Nat.mod_add_div (6 * s + 2 * w) 18
+  have hright := Nat.mod_add_div (2 * w) 18
+  rw [h] at hleft
+  omega
+
+private theorem uv_residues {u v w a b : ℕ}
+    (ha : 2 * a = u + v) (hb : 2 * b + v = 3 * u) (hv : v % 6 = 5)
+    (huv : u % 4 = v % 4) (hmod : (u + w) % 3 = 1) (hbo : b % 2 = 1) :
+    a % 3 = w % 3 ∧ a % 4 = b % 4 ∧ b % 6 = 5 := by
+  refine ⟨?_, ?_, ?_⟩
+  · clear hb huv hbo
+    omega
+  · clear hv hmod hbo
+    omega
+  · clear ha huv hmod
+    omega
+
+private theorem odd_of_ten {t : ℕ} (h : t % 10 = 1 ∨ t % 10 = 9) : t % 2 = 1 := by
+  rcases h with h | h <;> omega
+
+private theorem odd_of_six {t : ℕ} (h : t % 6 = 1) : t % 2 = 1 := by omega
+
+private theorem uv_uw_outside {a u v w : ℕ}
+    (ha : 2 * a = u + v) (hw : 2 * w ≤ 5 * a) (h : 5 * (u + v) < 4 * w) : False := by
+  omega
+
+private theorem uw_after_uv_mod_eight {a x w : ℕ}
+    (hx : 3 * x = 2 * a + w) (hxa : x % 4 = a % 4) : (2 * a) % 8 = (2 * w) % 8 := by
+  have haw : a % 4 = w % 4 := by omega
+  change (2 * a) % (2 * 4) = (2 * w) % (2 * 4)
+  simp only [Nat.mul_mod_mul_left, haw]
+
+private theorem uv_uw_heights {u v w a b x z : ℕ}
+    (ha : 2 * a = u + v) (hb : 2 * b + v = 3 * u)
+    (hx : 3 * x = 2 * a + w) (hz : 3 * z + 2 * w = 5 * a) :
+    6 * (x + z) + 2 * w = 7 * (u + v) ∧
+      (5 * u < v + 4 * w ↔ x + b + z < u + v + w) ∧
+      (3 * v + 2 * w < u ↔ 3 * x < b) ∧
+      (u + v < 2 * w ↔ 2 * x + z < u + v + w) := by
+  refine ⟨by omega, ?_, ?_, ?_⟩ <;> constructor <;> intro h <;> omega
+
+private theorem uv_coordinate_sum {x y a b : ℕ}
+    (hx : 2 * a = x + y) (hy : 2 * b + y = 3 * x) : a + b = 2 * x := by omega
+
 set_option maxHeartbeats 600000 in
 /-- Take the first two coordinate change, then the first-third change.
 When neither regret drops, a third first-two change covers two additional height regions. -/
@@ -337,47 +383,43 @@ private theorem uv_uw_descent {n u v w : ℕ}
       s * (3 * (120 * n + 23) + 1) + x + y + z
     ∃ x y z : ℕ, 15 * x ^ 2 + 5 * y ^ 2 + 3 * z ^ 2 = 120 * n + 23 ∧
       x.gcd (y.gcd z) = 1 ∧ rank x y z < rank u v w := by
-  have hne : (u + w) % 3 ≠ 0 := by omega
+  have hne : (u + w) % 3 ≠ 0 := by simp [hmod]
   obtain ⟨a, b, hq, hg, ha, hb, hao, hbo⟩ :=
     ElementaryChambers.uv_positive hn hp hu huv hbound
-  have halign : a % 3 = w % 3 := by omega
+  obtain ⟨halign, hab, hb5⟩ := uv_residues ha hb hv huv hmod hbo
   by_cases hlarge : 5 * a < 2 * w
   · obtain ⟨x, z, hq2, hg2, hx, hz⟩ := uw_negative hq hg hao hw halign hlarge
     exact ⟨x, b, z, hq2, hg2,
-      drop_repair hq2 hu hv hw huv hne hx hbo (by omega) (Or.inr hz)⟩
-  have hsmall : 2 * w ≤ 5 * a := by omega
+      drop_repair hq2 hu hv hw huv hne hx hbo (odd_of_ten (Or.inl hz)) (Or.inr hz)⟩
+  have hsmall : 2 * w ≤ 5 * a := Nat.le_of_not_lt hlarge
   obtain ⟨x, z, hq2, hg2, hx, hz, hxo, hz9⟩ :=
     ElementaryChambers.uw_positive hq hg hao hw halign hsmall
-  have hzo : z % 2 = 1 := by omega
-  have hab : a % 4 = b % 4 := by omega
-  have hb5 : b % 6 = 5 := by omega
+  have hzo := odd_of_ten (Or.inr hz9)
   have hdrop (h : x % 4 ≠ b % 4 ∨ (x + z) % 3 = 0 ∨ x + b + z < u + v + w) :=
     drop_regret_or_height hq2 hu hv hw huv hne hxo hbo hzo h
   by_cases hd : x % 4 ≠ b % 4
   · exact ⟨x, b, z, hq2, hg2, hdrop (Or.inl hd)⟩
-  have hx4 : x % 4 = b % 4 := by omega
+  have hx4 : x % 4 = b % 4 := Classical.byContradiction hd
+  obtain ⟨hs, hheight, hboundary, hthirdHeight⟩ := uv_uw_heights ha hb hx hz
   rcases htest with h | h | h | h | hthird
-  · omega
-  · have haw : a % 4 = w % 4 := by
-      have hxa := hx4.trans hab.symm
-      omega
-    have heq : (2 * a) % 8 = (2 * w) % 8 := by
-      change (2 * a) % (2 * 4) = (2 * w) % (2 * 4)
-      simp only [Nat.mul_mod_mul_left, haw]
+  · exact False.elim (uv_uw_outside ha hsmall h)
+  · have heq := uw_after_uv_mod_eight hx (hx4.trans hab.symm)
     exact False.elim (h (by simpa only [ha] using heq))
-  · have hs : 6 * (x + z) + 2 * w = 7 * (u + v) := by omega
-    rw [← hs] at h
-    exact ⟨x, b, z, hq2, hg2, hdrop (Or.inr (Or.inl (by omega)))⟩
-  · exact ⟨x, b, z, hq2, hg2, hdrop (Or.inr (Or.inr (by omega)))⟩
-  · by_cases hnegative : 3 * v + 2 * w < u
-    · have hbnd : 3 * x < b := by omega
-      obtain ⟨x3, y3, hq3, hg3, hxo3, hy6⟩ := uv_negative hq2 hg2 hxo hb5 hx4 hbnd
+  · rw [← hs] at h
+    have hsum : (x + z) % 3 = 0 := sum_mod_three h
+    exact ⟨x, b, z, hq2, hg2, hdrop (Or.inr (Or.inl hsum))⟩
+  · exact ⟨x, b, z, hq2, hg2, hdrop (Or.inr (Or.inr (hheight.mp h)))⟩
+  · by_cases hbnd : 3 * x < b
+    · obtain ⟨x3, y3, hq3, hg3, hxo3, hy6⟩ := uv_negative hq2 hg2 hxo hb5 hx4 hbnd
       exact ⟨x3, y3, z, hq3, hg3,
-        drop_repair hq3 hu hv hw huv hne hxo3 (by omega) hzo (Or.inl hy6)⟩
-    · have hbnd : b ≤ 3 * x := by omega
+        drop_repair hq3 hu hv hw huv hne hxo3 (odd_of_six hy6) hzo (Or.inl hy6)⟩
+    · have hsmall' : b ≤ 3 * x := Nat.le_of_not_lt hbnd
       obtain ⟨x3, y3, hq3, hg3, hx3, hy3, hxo3, hyo3⟩ :=
-        ElementaryChambers.uv_positive hq2 hg2 hxo hx4 hbnd
-      have hshort : x3 + y3 + z < u + v + w := by omega
+        ElementaryChambers.uv_positive hq2 hg2 hxo hx4 hsmall'
+      have htest' : u + v < 2 * w := hthird.resolve_left (fun h => hbnd (hboundary.mp h))
+      have hshort : x3 + y3 + z < u + v + w := by
+        rw [uv_coordinate_sum hx3 hy3]
+        exact hthirdHeight.mp htest'
       exact ⟨x3, y3, z, hq3, hg3,
         drop_regret_or_height hq3 hu hv hw huv hne hxo3 hyo3 hzo
           (Or.inr (Or.inr hshort))⟩
