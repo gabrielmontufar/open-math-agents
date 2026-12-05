@@ -1,5 +1,6 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R7_H1_R1_H1_R1
 import Mathlib
+open Real
 
 /-!
 # A scale t between the two thresholds for M = 2^(2^j)
@@ -34,11 +35,11 @@ theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R7_H1_R1_H1_R1.H2
   filter_upwards [Filter.eventually_ge_atTop (m₀ + 1),
     (tendsto_natCast_atTop_atTop (R := ℝ)).eventually (Filter.eventually_ge_atTop T)] with j hj hT
   intro M
-  have hlog2 : (1 : ℝ) / 2 ≤ Real.log 2 := by linarith [Real.log_two_gt_d9]
-  have hlog2' : Real.log 2 ≤ 1 := by linarith [Real.log_two_lt_d9]
-  have hM : Real.log (M : ℝ) = (2 : ℝ) ^ j * Real.log 2 := by
-    show Real.log (((2 ^ (2 ^ j : ℕ) : ℕ) : ℝ)) = _
-    rw [Nat.cast_pow, Real.log_pow]
+  have hlog2 : (1 : ℝ) / 2 ≤ log 2 := by linarith [log_two_gt_d9]
+  have hlog2' : log 2 ≤ 1 := by linarith [log_two_lt_d9]
+  have hM : log (M : ℝ) = (2 : ℝ) ^ j * log 2 := by
+    show log (((2 ^ (2 ^ j : ℕ) : ℕ) : ℝ)) = _
+    rw [Nat.cast_pow, log_pow]
     push_cast
     ring
   have hMpos : (0 : ℝ) < (M : ℝ) := by
@@ -54,17 +55,17 @@ theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R7_H1_R1_H1_R1.H2
       rw [← pow_succ']
       congr 1
       omega
-    have h5 : ((3 : ℝ) * j) ^ D ≤ Real.log (M : ℝ) := by
+    have h5 : ((3 : ℝ) * j) ^ D ≤ log (M : ℝ) := by
       rw [hM, h4]
       nlinarith
-    calc Real.exp (((3 : ℝ) * j) ^ D) ≤ Real.exp (Real.log (M : ℝ)) := Real.exp_le_exp.mpr h5
-      _ = M := Real.exp_log hMpos
+    calc exp (((3 : ℝ) * j) ^ D) ≤ exp (log (M : ℝ)) := exp_le_exp.mpr h5
+      _ = M := exp_log hMpos
   · rw [hM]
-    have he : (2 : ℝ) ≤ Real.exp 1 := by linarith [Real.add_one_le_exp (1 : ℝ)]
-    have h1 : (2 : ℝ) ^ j ≤ Real.exp j := by
-      calc (2 : ℝ) ^ j ≤ Real.exp 1 ^ j := pow_le_pow_left₀ (by norm_num) he j
-        _ = Real.exp j := by rw [← Real.exp_nat_mul, mul_one]
-    have h0 : (0 : ℝ) ≤ 2 ^ j * Real.log 2 := mul_nonneg (by positivity) (by linarith)
-    calc ((2 : ℝ) ^ j * Real.log 2) ^ 3 ≤ Real.exp j ^ 3 :=
+    have he : (2 : ℝ) ≤ exp 1 := by linarith [add_one_le_exp (1 : ℝ)]
+    have h1 : (2 : ℝ) ^ j ≤ exp j := by
+      calc (2 : ℝ) ^ j ≤ exp 1 ^ j := pow_le_pow_left₀ (by norm_num) he j
+        _ = exp j := by rw [← exp_nat_mul, mul_one]
+    have h0 : (0 : ℝ) ≤ 2 ^ j * log 2 := mul_nonneg (by positivity) (by linarith)
+    calc ((2 : ℝ) ^ j * log 2) ^ 3 ≤ exp j ^ 3 :=
           pow_le_pow_left₀ h0 ((mul_le_of_le_one_right (by positivity) hlog2').trans h1) 3
-      _ = Real.exp (3 * j) := by rw [← Real.exp_nat_mul]; norm_num
+      _ = exp (3 * j) := by rw [← exp_nat_mul]; norm_num
