@@ -1,5 +1,6 @@
 import OMAStatements.S_oeis_a081567
 import Mathlib
+open Real
 
 -- Problem: A081567, a(n) = 2 a(n-1) + b(n) where a(n) = Sum_k C(n,k) 2^(n-k) F(k+1) and
 -- b(n) = Sum_k C(n-1,k) F(2k+2).
@@ -14,29 +15,29 @@ namespace OMA.P_oeis_a081567
 
 open OMA.S_oeis_a081567
 
-theorem A_closed (n : ℕ) : (a n : ℝ) = (Real.goldenRatio * (Real.goldenRatio + 2) ^ n
-    - Real.goldenConj * (Real.goldenConj + 2) ^ n) / √5 := by
+theorem A_closed (n : ℕ) : (a n : ℝ) = (goldenRatio * (goldenRatio + 2) ^ n
+    - goldenConj * (goldenConj + 2) ^ n) / √5 := by
   unfold a
   push_cast
-  simp only [Real.coe_fib_eq]
+  simp only [coe_fib_eq]
   rw [add_pow, add_pow, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_sub_distrib, Finset.sum_div]
   apply Finset.sum_congr rfl
   intro k _
-  generalize Real.goldenRatio = p
-  generalize Real.goldenConj = q
+  generalize goldenRatio = p
+  generalize goldenConj = q
   generalize √5 = r
   ring
 
-theorem B_closed (m : ℕ) : (b (m + 1) : ℝ) = (Real.goldenRatio ^ 2 * (Real.goldenRatio ^ 2 + 1) ^ m
-    - Real.goldenConj ^ 2 * (Real.goldenConj ^ 2 + 1) ^ m) / √5 := by
+theorem B_closed (m : ℕ) : (b (m + 1) : ℝ) = (goldenRatio ^ 2 * (goldenRatio ^ 2 + 1) ^ m
+    - goldenConj ^ 2 * (goldenConj ^ 2 + 1) ^ m) / √5 := by
   unfold b
   push_cast
-  simp only [Real.coe_fib_eq, Nat.add_sub_cancel]
+  simp only [coe_fib_eq, Nat.add_sub_cancel]
   rw [add_pow, add_pow, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_sub_distrib, Finset.sum_div]
   apply Finset.sum_congr rfl
   intro k _
-  generalize Real.goldenRatio = p
-  generalize Real.goldenConj = q
+  generalize goldenRatio = p
+  generalize goldenConj = q
   generalize √5 = r
   rw [show p ^ (2 * k + 2) = (p ^ 2) ^ k * p ^ 2 by ring, show q ^ (2 * k + 2) = (q ^ 2) ^ k * q ^ 2 by ring]
   ring
@@ -48,10 +49,10 @@ theorem main' : ∀ n : ℕ, 1 ≤ n → a n = 2 * a (n - 1) + b n := by
   apply Nat.cast_injective (R := ℝ)
   push_cast
   rw [A_closed, A_closed, B_closed]
-  have hp := Real.goldenRatio_sq
-  have hq := Real.goldenConj_sq
-  generalize Real.goldenRatio = p at hp ⊢
-  generalize Real.goldenConj = q at hq ⊢
+  have hp := goldenRatio_sq
+  have hq := goldenConj_sq
+  generalize goldenRatio = p at hp ⊢
+  generalize goldenConj = q at hq ⊢
   generalize √5 = r
   rw [show p ^ 2 + 1 = p + 2 by linear_combination hp, show q ^ 2 + 1 = q + 2 by linear_combination hq]
   ring
