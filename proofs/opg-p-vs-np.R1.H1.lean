@@ -1,4 +1,5 @@
 import OMAReductions.R_opg_p_vs_np_R1
+open Polynomial
 
 open OMA.S_opg_p_vs_np
 
@@ -6,7 +7,7 @@ theorem OMA.solution : OMA.R_opg_p_vs_np_R1.H1 := by
   rintro ⟨d, R, L, hR, hlen, hiff, hnotP⟩
   have hL_NP : L ∈ NPClass := by
     refine ⟨Polynomial.X ^ d + Polynomial.C d, R, hR, fun x => ?_⟩
-    simp only [Polynomial.eval_add, Polynomial.eval_pow, Polynomial.eval_X, Polynomial.eval_C]
+    simp only [eval_add, eval_pow, eval_X, eval_C]
     constructor
     · intro hx
       obtain ⟨w, hwl, hRw⟩ := (hiff x).mp hx
