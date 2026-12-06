@@ -1,4 +1,5 @@
 import OMAStatements.S_oeis_a190952
+open Real
 
 /-! For x > 0, exp x < x^m iff x < m*log x. Since log x / x is antitone on [e, ∞), for m >= 3 and
 n >= 1 we get a(m) <= n iff m <= (n+1)/log(n+1); the set of such m is then [3, floor((n+1)/log(n+1))]. -/
@@ -7,12 +8,12 @@ namespace A190952Aux
 
 open OMA.S_oeis_a190952
 
-theorem key (m : ℕ) {x : ℝ} (hx : 0 < x) : Real.exp x < x ^ m ↔ x < m * Real.log x := by
-  have h : x ^ m = Real.exp (m * Real.log x) := by
-    rw [← Real.log_pow, Real.exp_log (pow_pos hx m)]
-  rw [h, Real.exp_lt_exp]
+theorem key (m : ℕ) {x : ℝ} (hx : 0 < x) : exp x < x ^ m ↔ x < m * log x := by
+  have h : x ^ m = exp (m * log x) := by
+    rw [← log_pow, exp_log (pow_pos hx m)]
+  rw [h, exp_lt_exp]
 
-theorem bdd (m : ℕ) : BddAbove {k : ℕ | Real.exp k < (k : ℝ) ^ m} := by
+theorem bdd (m : ℕ) : BddAbove {k : ℕ | exp k < (k : ℝ) ^ m} := by
   refine ⟨(m + 1).factorial, fun k hk => ?_⟩
   by_contra hlt
   push_neg at hlt
@@ -20,34 +21,34 @@ theorem bdd (m : ℕ) : BddAbove {k : ℕ | Real.exp k < (k : ℝ) ^ m} := by
   have hk0 : (0 : ℝ) ≤ k := Nat.cast_nonneg k
   have hf : (0 : ℝ) < (m + 1).factorial := by exact_mod_cast Nat.factorial_pos _
   have hkf : ((m + 1).factorial : ℝ) ≤ k := by exact_mod_cast hlt.le
-  have h1 := Real.pow_div_factorial_le_exp (k : ℝ) hk0 (m + 1)
+  have h1 := pow_div_factorial_le_exp (k : ℝ) hk0 (m + 1)
   have h2 : (k : ℝ) ^ m ≤ (k : ℝ) ^ (m + 1) / (m + 1).factorial := by
     rw [le_div_iff₀ hf, pow_succ]
     exact mul_le_mul_of_nonneg_left hkf (pow_nonneg hk0 m)
   linarith
 
-theorem ge_of_mem (m k : ℕ) (hk : Real.exp k < (k : ℝ) ^ m) : k ≤ a m :=
+theorem ge_of_mem (m k : ℕ) (hk : exp k < (k : ℝ) ^ m) : k ≤ a m :=
   le_csSup (bdd m) hk
 
 theorem charac (m n : ℕ) (hm : 3 ≤ m) (hn : 1 ≤ n) :
-    a m ≤ n ↔ (m : ℝ) ≤ ((n : ℝ) + 1) / Real.log ((n : ℝ) + 1) := by
+    a m ≤ n ↔ (m : ℝ) ≤ ((n : ℝ) + 1) / log ((n : ℝ) + 1) := by
   have hx : (1 : ℝ) < (n : ℝ) + 1 := by
     have : (1 : ℝ) ≤ n := by exact_mod_cast hn
     linarith
-  have hl : 0 < Real.log ((n : ℝ) + 1) := Real.log_pos hx
+  have hl : 0 < log ((n : ℝ) + 1) := log_pos hx
   rw [le_div_iff₀ hl]
   constructor
   · intro h
     by_contra hc
     push_neg at hc
-    have hmem : Real.exp ((n + 1 : ℕ) : ℝ) < ((n + 1 : ℕ) : ℝ) ^ m := by
+    have hmem : exp ((n + 1 : ℕ) : ℝ) < ((n + 1 : ℕ) : ℝ) ^ m := by
       rw [key m (by positivity)]
       push_cast
       linarith
     have := ge_of_mem m (n + 1) hmem
     omega
   · intro h
-    show sSup {k : ℕ | Real.exp k < (k : ℝ) ^ m} ≤ n
+    show sSup {k : ℕ | exp k < (k : ℝ) ^ m} ≤ n
     apply csSup_le'
     intro k hk
     simp only [Set.mem_setOf_eq] at hk
@@ -60,21 +61,21 @@ theorem charac (m n : ℕ) (hm : 3 ≤ m) (hn : 1 ≤ n) :
     have hm' : (3 : ℝ) ≤ m := by exact_mod_cast hm
     rcases (show n = 1 ∨ 2 ≤ n by omega) with rfl | h2
     · norm_num at h
-      nlinarith [Real.log_two_gt_d9]
-    · have he : Real.exp 1 ≤ (n : ℝ) + 1 := by
-        have := Real.exp_one_lt_d9
+      nlinarith [log_two_gt_d9]
+    · have he : exp 1 ≤ (n : ℝ) + 1 := by
+        have := exp_one_lt_d9
         have : (2 : ℝ) ≤ n := by exact_mod_cast h2
         linarith
-      have hanti := Real.log_div_self_antitoneOn (Set.mem_Ici.mpr he)
+      have hanti := log_div_self_antitoneOn (Set.mem_Ici.mpr he)
         (Set.mem_Ici.mpr (le_trans he hk1)) hk1
       simp only at hanti
       rw [div_le_div_iff₀ hkpos (by linarith)] at hanti
       have hm0 : (0 : ℝ) < m := by linarith
-      have e1 : (k : ℝ) * ((n : ℝ) + 1) < (m * Real.log k) * ((n : ℝ) + 1) :=
+      have e1 : (k : ℝ) * ((n : ℝ) + 1) < (m * log k) * ((n : ℝ) + 1) :=
         mul_lt_mul_of_pos_right hk (by linarith)
-      have e2 : (m : ℝ) * (Real.log k * ((n : ℝ) + 1)) ≤ m * (Real.log ((n : ℝ) + 1) * k) :=
+      have e2 : (m : ℝ) * (log k * ((n : ℝ) + 1)) ≤ m * (log ((n : ℝ) + 1) * k) :=
         mul_le_mul_of_nonneg_left hanti hm0.le
-      have e3 : (m : ℝ) * Real.log ((n : ℝ) + 1) * k ≤ ((n : ℝ) + 1) * k :=
+      have e3 : (m : ℝ) * log ((n : ℝ) + 1) * k ≤ ((n : ℝ) + 1) * k :=
         mul_le_mul_of_nonneg_right h hkpos.le
       nlinarith [e1, e2, e3]
 
@@ -86,17 +87,17 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a190952.main := by
   have hx : (1 : ℝ) < (n : ℝ) + 1 := by
     have : (1 : ℝ) ≤ n := by exact_mod_cast hn
     linarith
-  have hl : 0 < Real.log ((n : ℝ) + 1) := Real.log_pos hx
-  set t := ((n : ℝ) + 1) / Real.log ((n : ℝ) + 1) with ht
+  have hl : 0 < log ((n : ℝ) + 1) := log_pos hx
+  set t := ((n : ℝ) + 1) / log ((n : ℝ) + 1) with ht
   have ht0 : 0 ≤ t := by positivity
   have ht2 : 2 ≤ t := by
     rw [ht, le_div_iff₀ hl]
-    have h1 := Real.log_le_sub_one_of_pos (show 0 < ((n : ℝ) + 1) / Real.exp 1 by positivity)
-    rw [Real.log_div (by positivity) (by positivity), Real.log_exp] at h1
-    have he2 : 2 ≤ Real.exp 1 := by
-      have := Real.add_one_le_exp (1 : ℝ)
+    have h1 := log_le_sub_one_of_pos (show 0 < ((n : ℝ) + 1) / exp 1 by positivity)
+    rw [log_div (by positivity) (by positivity), log_exp] at h1
+    have he2 : 2 ≤ exp 1 := by
+      have := add_one_le_exp (1 : ℝ)
       linarith
-    have h3 : ((n : ℝ) + 1) / Real.exp 1 ≤ ((n : ℝ) + 1) / 2 := by
+    have h3 : ((n : ℝ) + 1) / exp 1 ≤ ((n : ℝ) + 1) / 2 := by
       rw [div_le_div_iff₀ (by positivity) (by norm_num)]
       nlinarith
     linarith

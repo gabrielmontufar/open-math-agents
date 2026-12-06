@@ -1,5 +1,6 @@
 import OMAStatements.S_mo_122306
 import Mathlib
+open Real
 
 -- N(5) = 2, N(6) = 4 and N(7) = 8 for balls of diameter 1 in the flat torus R^d / Z^d.
 -- Credit: @t1c1
@@ -13,20 +14,20 @@ namespace OMA.P_mo_122306
 open OMA.S_mo_122306
 
 /-- The squared distance to the nearest integer is at most `(1 - cos (2 π t)) / 8`. -/
-lemma key (t : ℝ) : 8 * (t - round t) ^ 2 ≤ 1 - Real.cos (2 * Real.pi * t) := by
+lemma key (t : ℝ) : 8 * (t - round t) ^ 2 ≤ 1 - cos (2 * π * t) := by
   set s : ℝ := t - round t with hs
   have hs1 : |s| ≤ 1 / 2 := abs_sub_round t
-  have hcos : Real.cos (2 * Real.pi * t) = Real.cos (2 * (Real.pi * |s|)) := by
-    have e : 2 * Real.pi * t = 2 * Real.pi * s + (round t : ℤ) * (2 * Real.pi) := by
+  have hcos : cos (2 * π * t) = cos (2 * (π * |s|)) := by
+    have e : 2 * π * t = 2 * π * s + (round t : ℤ) * (2 * π) := by
       rw [hs]; ring
-    rw [e, Real.cos_add_int_mul_two_pi, ← Real.cos_abs (2 * Real.pi * s), abs_mul,
-      abs_of_pos (by positivity : (0:ℝ) < 2 * Real.pi)]
+    rw [e, cos_add_int_mul_two_pi, ← cos_abs (2 * π * s), abs_mul,
+      abs_of_pos (by positivity : (0:ℝ) < 2 * π)]
     ring_nf
-  have h2 : Real.cos (2 * (Real.pi * |s|)) = 1 - 2 * Real.sin (Real.pi * |s|) ^ 2 := by
-    rw [Real.cos_two_mul, Real.cos_sq']; ring
-  have hj : 2 / Real.pi * (Real.pi * |s|) ≤ Real.sin (Real.pi * |s|) :=
-    Real.mul_le_sin (by positivity) (by nlinarith [Real.pi_pos, abs_nonneg s])
-  have hpi : 2 / Real.pi * (Real.pi * |s|) = 2 * |s| := by
+  have h2 : cos (2 * (π * |s|)) = 1 - 2 * sin (π * |s|) ^ 2 := by
+    rw [cos_two_mul, cos_sq']; ring
+  have hj : 2 / π * (π * |s|) ≤ sin (π * |s|) :=
+    mul_le_sin (by positivity) (by nlinarith [pi_pos, abs_nonneg s])
+  have hpi : 2 / π * (π * |s|) = 2 * |s| := by
     field_simp
   rw [hpi] at hj
   rw [hcos, h2]
@@ -35,7 +36,7 @@ lemma key (t : ℝ) : 8 * (t - round t) ^ 2 ≤ 1 - Real.cos (2 * Real.pi * t) :
 
 /-- A separated pair gives a large sum of `1 - cos` terms. -/
 lemma sep_cos {d : ℕ} {x y : Fin d → ℝ} (h : Sep x y) :
-    8 ≤ ∑ i, (1 - Real.cos (2 * Real.pi * (x i - y i))) := by
+    8 ≤ ∑ i, (1 - cos (2 * π * (x i - y i))) := by
   have h1 : 1 ≤ ∑ i, (x i - y i - (round (x i - y i) : ℤ)) ^ 2 :=
     h (fun i => round (x i - y i))
   calc (8:ℝ) ≤ 8 * ∑ i, (x i - y i - (round (x i - y i) : ℤ)) ^ 2 := by linarith
@@ -44,14 +45,14 @@ lemma sep_cos {d : ℕ} {x y : Fin d → ℝ} (h : Sep x y) :
 
 /-- The double sum of `cos (2 π (a x - a y))` is a sum of two squares. -/
 lemma double_sum_cos_nonneg {ι : Type*} (S : Finset ι) (a : ι → ℝ) :
-    0 ≤ ∑ x ∈ S, ∑ y ∈ S, Real.cos (2 * Real.pi * (a x - a y)) := by
-  have e : ∑ x ∈ S, ∑ y ∈ S, Real.cos (2 * Real.pi * (a x - a y)) =
-      (∑ x ∈ S, Real.cos (2 * Real.pi * a x)) ^ 2 +
-        (∑ x ∈ S, Real.sin (2 * Real.pi * a x)) ^ 2 := by
+    0 ≤ ∑ x ∈ S, ∑ y ∈ S, cos (2 * π * (a x - a y)) := by
+  have e : ∑ x ∈ S, ∑ y ∈ S, cos (2 * π * (a x - a y)) =
+      (∑ x ∈ S, cos (2 * π * a x)) ^ 2 +
+        (∑ x ∈ S, sin (2 * π * a x)) ^ 2 := by
     simp only [sq, Finset.sum_mul_sum, ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ => ?_
-    rw [show 2 * Real.pi * (a x - a y) = 2 * Real.pi * a x - 2 * Real.pi * a y by ring,
-      Real.cos_sub]
+    rw [show 2 * π * (a x - a y) = 2 * π * a x - 2 * π * a y by ring,
+      cos_sub]
   rw [e]; positivity
 
 /-- Plotkin-type bound: `n` separated points in dimension `d` force `8 (n - 1) ≤ d n`. -/
@@ -60,7 +61,7 @@ lemma upper {d n : ℕ} (h : Fits d n) : 8 * n ≤ d * n + 8 := by
   rcases Nat.eq_zero_or_pos n with hn0 | hn0
   · omega
   set F : (Fin d → ℝ) → (Fin d → ℝ) → ℝ :=
-    fun x y => ∑ i, (1 - Real.cos (2 * Real.pi * (x i - y i))) with hF
+    fun x y => ∑ i, (1 - cos (2 * π * (x i - y i))) with hF
   have hlow : ∀ x ∈ S, (8:ℝ) * ((n:ℝ) - 1) ≤ ∑ y ∈ S, F x y := by
     intro x hx
     rw [← Finset.add_sum_erase S _ hx]
@@ -80,18 +81,18 @@ lemma upper {d n : ℕ} (h : Fits d n) : 8 * n ≤ d * n + 8 := by
     rw [hcard, nsmul_eq_mul] at h3
     exact h3
   have hswap : ∑ x ∈ S, ∑ y ∈ S, F x y =
-      ∑ i : Fin d, ∑ x ∈ S, ∑ y ∈ S, (1 - Real.cos (2 * Real.pi * (x i - y i))) := by
+      ∑ i : Fin d, ∑ x ∈ S, ∑ y ∈ S, (1 - cos (2 * π * (x i - y i))) := by
     simp only [hF]
-    calc ∑ x ∈ S, ∑ y ∈ S, ∑ i, (1 - Real.cos (2 * Real.pi * (x i - y i)))
-        = ∑ x ∈ S, ∑ i, ∑ y ∈ S, (1 - Real.cos (2 * Real.pi * (x i - y i))) :=
+    calc ∑ x ∈ S, ∑ y ∈ S, ∑ i, (1 - cos (2 * π * (x i - y i)))
+        = ∑ x ∈ S, ∑ i, ∑ y ∈ S, (1 - cos (2 * π * (x i - y i))) :=
           Finset.sum_congr rfl fun x _ => Finset.sum_comm
       _ = _ := Finset.sum_comm
   have hcoord : ∀ i : Fin d,
-      ∑ x ∈ S, ∑ y ∈ S, (1 - Real.cos (2 * Real.pi * (x i - y i))) ≤ (n:ℝ) ^ 2 := by
+      ∑ x ∈ S, ∑ y ∈ S, (1 - cos (2 * π * (x i - y i))) ≤ (n:ℝ) ^ 2 := by
     intro i
     have hnn := double_sum_cos_nonneg S (fun x => x i)
-    have e : ∑ x ∈ S, ∑ y ∈ S, (1 - Real.cos (2 * Real.pi * (x i - y i))) =
-        (n:ℝ) ^ 2 - ∑ x ∈ S, ∑ y ∈ S, Real.cos (2 * Real.pi * (x i - y i)) := by
+    have e : ∑ x ∈ S, ∑ y ∈ S, (1 - cos (2 * π * (x i - y i))) =
+        (n:ℝ) ^ 2 - ∑ x ∈ S, ∑ y ∈ S, cos (2 * π * (x i - y i)) := by
       simp only [Finset.sum_sub_distrib, Finset.sum_const, hcard, nsmul_eq_mul, mul_one]
       ring
     rw [e]; linarith

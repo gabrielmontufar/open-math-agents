@@ -3,6 +3,7 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Sinc
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Tactic
+open Real
 
 /-!
 The difference of consecutive cotangents tends to 2/π. Thus consecutive
@@ -16,91 +17,91 @@ open OMA.S_oeis_a248521
 
 namespace CotangentIndices
 
-noncomputable def angle (n : ℕ) : ℝ := Real.pi / (2 * (n : ℝ))
+noncomputable def angle (n : ℕ) : ℝ := π / (2 * (n : ℝ))
 
 lemma angle_pos {n : ℕ} (hn : 0 < n) : 0 < angle n := by
   unfold angle
   positivity
 
-lemma sin_angle_pos {n : ℕ} (hn : 0 < n) : 0 < Real.sin (angle n) := by
-  apply Real.sin_pos_of_pos_of_lt_pi (angle_pos hn)
+lemma sin_angle_pos {n : ℕ} (hn : 0 < n) : 0 < sin (angle n) := by
+  apply sin_pos_of_pos_of_lt_pi (angle_pos hn)
   have hn' : (1 : ℝ) ≤ n := by exact_mod_cast hn
   unfold angle
   apply (div_lt_iff₀ (by positivity)).2
-  nlinarith [Real.pi_pos, mul_le_mul_of_nonneg_left hn' Real.pi_pos.le]
+  nlinarith [pi_pos, mul_le_mul_of_nonneg_left hn' pi_pos.le]
 
 lemma angle_limit : Tendsto angle atTop (𝓝 0) := by
-  apply (tendsto_const_div_atTop_nhds_zero_nat (Real.pi / 2)).congr
+  apply (tendsto_const_div_atTop_nhds_zero_nat (π / 2)).congr
   intro n
   unfold angle
   ring
 
 lemma sinc_limit {f : ℕ → ℝ} (h : Tendsto f atTop (𝓝 0)) :
-    Tendsto (fun n => Real.sinc (f n)) atTop (𝓝 1) := by
-  simpa only [Real.sinc_zero, Function.comp_def] using
-    (Real.continuous_sinc.tendsto 0).comp h
+    Tendsto (fun n => sinc (f n)) atTop (𝓝 1) := by
+  simpa only [sinc_zero, Function.comp_def] using
+    (continuous_sinc.tendsto 0).comp h
 
 lemma cotangent_ratio :
-    Tendsto (fun n : ℕ => Real.cot (angle n) / n) atTop (𝓝 (2 / Real.pi)) := by
-  have hc : Tendsto (fun n => Real.cos (angle n)) atTop (𝓝 1) := by
-    simpa only [Function.comp_def, Real.cos_zero] using
-      (Real.continuous_cos.tendsto 0).comp angle_limit
-  have h := (hc.div (sinc_limit angle_limit) one_ne_zero).const_mul (2 / Real.pi)
+    Tendsto (fun n : ℕ => cot (angle n) / n) atTop (𝓝 (2 / π)) := by
+  have hc : Tendsto (fun n => cos (angle n)) atTop (𝓝 1) := by
+    simpa only [Function.comp_def, cos_zero] using
+      (continuous_cos.tendsto 0).comp angle_limit
+  have h := (hc.div (sinc_limit angle_limit) one_ne_zero).const_mul (2 / π)
   rw [div_one, mul_one] at h
   apply h.congr'
   filter_upwards [eventually_gt_atTop 0] with n hn
   have hn' : (n : ℝ) ≠ 0 := by exact_mod_cast hn.ne'
   have ha := (angle_pos hn).ne'
   have hs := (sin_angle_pos hn).ne'
-  change 2 / Real.pi * (Real.cos (angle n) / Real.sinc (angle n)) =
-    Real.cot (angle n) / (n : ℝ)
-  rw [Real.sinc_of_ne_zero ha, Real.cot_eq_cos_div_sin]
-  have cancel : angle n * (2 * (n : ℝ)) = Real.pi := by
+  change 2 / π * (cos (angle n) / sinc (angle n)) =
+    cot (angle n) / (n : ℝ)
+  rw [sinc_of_ne_zero ha, cot_eq_cos_div_sin]
+  have cancel : angle n * (2 * (n : ℝ)) = π := by
     unfold angle
     field_simp
-  field_simp [Real.pi_ne_zero, ha, hs, hn']
-  linear_combination Real.cos (angle n) * cancel
+  field_simp [pi_ne_zero, ha, hs, hn']
+  linear_combination cos (angle n) * cancel
 
 lemma gap_formula {n : ℕ} (hn : 0 < n) :
-    Real.cot (angle (n+1)) - Real.cot (angle n) =
-      (2 / Real.pi) * Real.sinc (angle n - angle (n+1)) /
-        (Real.sinc (angle (n+1)) * Real.sinc (angle n)) := by
+    cot (angle (n+1)) - cot (angle n) =
+      (2 / π) * sinc (angle n - angle (n+1)) /
+        (sinc (angle (n+1)) * sinc (angle n)) := by
   have hn' : (0 : ℝ) < n := by exact_mod_cast hn
   have ha := (angle_pos (Nat.succ_pos n)).ne'
   have hb := (angle_pos hn).ne'
   have hsa := (sin_angle_pos (Nat.succ_pos n)).ne'
   have hsb := (sin_angle_pos hn).ne'
   have step : angle n - angle (n+1) =
-      (2 / Real.pi) * angle (n+1) * angle n := by
+      (2 / π) * angle (n+1) * angle n := by
     unfold angle
     push_cast
-    field_simp [Real.pi_ne_zero, hn'.ne', (by positivity : (n : ℝ)+1 ≠ 0)]
+    field_simp [pi_ne_zero, hn'.ne', (by positivity : (n : ℝ)+1 ≠ 0)]
     <;> ring
   have hdiff : angle n - angle (n+1) ≠ 0 := by
     rw [step]
-    exact mul_ne_zero (mul_ne_zero (div_ne_zero (by norm_num) Real.pi_ne_zero) ha) hb
-  have scaled : Real.pi * (angle n - angle (n+1)) = 2 * angle (n+1) * angle n := by
+    exact mul_ne_zero (mul_ne_zero (div_ne_zero (by norm_num) pi_ne_zero) ha) hb
+  have scaled : π * (angle n - angle (n+1)) = 2 * angle (n+1) * angle n := by
     rw [step]
-    field_simp [Real.pi_ne_zero]
+    field_simp [pi_ne_zero]
   calc
-    _ = Real.sin (angle n - angle (n+1)) /
-          (Real.sin (angle (n+1)) * Real.sin (angle n)) := by
-      rw [Real.sin_sub, Real.cot_eq_cos_div_sin, Real.cot_eq_cos_div_sin]
+    _ = sin (angle n - angle (n+1)) /
+          (sin (angle (n+1)) * sin (angle n)) := by
+      rw [sin_sub, cot_eq_cos_div_sin, cot_eq_cos_div_sin]
       field_simp [hsa, hsb]
       <;> ring
     _ = _ := by
-      rw [Real.sinc_of_ne_zero hdiff, Real.sinc_of_ne_zero ha, Real.sinc_of_ne_zero hb]
-      field_simp [Real.pi_ne_zero, hsa, hsb, ha, hb, hdiff]
-      linear_combination Real.sin (angle n-angle (n+1)) * scaled
+      rw [sinc_of_ne_zero hdiff, sinc_of_ne_zero ha, sinc_of_ne_zero hb]
+      field_simp [pi_ne_zero, hsa, hsb, ha, hb, hdiff]
+      linear_combination sin (angle n-angle (n+1)) * scaled
 
 lemma cotangent_gap :
-    Tendsto (fun n : ℕ => Real.cot (angle (n+1)) - Real.cot (angle n))
-      atTop (𝓝 (2 / Real.pi)) := by
+    Tendsto (fun n : ℕ => cot (angle (n+1)) - cot (angle n))
+      atTop (𝓝 (2 / π)) := by
   have hnext : Tendsto (fun n : ℕ => angle (n+1)) atTop (𝓝 0) :=
     angle_limit.comp (tendsto_add_atTop_nat 1)
   have hdiff := angle_limit.sub hnext
   rw [sub_zero] at hdiff
-  have h := ((sinc_limit hdiff).const_mul (2 / Real.pi)).div
+  have h := ((sinc_limit hdiff).const_mul (2 / π)).div
     ((sinc_limit hnext).mul (sinc_limit angle_limit)) (by norm_num)
   simp only [mul_one, div_one] at h
   apply h.congr'
@@ -108,35 +109,35 @@ lemma cotangent_gap :
   exact (gap_formula hn).symm
 
 lemma floor_ratio :
-    Tendsto (fun n : ℕ => (height n : ℝ) / (n : ℝ)) atTop (𝓝 (2 / Real.pi)) := by
+    Tendsto (fun n : ℕ => (height n : ℝ) / (n : ℝ)) atTop (𝓝 (2 / π)) := by
   have low := cotangent_ratio.sub (tendsto_const_div_atTop_nhds_zero_nat (1 : ℝ))
   rw [sub_zero] at low
   apply tendsto_of_tendsto_of_tendsto_of_le_of_le' low cotangent_ratio
   · filter_upwards [eventually_gt_atTop 0] with n hn
     rw [← sub_div]
     apply div_le_div_of_nonneg_right _ (Nat.cast_nonneg n)
-    have h := Int.lt_floor_add_one (Real.cot (angle n))
-    change Real.cot (angle n) - 1 ≤ (⌊Real.cot (angle n)⌋ : ℤ)
+    have h := Int.lt_floor_add_one (cot (angle n))
+    change cot (angle n) - 1 ≤ (⌊cot (angle n)⌋ : ℤ)
     linarith
   · filter_upwards with n
     exact div_le_div_of_nonneg_right (Int.floor_le _) (Nat.cast_nonneg n)
 
 lemma floor_steps : ∀ᶠ n : ℕ in atTop,
     height (n+1) = height n ∨ height (n+1) = height n + 1 := by
-  have hpos : 0 < 2 / Real.pi := by positivity
-  have hlt : 2 / Real.pi < 1 := by
-    apply (div_lt_iff₀ Real.pi_pos).2
-    linarith [Real.pi_gt_three]
+  have hpos : 0 < 2 / π := by positivity
+  have hlt : 2 / π < 1 := by
+    apply (div_lt_iff₀ pi_pos).2
+    linarith [pi_gt_three]
   filter_upwards [cotangent_gap.eventually_const_lt hpos,
     cotangent_gap.eventually_lt_const hlt] with n lo hi
-  change 0 < Real.cot (angle (n+1)) - Real.cot (angle n) at lo
-  change Real.cot (angle (n+1)) - Real.cot (angle n) < 1 at hi
+  change 0 < cot (angle (n+1)) - cot (angle n) at lo
+  change cot (angle (n+1)) - cot (angle n) < 1 at hi
   have lb : height n ≤ height (n+1) :=
-    Int.floor_mono (show Real.cot (angle n) ≤ Real.cot (angle (n+1)) by linarith)
+    Int.floor_mono (show cot (angle n) ≤ cot (angle (n+1)) by linarith)
   have ub : height (n+1) < height n + 2 := by
     apply Int.floor_lt.mpr
-    have h := Int.lt_floor_add_one (Real.cot (angle n))
-    change Real.cot (angle (n+1)) < ((⌊Real.cot (angle n)⌋ + 2 : ℤ) : ℝ)
+    have h := Int.lt_floor_add_one (cot (angle n))
+    change cot (angle (n+1)) < ((⌊cot (angle n)⌋ + 2 : ℤ) : ℝ)
     push_cast
     linarith
   omega
@@ -200,7 +201,7 @@ open CotangentIndices
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a248521.main := by
   classical
-  have h := enumeration selected (show 0 < 2 / Real.pi by positivity)
+  have h := enumeration selected (show 0 < 2 / π by positivity)
   rw [inv_div] at h
   apply h
   apply count_ratio selected height floor_ratio
