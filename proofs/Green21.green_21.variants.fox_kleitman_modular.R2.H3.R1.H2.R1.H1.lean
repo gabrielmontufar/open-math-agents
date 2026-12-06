@@ -1,0 +1,4 @@
+import OMAReductions.R_Green21_green_21_variants_fox_kleitman_modular_R2_H3_R1_H2_R1
+
+theorem OMA.solution : OMA.R_Green21_green_21_variants_fox_kleitman_modular_R2_H3_R1_H2_R1.H1 :=
+  OMA.R_Green21_green_21_variants_fox_kleitman_modular_R2_H3_R1_H2_R1.affine_progression_colouring
