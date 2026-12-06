@@ -1,0 +1,7 @@
+import OMAReductions.R_EquationalTheories_677_255_Finite_Equation677_implies_Equation255_R1_H2_R2_H1_R1
+
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 16000000 in
+theorem OMA.solution : OMA.R_EquationalTheories_677_255_Finite_Equation677_implies_Equation255_R1_H2_R2_H1_R1.H1 := by
+  unfold OMA.R_EquationalTheories_677_255_Finite_Equation677_implies_Equation255_R1_H2_R2_H1_R1.H1
+  decide +kernel
