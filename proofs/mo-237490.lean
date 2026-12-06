@@ -1,5 +1,6 @@
 import OMAStatements.S_mo_237490
 import Mathlib
+open Matrix
 
 open OMA.S_mo_237490
 
@@ -14,15 +15,15 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_237490.main) := by
   have hU : U * U.conjTranspose = 1 := by
     ext i j
     fin_cases i <;> fin_cases j <;>
-      simp [U, Matrix.mul_apply, Fin.sum_univ_two]
+      simp [U, mul_apply, Fin.sum_univ_two]
   have hV : V * V.conjTranspose = 1 := by
     ext i j
     fin_cases i <;> fin_cases j <;>
-      simp [V, Matrix.mul_apply, Fin.sum_univ_two]
+      simp [V, mul_apply, Fin.sum_univ_two]
   have hchar : U.charpoly = V.charpoly := by
-    simp [Matrix.charpoly, Matrix.charmatrix, Matrix.det_fin_two, U, V]
+    simp [charpoly, charmatrix, det_fin_two, U, V]
     ring
   have hres := congrArg (Polynomial.eval 0) (H 2 d hd U V hU hV hchar)
-  simp [Matrix.charpoly, Matrix.charmatrix, Matrix.det_fin_two, weighted, d, U, V] at hres
+  simp [charpoly, charmatrix, det_fin_two, weighted, d, U, V] at hres
   have him := congrArg Complex.im hres
   norm_num at him
