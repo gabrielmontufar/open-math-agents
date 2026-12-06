@@ -1,4 +1,5 @@
 import OMAReductions.R_Transcendental_exp_mul_pi_transcendental_R1
+open Real
 
 /-!
 If `exp 1 * π` and `π` are algebraically independent over `ℚ`, then `exp 1 * π`
@@ -8,8 +9,8 @@ is transcendental (`AlgebraicIndependent.transcendental`), applied at index 0.
 
 namespace OMAStepExpMulPiH2
 
-lemma bridge (h : AlgebraicIndependent ℚ ![Real.exp 1 * Real.pi, Real.pi]) :
-    Transcendental ℚ (Real.exp 1 * Real.pi) := by
+lemma bridge (h : AlgebraicIndependent ℚ ![exp 1 * π, π]) :
+    Transcendental ℚ (exp 1 * π) := by
   simpa using h.transcendental 0
 
 end OMAStepExpMulPiH2
