@@ -3,6 +3,7 @@
 
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R1_H2_R1_H1_R4_H2_R3_H1_R1_H2_R1
 import Mathlib
+open Finset
 
 /-!
 # Moving a constant out of an average
@@ -15,11 +16,11 @@ Proof. 𝔼 (F - b) G = 𝔼 F G - b 𝔼 G.
 
 theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R1_H2_R1_H1_R4_H2_R3_H1_R1_H2_R1.H1 := by
   intro M F G b t
-  have h : (Finset.univ.expect fun i : Fin M => (F i - b) * G i)
-      = (Finset.univ.expect fun i : Fin M => F i * G i)
-        - b * (Finset.univ.expect fun i : Fin M => G i) := by
-    rw [Finset.mul_expect, ← Finset.expect_sub_distrib]
-    refine Finset.expect_congr rfl (fun i _ => ?_)
+  have h : (univ.expect fun i : Fin M => (F i - b) * G i)
+      = (univ.expect fun i : Fin M => F i * G i)
+        - b * (univ.expect fun i : Fin M => G i) := by
+    rw [mul_expect, ← expect_sub_distrib]
+    refine expect_congr rfl (fun i _ => ?_)
     ring
   rw [h]
   constructor <;> intro h1 <;> linarith
