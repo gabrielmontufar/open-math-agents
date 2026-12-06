@@ -1,56 +1,57 @@
 import OMAStatements.S_oeis_a189457
+open Real
 
 namespace OMA.S_oeis_a189457
 
 /-! ### sqrt 2 -/
 
-lemma r_sq : Real.sqrt 2 * Real.sqrt 2 = 2 := Real.mul_self_sqrt (by norm_num)
+lemma r_sq : √ 2 * √ 2 = 2 := mul_self_sqrt (by norm_num)
 
-lemma r_pos : 0 < Real.sqrt 2 := by positivity
+lemma r_pos : 0 < √ 2 := by positivity
 
-lemma one_lt_r : 1 < Real.sqrt 2 := by nlinarith [r_sq, r_pos]
+lemma one_lt_r : 1 < √ 2 := by nlinarith [r_sq, r_pos]
 
-lemma r_lt : Real.sqrt 2 < 3 / 2 := by nlinarith [r_sq, r_pos]
+lemma r_lt : √ 2 < 3 / 2 := by nlinarith [r_sq, r_pos]
 
-lemma div_t (y : ℝ) : y / (1 + Real.sqrt 2) = y * (Real.sqrt 2 - 1) := by
+lemma div_t (y : ℝ) : y / (1 + √ 2) = y * (√ 2 - 1) := by
   rw [div_eq_iff (by positivity)]
   linear_combination (-y) * r_sq
 
-lemma floor_lt (n : ℕ) (hn : 1 ≤ n) : (⌊(n : ℝ) * Real.sqrt 2⌋₊ : ℝ) < n * Real.sqrt 2 := by
-  have hirr : Irrational ((n : ℝ) * Real.sqrt 2) :=
+lemma floor_lt (n : ℕ) (hn : 1 ≤ n) : (⌊(n : ℝ) * √ 2⌋₊ : ℝ) < n * √ 2 := by
+  have hirr : Irrational ((n : ℝ) * √ 2) :=
     irrational_sqrt_two.natCast_mul (by omega)
-  have hle : (⌊(n : ℝ) * Real.sqrt 2⌋₊ : ℝ) ≤ n * Real.sqrt 2 := Nat.floor_le (by positivity)
+  have hle : (⌊(n : ℝ) * √ 2⌋₊ : ℝ) ≤ n * √ 2 := Nat.floor_le (by positivity)
   exact lt_of_le_of_ne hle (fun h => hirr.ne_nat _ h.symm)
 
 /-! ### The two sides -/
 
 lemma c_eq (n : ℕ) (hn : 1 ≤ n) :
-    c n + 1 + ⌊(n : ℝ) * Real.sqrt 2⌋₊ = n + ⌊2 * ((n : ℝ) * Real.sqrt 2)⌋₊ := by
+    c n + 1 + ⌊(n : ℝ) * √ 2⌋₊ = n + ⌊2 * ((n : ℝ) * √ 2)⌋₊ := by
   have hn' : (1 : ℝ) ≤ n := by exact_mod_cast hn
   have hq := floor_lt n hn
-  have hq1 : (n : ℝ) * Real.sqrt 2 < ⌊(n : ℝ) * Real.sqrt 2⌋₊ + 1 := Nat.lt_floor_add_one _
-  have e1 : (n : ℝ) * 2 / (1 + Real.sqrt 2) = 2 * ((n : ℝ) * Real.sqrt 2) - ((2 * n : ℕ) : ℝ) := by
+  have hq1 : (n : ℝ) * √ 2 < ⌊(n : ℝ) * √ 2⌋₊ + 1 := Nat.lt_floor_add_one _
+  have e1 : (n : ℝ) * 2 / (1 + √ 2) = 2 * ((n : ℝ) * √ 2) - ((2 * n : ℕ) : ℝ) := by
     rw [div_t]
     push_cast
     ring
-  have e2 : (n : ℝ) * Real.sqrt 2 / (1 + Real.sqrt 2) = 2 * n - (n : ℝ) * Real.sqrt 2 := by
+  have e2 : (n : ℝ) * √ 2 / (1 + √ 2) = 2 * n - (n : ℝ) * √ 2 := by
     rw [div_t]
     linear_combination (n : ℝ) * r_sq
-  have f1 : ⌊2 * ((n : ℝ) * Real.sqrt 2) - ((2 * n : ℕ) : ℝ)⌋₊ + 2 * n =
-      ⌊2 * ((n : ℝ) * Real.sqrt 2)⌋₊ := by
-    have h0 : (0 : ℝ) ≤ 2 * ((n : ℝ) * Real.sqrt 2) - ((2 * n : ℕ) : ℝ) := by
+  have f1 : ⌊2 * ((n : ℝ) * √ 2) - ((2 * n : ℕ) : ℝ)⌋₊ + 2 * n =
+      ⌊2 * ((n : ℝ) * √ 2)⌋₊ := by
+    have h0 : (0 : ℝ) ≤ 2 * ((n : ℝ) * √ 2) - ((2 * n : ℕ) : ℝ) := by
       push_cast
       nlinarith [one_lt_r]
     have := Nat.floor_add_natCast h0 (2 * n)
     rw [sub_add_cancel] at this
     omega
-  have hlt : ⌊(n : ℝ) * Real.sqrt 2⌋₊ < 2 * n := by
-    have : (⌊(n : ℝ) * Real.sqrt 2⌋₊ : ℝ) < 2 * n := by nlinarith [r_lt]
+  have hlt : ⌊(n : ℝ) * √ 2⌋₊ < 2 * n := by
+    have : (⌊(n : ℝ) * √ 2⌋₊ : ℝ) < 2 * n := by nlinarith [r_lt]
     exact_mod_cast this
-  obtain ⟨d, hd⟩ : ∃ d, 2 * n = d + 1 + ⌊(n : ℝ) * Real.sqrt 2⌋₊ :=
-    ⟨2 * n - 1 - ⌊(n : ℝ) * Real.sqrt 2⌋₊, by omega⟩
-  have hd' : (2 * n : ℝ) = d + 1 + ⌊(n : ℝ) * Real.sqrt 2⌋₊ := by exact_mod_cast hd
-  have f2 : ⌊2 * (n : ℝ) - (n : ℝ) * Real.sqrt 2⌋₊ = d := by
+  obtain ⟨d, hd⟩ : ∃ d, 2 * n = d + 1 + ⌊(n : ℝ) * √ 2⌋₊ :=
+    ⟨2 * n - 1 - ⌊(n : ℝ) * √ 2⌋₊, by omega⟩
+  have hd' : (2 * n : ℝ) = d + 1 + ⌊(n : ℝ) * √ 2⌋₊ := by exact_mod_cast hd
+  have f2 : ⌊2 * (n : ℝ) - (n : ℝ) * √ 2⌋₊ = d := by
     rw [Nat.floor_eq_iff (by linarith)]
     constructor <;> linarith
   unfold c
@@ -58,11 +59,11 @@ lemma c_eq (n : ℕ) (hn : 1 ≤ n) :
   omega
 
 lemma tri_iff (n i : ℕ) (hn : 1 ≤ n) :
-    i * (i + 1) / 2 < n ^ 2 ↔ i ≤ ⌊(n : ℝ) * Real.sqrt 2 - 1 / 2⌋₊ := by
+    i * (i + 1) / 2 < n ^ 2 ↔ i ≤ ⌊(n : ℝ) * √ 2 - 1 / 2⌋₊ := by
   have hn' : (1 : ℝ) ≤ n := by exact_mod_cast hn
-  have hx2 : ((n : ℝ) * Real.sqrt 2) * ((n : ℝ) * Real.sqrt 2) = 2 * n ^ 2 := by
+  have hx2 : ((n : ℝ) * √ 2) * ((n : ℝ) * √ 2) = 2 * n ^ 2 := by
     linear_combination (n : ℝ) ^ 2 * r_sq
-  have hxpos : 0 < (n : ℝ) * Real.sqrt 2 := by positivity
+  have hxpos : 0 < (n : ℝ) * √ 2 := by positivity
   rw [Nat.div_lt_iff_lt_mul (by norm_num), Nat.le_floor_iff (by nlinarith [one_lt_r])]
   constructor
   · intro h
@@ -79,10 +80,10 @@ lemma tri_iff (n i : ℕ) (hn : 1 ≤ n) :
     exact_mod_cast h'
 
 lemma A186222_eq (n : ℕ) (hn : 1 ≤ n) :
-    A186222 n = n + ⌊(n : ℝ) * Real.sqrt 2 - 1 / 2⌋₊ := by
+    A186222 n = n + ⌊(n : ℝ) * √ 2 - 1 / 2⌋₊ := by
   unfold A186222
   have hset : {i : ℕ | 1 ≤ i ∧ i * (i + 1) / 2 < n ^ 2} =
-      ↑(Finset.Icc 1 ⌊(n : ℝ) * Real.sqrt 2 - 1 / 2⌋₊) := by
+      ↑(Finset.Icc 1 ⌊(n : ℝ) * √ 2 - 1 / 2⌋₊) := by
     ext i
     constructor
     · rintro ⟨h1, h2⟩
@@ -120,11 +121,11 @@ lemma floor_id (x : ℝ) (hx : 1 ≤ x) : ⌊2 * x⌋₊ = ⌊x⌋₊ + 1 + ⌊x
 
 theorem conjecture : ∀ n : ℕ, 1 ≤ n → c n = A186222 n := by
   intro n hn
-  have hx : 1 ≤ (n : ℝ) * Real.sqrt 2 := by
+  have hx : 1 ≤ (n : ℝ) * √ 2 := by
     have : (1 : ℝ) ≤ n := by exact_mod_cast hn
     nlinarith [one_lt_r]
   have h1 := c_eq n hn
-  have h2 := floor_id ((n : ℝ) * Real.sqrt 2) hx
+  have h2 := floor_id ((n : ℝ) * √ 2) hx
   rw [A186222_eq n hn]
   omega
 

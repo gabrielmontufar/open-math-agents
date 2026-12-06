@@ -2,6 +2,7 @@ import OMAStatements.S_mo_103668
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Analysis.Complex.ExponentialBounds
+open Real
 
 -- Problem: bounding the entropy of a convolution (MathOverflow 103668)
 -- Upstream: statements/mo-103668.lean (declaration OMA.S_mo_103668.main)
@@ -71,24 +72,24 @@ theorem conv_zero {n : ℕ} (a b : ℝ) (h : ∑ x, (f (n := n) a b) x ^ 2 = 1) 
   exact Finset.sum_congr rfl (fun y _ => by ring)
 
 theorem entropy_f {n : ℕ} (a b : ℝ) :
-    entropy (f (n := n) a b) = -(a ^ 2 * Real.log (a ^ 2) +
-      ((2 : ℝ) ^ n - 1) * (b ^ 2 * Real.log (b ^ 2))) := by
+    entropy (f (n := n) a b) = -(a ^ 2 * log (a ^ 2) +
+      ((2 : ℝ) ^ n - 1) * (b ^ 2 * log (b ^ 2))) := by
   unfold entropy
-  rw [sum_split _ (a ^ 2 * Real.log (a ^ 2)) (b ^ 2 * Real.log (b ^ 2))]
+  rw [sum_split _ (a ^ 2 * log (a ^ 2)) (b ^ 2 * log (b ^ 2))]
   · simp [f]
   · intro x hx; simp [f, hx]
 
 theorem entropy_g {n : ℕ} (a b : ℝ) (h : ∑ x, (f (n := n) a b) x ^ 2 = 1) :
     entropy (fun x => conv (f (n := n) a b) x / l2norm (conv (f (n := n) a b))) =
       -(1 / (1 + ((2 : ℝ) ^ n - 1) * (2 * a * b + ((2 : ℝ) ^ n - 2) * b ^ 2) ^ 2) *
-          Real.log (1 / (1 + ((2 : ℝ) ^ n - 1) * (2 * a * b + ((2 : ℝ) ^ n - 2) * b ^ 2) ^ 2)) +
+          log (1 / (1 + ((2 : ℝ) ^ n - 1) * (2 * a * b + ((2 : ℝ) ^ n - 2) * b ^ 2) ^ 2)) +
         ((2 : ℝ) ^ n - 1) * ((2 * a * b + ((2 : ℝ) ^ n - 2) * b ^ 2) ^ 2 /
           (1 + ((2 : ℝ) ^ n - 1) * (2 * a * b + ((2 : ℝ) ^ n - 2) * b ^ 2) ^ 2) *
-          Real.log ((2 * a * b + ((2 : ℝ) ^ n - 2) * b ^ 2) ^ 2 /
+          log ((2 * a * b + ((2 : ℝ) ^ n - 2) * b ^ 2) ^ 2 /
             (1 + ((2 : ℝ) ^ n - 1) * (2 * a * b + ((2 : ℝ) ^ n - 2) * b ^ 2) ^ 2)))) := by
   set v := 2 * a * b + ((2 : ℝ) ^ n - 2) * b ^ 2 with hv
   set S := 1 + ((2 : ℝ) ^ n - 1) * v ^ 2 with hS
-  have hl : l2norm (conv (f (n := n) a b)) = Real.sqrt S := by
+  have hl : l2norm (conv (f (n := n) a b)) = √ S := by
     unfold l2norm
     rw [sum_split _ 1 (v ^ 2)]
     · rw [conv_zero a b h]; norm_num
@@ -96,23 +97,23 @@ theorem entropy_g {n : ℕ} (a b : ℝ) (h : ∑ x, (f (n := n) a b) x ^ 2 = 1) 
   have hS0 : 0 ≤ S := by
     have : (1 : ℝ) ≤ 2 ^ n := one_le_pow₀ (by norm_num)
     positivity
-  have hsq : Real.sqrt S ^ 2 = S := Real.sq_sqrt hS0
+  have hsq : √ S ^ 2 = S := sq_sqrt hS0
   unfold entropy
-  rw [hl, sum_split _ (1 / S * Real.log (1 / S)) (v ^ 2 / S * Real.log (v ^ 2 / S))]
-  · show (conv (f a b) 0 / Real.sqrt S) ^ 2 * Real.log ((conv (f a b) 0 / Real.sqrt S) ^ 2) = _
+  rw [hl, sum_split _ (1 / S * log (1 / S)) (v ^ 2 / S * log (v ^ 2 / S))]
+  · show (conv (f a b) 0 / √ S) ^ 2 * log ((conv (f a b) 0 / √ S) ^ 2) = _
     rw [conv_zero a b h, div_pow, hsq, one_pow]
   · intro x hx
-    show (conv (f a b) x / Real.sqrt S) ^ 2 * Real.log ((conv (f a b) x / Real.sqrt S) ^ 2) = _
+    show (conv (f a b) x / √ S) ^ 2 * log ((conv (f a b) x / √ S) ^ 2) = _
     rw [conv_ne a b x hx, div_pow, hsq]
 
 /-- Lower bound for the entropy of the normalized convolution. -/
 theorem lower (M v : ℝ) (hM : 1 ≤ M) (hv : 1 ≤ M * v ^ 2) :
-    Real.log M / 2 ≤ -(1 / (1 + M * v ^ 2) * Real.log (1 / (1 + M * v ^ 2)) +
-      M * (v ^ 2 / (1 + M * v ^ 2) * Real.log (v ^ 2 / (1 + M * v ^ 2)))) := by
+    log M / 2 ≤ -(1 / (1 + M * v ^ 2) * log (1 / (1 + M * v ^ 2)) +
+      M * (v ^ 2 / (1 + M * v ^ 2) * log (v ^ 2 / (1 + M * v ^ 2)))) := by
   have hS : 0 < 1 + M * v ^ 2 := by linarith
-  have h1 : 1 / (1 + M * v ^ 2) * Real.log (1 / (1 + M * v ^ 2)) ≤ 0 := by
+  have h1 : 1 / (1 + M * v ^ 2) * log (1 / (1 + M * v ^ 2)) ≤ 0 := by
     apply mul_nonpos_of_nonneg_of_nonpos (by positivity)
-    apply Real.log_nonpos (by positivity)
+    apply log_nonpos (by positivity)
     rw [div_le_one hS]; linarith
   have hv2 : 0 < v ^ 2 := by
     rcases (sq_nonneg v).lt_or_eq with h | h
@@ -124,49 +125,49 @@ theorem lower (M v : ℝ) (hM : 1 ≤ M) (hv : 1 ≤ M * v ^ 2) :
     have hM0 : 0 < M := by linarith
     field_simp
     nlinarith
-  have hlog : Real.log (v ^ 2 / (1 + M * v ^ 2)) ≤ -Real.log M := by
-    rw [← Real.log_inv]
-    exact Real.log_le_log hq hqM
+  have hlog : log (v ^ 2 / (1 + M * v ^ 2)) ≤ -log M := by
+    rw [← log_inv]
+    exact log_le_log hq hqM
   have hMq : 1 / 2 ≤ M * (v ^ 2 / (1 + M * v ^ 2)) := by
     rw [← mul_div_assoc, le_div_iff₀ hS]
     linarith
-  have hlM : 0 ≤ Real.log M := Real.log_nonneg hM
-  have h2 : M * (v ^ 2 / (1 + M * v ^ 2) * Real.log (v ^ 2 / (1 + M * v ^ 2))) ≤
-      -(Real.log M / 2) := by
+  have hlM : 0 ≤ log M := log_nonneg hM
+  have h2 : M * (v ^ 2 / (1 + M * v ^ 2) * log (v ^ 2 / (1 + M * v ^ 2))) ≤
+      -(log M / 2) := by
     have hM0 : 0 ≤ M * (v ^ 2 / (1 + M * v ^ 2)) := by positivity
-    calc M * (v ^ 2 / (1 + M * v ^ 2) * Real.log (v ^ 2 / (1 + M * v ^ 2)))
-        = (M * (v ^ 2 / (1 + M * v ^ 2))) * Real.log (v ^ 2 / (1 + M * v ^ 2)) := by ring
-      _ ≤ (M * (v ^ 2 / (1 + M * v ^ 2))) * (-Real.log M) :=
+    calc M * (v ^ 2 / (1 + M * v ^ 2) * log (v ^ 2 / (1 + M * v ^ 2)))
+        = (M * (v ^ 2 / (1 + M * v ^ 2))) * log (v ^ 2 / (1 + M * v ^ 2)) := by ring
+      _ ≤ (M * (v ^ 2 / (1 + M * v ^ 2))) * (-log M) :=
           mul_le_mul_of_nonneg_left hlog hM0
-      _ ≤ (1 / 2) * (-Real.log M) := by nlinarith
-      _ = -(Real.log M / 2) := by ring
+      _ ≤ (1 / 2) * (-log M) := by nlinarith
+      _ = -(log M / 2) := by ring
   linarith
 
 /-- Upper bound for the entropy of `f`. -/
 theorem upper (ε M : ℝ) (hε0 : 0 < ε) (hε1 : ε < 1) (hM : 0 < M) :
-    -((1 - ε) * Real.log (1 - ε) + M * (ε / M * Real.log (ε / M))) ≤
-      ε + ε * Real.log (M / ε) := by
-  have h1 : 1 - (1 - ε)⁻¹ ≤ Real.log (1 - ε) := Real.one_sub_inv_le_log_of_pos (by linarith)
-  have h1' : -ε ≤ (1 - ε) * Real.log (1 - ε) := by
+    -((1 - ε) * log (1 - ε) + M * (ε / M * log (ε / M))) ≤
+      ε + ε * log (M / ε) := by
+  have h1 : 1 - (1 - ε)⁻¹ ≤ log (1 - ε) := one_sub_inv_le_log_of_pos (by linarith)
+  have h1' : -ε ≤ (1 - ε) * log (1 - ε) := by
     have hpos : 0 < 1 - ε := by linarith
     have : (1 - ε) * (1 - (1 - ε)⁻¹) = -ε := by field_simp; ring
     rw [← this]
     exact mul_le_mul_of_nonneg_left h1 hpos.le
-  have h2 : M * (ε / M * Real.log (ε / M)) = -(ε * Real.log (M / ε)) := by
-    rw [show ε / M = (M / ε)⁻¹ by rw [inv_div], Real.log_inv]
+  have h2 : M * (ε / M * log (ε / M)) = -(ε * log (M / ε)) := by
+    rw [show ε / M = (M / ε)⁻¹ by rw [inv_div], log_inv]
     field_simp
   rw [h2]
   linarith
 
 theorem nonneg_f (ε M : ℝ) (hε0 : 0 < ε) (hε1 : ε < 1) (hM : ε ≤ M) :
-    0 ≤ -((1 - ε) * Real.log (1 - ε) + M * (ε / M * Real.log (ε / M))) := by
+    0 ≤ -((1 - ε) * log (1 - ε) + M * (ε / M * log (ε / M))) := by
   have hM0 : 0 < M := by linarith
-  have h1 : (1 - ε) * Real.log (1 - ε) ≤ 0 :=
-    mul_nonpos_of_nonneg_of_nonpos (by linarith) (Real.log_nonpos (by linarith) (by linarith))
-  have h2 : M * (ε / M * Real.log (ε / M)) ≤ 0 := by
+  have h1 : (1 - ε) * log (1 - ε) ≤ 0 :=
+    mul_nonpos_of_nonneg_of_nonpos (by linarith) (log_nonpos (by linarith) (by linarith))
+  have h2 : M * (ε / M * log (ε / M)) ≤ 0 := by
     apply mul_nonpos_of_nonneg_of_nonpos hM0.le
     apply mul_nonpos_of_nonneg_of_nonpos (by positivity)
-    exact Real.log_nonpos (by positivity) (by rw [div_le_one hM0]; exact hM)
+    exact log_nonpos (by positivity) (by rw [div_le_one hM0]; exact hM)
   linarith
 
 end OMA.P103668
@@ -190,12 +191,12 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_103668.main) := by
   have hεM : ε ≤ M := by
     have : ε ≤ 1 := hε1.le
     linarith
-  set a : ℝ := Real.sqrt (1 - ε) with ha
-  set b : ℝ := Real.sqrt (ε / M) with hb
-  have ha2 : a ^ 2 = 1 - ε := Real.sq_sqrt (by linarith)
-  have hb2 : b ^ 2 = ε / M := Real.sq_sqrt (by positivity)
-  have ha0 : 0 ≤ a := Real.sqrt_nonneg _
-  have hb0 : 0 ≤ b := Real.sqrt_nonneg _
+  set a : ℝ := √ (1 - ε) with ha
+  set b : ℝ := √ (ε / M) with hb
+  have ha2 : a ^ 2 = 1 - ε := sq_sqrt (by linarith)
+  have hb2 : b ^ 2 = ε / M := sq_sqrt (by positivity)
+  have ha0 : 0 ≤ a := sqrt_nonneg _
+  have hb0 : 0 ≤ b := sqrt_nonneg _
   have hsum : ∑ x, (f (n := 2 * m) a b) x ^ 2 = 1 := by
     rw [sum_split _ (a ^ 2) (b ^ 2)]
     · rw [hN, ha2, hb2, ← hM]; field_simp; ring
@@ -224,35 +225,35 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_103668.main) := by
   have hlow := lower M v (by linarith) hMv
   have hup := upper ε M hε0 hε1 hM0
   have hnn := nonneg_f ε M hε0 hε1 hεM
-  have hlogt : 1 ≤ Real.log t := by
-    rw [Real.le_log_iff_exp_le ht0]
-    have := Real.exp_one_lt_d9
+  have hlogt : 1 ≤ log t := by
+    rw [le_log_iff_exp_le ht0]
+    have := exp_one_lt_d9
     linarith
-  have hlogM : Real.log t ≤ Real.log M := Real.log_le_log ht0 hMt
-  have hlogMe : Real.log (M / ε) ≤ 3 * Real.log t := by
-    have h3 : Real.log (t ^ 3) = 3 * Real.log t := by rw [Real.log_pow]; norm_num
+  have hlogM : log t ≤ log M := log_le_log ht0 hMt
+  have hlogMe : log (M / ε) ≤ 3 * log t := by
+    have h3 : log (t ^ 3) = 3 * log t := by rw [log_pow]; norm_num
     rw [← h3]
-    apply Real.log_le_log (by positivity)
+    apply log_le_log (by positivity)
     rw [div_le_iff₀ hε0, hε, hM]
     have : t ^ 3 * (4 / t) = 4 * t ^ 2 := by field_simp
     rw [this]
     have : 0 ≤ t ^ 2 := sq_nonneg t
     linarith
-  have hHf : ε + ε * Real.log (M / ε) ≤ 16 * Real.log t / t := by
-    have e1 : ε * Real.log (M / ε) ≤ ε * (3 * Real.log t) :=
+  have hHf : ε + ε * log (M / ε) ≤ 16 * log t / t := by
+    have e1 : ε * log (M / ε) ≤ ε * (3 * log t) :=
       mul_le_mul_of_nonneg_left hlogMe hε0.le
-    have e2 : ε * 1 ≤ ε * Real.log t := mul_le_mul_of_nonneg_left hlogt hε0.le
-    have : ε + ε * Real.log (M / ε) ≤ ε * (4 * Real.log t) := by linarith
-    calc ε + ε * Real.log (M / ε) ≤ ε * (4 * Real.log t) := this
-      _ = 16 * Real.log t / t := by rw [hε]; ring
-  set Hf := -((1 - ε) * Real.log (1 - ε) + M * (ε / M * Real.log (ε / M))) with hHf_def
-  have hCH : C * Hf ≤ |C| * (16 * Real.log t / t) := by
+    have e2 : ε * 1 ≤ ε * log t := mul_le_mul_of_nonneg_left hlogt hε0.le
+    have : ε + ε * log (M / ε) ≤ ε * (4 * log t) := by linarith
+    calc ε + ε * log (M / ε) ≤ ε * (4 * log t) := this
+      _ = 16 * log t / t := by rw [hε]; ring
+  set Hf := -((1 - ε) * log (1 - ε) + M * (ε / M * log (ε / M))) with hHf_def
+  have hCH : C * Hf ≤ |C| * (16 * log t / t) := by
     calc C * Hf ≤ |C| * Hf := mul_le_mul_of_nonneg_right (le_abs_self C) hnn
-      _ ≤ |C| * (16 * Real.log t / t) := mul_le_mul_of_nonneg_left (by linarith) (abs_nonneg C)
-  have hfin : |C| * (16 * Real.log t / t) < Real.log t / 2 := by
-    have hl0 : 0 < Real.log t := by linarith
+      _ ≤ |C| * (16 * log t / t) := mul_le_mul_of_nonneg_left (by linarith) (abs_nonneg C)
+  have hfin : |C| * (16 * log t / t) < log t / 2 := by
+    have hl0 : 0 < log t := by linarith
     have hc : |C| * 16 / t < 1 / 2 := by rw [div_lt_iff₀ ht0]; linarith
-    calc |C| * (16 * Real.log t / t) = (|C| * 16 / t) * Real.log t := by ring
-      _ < (1 / 2) * Real.log t := mul_lt_mul_of_pos_right hc hl0
-      _ = Real.log t / 2 := by ring
+    calc |C| * (16 * log t / t) = (|C| * 16 / t) * log t := by ring
+      _ < (1 / 2) * log t := mul_lt_mul_of_pos_right hc hl0
+      _ = log t / 2 := by ring
   linarith
