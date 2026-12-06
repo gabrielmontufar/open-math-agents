@@ -1,4 +1,5 @@
 import OMAStatements.S_mo_381493
+open Real
 
 /-!
 # Maximal correlation Gaussian design from a noisy observation
@@ -87,9 +88,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_381493.main := by
   have hVarZ : Var[Z; P] = (vy : ℝ) + (vv : ℝ) := by
     rw [OMA.P_mo_381493.variance_eq_param_of_hasLaw hZ_law]
     simp
-  have hc_nonneg : 0 ≤ c := Real.sqrt_nonneg _
+  have hc_nonneg : 0 ≤ c := sqrt_nonneg _
   have hc_sq : c ^ 2 = (vx : ℝ) / ((vy : ℝ) + (vv : ℝ)) :=
-    Real.sq_sqrt (div_nonneg hvx_pos.le hsum_pos.le)
+    sq_sqrt (div_nonneg hvx_pos.le hsum_pos.le)
   have hX_map : P.map X_opt = gaussianReal 0 vx := by
     have hX_eq : X_opt = (fun z => c * z) ∘ Z := rfl
     rw [hX_eq, ← AEMeasurable.map_map_of_aemeasurable (by fun_prop) hZ_law.aemeasurable,
@@ -110,24 +111,24 @@ theorem OMA.solution : type_of% @OMA.S_mo_381493.main := by
     rw [covariance_add_left hY_lp2 hV_lp2 hY_lp2,
       covariance_self hY.aemeasurable, covariance_comm V Y, hcovYV, add_zero, hVarY]
   have hcorrX :
-      OMA.S_mo_381493.corr X_opt Y P = Real.sqrt ((vy : ℝ) / ((vy : ℝ) + (vv : ℝ))) := by
+      OMA.S_mo_381493.corr X_opt Y P = √ ((vy : ℝ) / ((vy : ℝ) + (vv : ℝ))) := by
     rw [OMA.S_mo_381493.corr, hcovXY, hVarX, hVarY]
-    have hc_def : c = Real.sqrt (vx : ℝ) / Real.sqrt ((vy : ℝ) + (vv : ℝ)) := by
-      rw [show c = Real.sqrt ((vx : ℝ) / ((vy : ℝ) + (vv : ℝ))) from rfl,
-        Real.sqrt_div hvx_pos.le]
-    rw [hc_def, Real.sqrt_div hvy_pos.le]
-    have hsqy : Real.sqrt (vy : ℝ) * Real.sqrt (vy : ℝ) = (vy : ℝ) :=
-      Real.mul_self_sqrt hvy_pos.le
-    have hsvx : Real.sqrt (vx : ℝ) ≠ 0 := (Real.sqrt_pos.2 hvx_pos).ne'
-    have hsvy : Real.sqrt (vy : ℝ) ≠ 0 := (Real.sqrt_pos.2 hvy_pos).ne'
-    have hssum : Real.sqrt ((vy : ℝ) + (vv : ℝ)) ≠ 0 := (Real.sqrt_pos.2 hsum_pos).ne'
+    have hc_def : c = √ (vx : ℝ) / √ ((vy : ℝ) + (vv : ℝ)) := by
+      rw [show c = √ ((vx : ℝ) / ((vy : ℝ) + (vv : ℝ))) from rfl,
+        sqrt_div hvx_pos.le]
+    rw [hc_def, sqrt_div hvy_pos.le]
+    have hsqy : √ (vy : ℝ) * √ (vy : ℝ) = (vy : ℝ) :=
+      mul_self_sqrt hvy_pos.le
+    have hsvx : √ (vx : ℝ) ≠ 0 := (sqrt_pos.2 hvx_pos).ne'
+    have hsvy : √ (vy : ℝ) ≠ 0 := (sqrt_pos.2 hvy_pos).ne'
+    have hssum : √ ((vy : ℝ) + (vv : ℝ)) ≠ 0 := (sqrt_pos.2 hsum_pos).ne'
     calc
-      Real.sqrt (vx : ℝ) / Real.sqrt ((vy : ℝ) + (vv : ℝ)) * (vy : ℝ) /
-          (Real.sqrt (vx : ℝ) * Real.sqrt (vy : ℝ))
-      _ = Real.sqrt (vx : ℝ) / Real.sqrt ((vy : ℝ) + (vv : ℝ)) *
-            (Real.sqrt (vy : ℝ) * Real.sqrt (vy : ℝ)) /
-            (Real.sqrt (vx : ℝ) * Real.sqrt (vy : ℝ)) := by rw [hsqy]
-      _ = Real.sqrt (vy : ℝ) / Real.sqrt ((vy : ℝ) + (vv : ℝ)) := by
+      √ (vx : ℝ) / √ ((vy : ℝ) + (vv : ℝ)) * (vy : ℝ) /
+          (√ (vx : ℝ) * √ (vy : ℝ))
+      _ = √ (vx : ℝ) / √ ((vy : ℝ) + (vv : ℝ)) *
+            (√ (vy : ℝ) * √ (vy : ℝ)) /
+            (√ (vx : ℝ) * √ (vy : ℝ)) := by rw [hsqy]
+      _ = √ (vy : ℝ) / √ ((vy : ℝ) + (vv : ℝ)) := by
             field_simp [hsvx, hsvy, hssum]
   refine ⟨hX_law, hcovXY, hcorrX, ?_⟩
   intro g hg hgZ hgZ_var
@@ -183,39 +184,39 @@ theorem OMA.solution : type_of% @OMA.S_mo_381493.main := by
     OMA.P_mo_381493.covariance_sq_le hgZ hZ_lp2
   have habs_cs :
       |cov[fun ω => g (Z ω), Z; P]| ≤
-        Real.sqrt Var[fun ω => g (Z ω); P] * Real.sqrt ((vy : ℝ) + (vv : ℝ)) := by
+        √ Var[fun ω => g (Z ω); P] * √ ((vy : ℝ) + (vv : ℝ)) := by
     rw [hVarZ] at hcs
-    have hrhs_nonneg : 0 ≤ Real.sqrt Var[fun ω => g (Z ω); P] * Real.sqrt ((vy : ℝ) + (vv : ℝ)) :=
-      mul_nonneg (Real.sqrt_nonneg _) (Real.sqrt_nonneg _)
+    have hrhs_nonneg : 0 ≤ √ Var[fun ω => g (Z ω); P] * √ ((vy : ℝ) + (vv : ℝ)) :=
+      mul_nonneg (sqrt_nonneg _) (sqrt_nonneg _)
     refine abs_le.2 (abs_le_of_sq_le_sq' ?_ hrhs_nonneg)
     calc
       cov[fun ω => g (Z ω), Z; P] ^ 2
       _ ≤ Var[fun ω => g (Z ω); P] * ((vy : ℝ) + (vv : ℝ)) := hcs
-      _ = (Real.sqrt Var[fun ω => g (Z ω); P] * Real.sqrt ((vy : ℝ) + (vv : ℝ))) ^ 2 := by
-            rw [mul_pow, Real.sq_sqrt hgZ_var.le, Real.sq_sqrt hsum_pos.le]
+      _ = (√ Var[fun ω => g (Z ω); P] * √ ((vy : ℝ) + (vv : ℝ))) ^ 2 := by
+            rw [mul_pow, sq_sqrt hgZ_var.le, sq_sqrt hsum_pos.le]
   rw [OMA.S_mo_381493.corr, hcov_gZY, hVarY, abs_div, abs_mul, abs_of_nonneg hα_nonneg]
-  have hden_pos : 0 < Real.sqrt Var[fun ω => g (Z ω); P] * Real.sqrt (vy : ℝ) :=
-    mul_pos (Real.sqrt_pos.2 hgZ_var) (Real.sqrt_pos.2 hvy_pos)
+  have hden_pos : 0 < √ Var[fun ω => g (Z ω); P] * √ (vy : ℝ) :=
+    mul_pos (sqrt_pos.2 hgZ_var) (sqrt_pos.2 hvy_pos)
   rw [abs_of_pos hden_pos]
   calc
     α * |cov[fun ω => g (Z ω), Z; P]| /
-        (Real.sqrt Var[fun ω => g (Z ω); P] * Real.sqrt (vy : ℝ))
-    _ ≤ α * (Real.sqrt Var[fun ω => g (Z ω); P] * Real.sqrt ((vy : ℝ) + (vv : ℝ))) /
-          (Real.sqrt Var[fun ω => g (Z ω); P] * Real.sqrt (vy : ℝ)) := by
+        (√ Var[fun ω => g (Z ω); P] * √ (vy : ℝ))
+    _ ≤ α * (√ Var[fun ω => g (Z ω); P] * √ ((vy : ℝ) + (vv : ℝ))) /
+          (√ Var[fun ω => g (Z ω); P] * √ (vy : ℝ)) := by
           gcongr
-    _ = Real.sqrt ((vy : ℝ) / ((vy : ℝ) + (vv : ℝ))) := by
-          rw [Real.sqrt_div hvy_pos.le]
-          have hsqy : Real.sqrt (vy : ℝ) * Real.sqrt (vy : ℝ) = (vy : ℝ) :=
-            Real.mul_self_sqrt hvy_pos.le
-          have hsvz : Real.sqrt Var[fun ω => g (Z ω); P] ≠ 0 :=
-            (Real.sqrt_pos.2 hgZ_var).ne'
-          have hsvy : Real.sqrt (vy : ℝ) ≠ 0 := (Real.sqrt_pos.2 hvy_pos).ne'
-          have hssum : Real.sqrt ((vy : ℝ) + (vv : ℝ)) ≠ 0 := (Real.sqrt_pos.2 hsum_pos).ne'
-          have hsqsum : Real.sqrt ((vy : ℝ) + (vv : ℝ)) * Real.sqrt ((vy : ℝ) + (vv : ℝ)) =
-              (vy : ℝ) + (vv : ℝ) := Real.mul_self_sqrt hsum_pos.le
+    _ = √ ((vy : ℝ) / ((vy : ℝ) + (vv : ℝ))) := by
+          rw [sqrt_div hvy_pos.le]
+          have hsqy : √ (vy : ℝ) * √ (vy : ℝ) = (vy : ℝ) :=
+            mul_self_sqrt hvy_pos.le
+          have hsvz : √ Var[fun ω => g (Z ω); P] ≠ 0 :=
+            (sqrt_pos.2 hgZ_var).ne'
+          have hsvy : √ (vy : ℝ) ≠ 0 := (sqrt_pos.2 hvy_pos).ne'
+          have hssum : √ ((vy : ℝ) + (vv : ℝ)) ≠ 0 := (sqrt_pos.2 hsum_pos).ne'
+          have hsqsum : √ ((vy : ℝ) + (vv : ℝ)) * √ ((vy : ℝ) + (vv : ℝ)) =
+              (vy : ℝ) + (vv : ℝ) := mul_self_sqrt hsum_pos.le
           change (vy : ℝ) / ((vy : ℝ) + (vv : ℝ)) *
-              (Real.sqrt Var[fun ω => g (Z ω); P] * Real.sqrt ((vy : ℝ) + (vv : ℝ))) /
-              (Real.sqrt Var[fun ω => g (Z ω); P] * Real.sqrt (vy : ℝ)) =
-              Real.sqrt (vy : ℝ) / Real.sqrt ((vy : ℝ) + (vv : ℝ))
+              (√ Var[fun ω => g (Z ω); P] * √ ((vy : ℝ) + (vv : ℝ))) /
+              (√ Var[fun ω => g (Z ω); P] * √ (vy : ℝ)) =
+              √ (vy : ℝ) / √ ((vy : ℝ) + (vv : ℝ))
           field_simp [hsvz, hsvy, hssum]
           nlinarith [hsqy, hsqsum]
