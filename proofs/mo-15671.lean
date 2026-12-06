@@ -1,4 +1,5 @@
 import OMAStatements.S_mo_15671
+open Finset
 open Matrix OMA.S_mo_15671
 open scoped Kronecker
 
@@ -13,15 +14,15 @@ theorem OMA.solution : type_of% @OMA.S_mo_15671.main := by
   intro R ι κ _ _ _ _ _ u v s t a b n
   unfold coeff
   rw [kpow]
-  simp only [Fintype.sum_prod_type, kronecker_apply, Finset.sum_mul]
-  simp only [Finset.mul_sum]
-  apply Finset.sum_congr rfl
+  simp only [Fintype.sum_prod_type, kronecker_apply, sum_mul]
+  simp only [mul_sum]
+  apply sum_congr rfl
   intro i _
-  rw [Finset.sum_comm]
-  apply Finset.sum_congr rfl
+  rw [sum_comm]
+  apply sum_congr rfl
   intro k _
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro j _
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro l _
   ring
