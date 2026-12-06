@@ -1,4 +1,5 @@
 import OMAStatements.S_mo_185665
+open Filter
 
 /-!
 Proof of `mo-185665`: `W(r) = r^2 + k` satisfies `W''(r) - (1/r) W'(r) = 0` for
@@ -17,14 +18,14 @@ theorem OMA.solution : type_of% @OMA.S_mo_185665.main := by
     rw [hderiv2]
     field_simp [hr]
     ring
-  · have hsq : Filter.Tendsto (fun r : ℝ => r ^ 2) Filter.atTop Filter.atTop := by
-      have hmul : Filter.Tendsto (fun r : ℝ => r * r) Filter.atTop Filter.atTop :=
-        Filter.tendsto_id.atTop_mul_atTop₀ Filter.tendsto_id
+  · have hsq : Filter.Tendsto (fun r : ℝ => r ^ 2) atTop atTop := by
+      have hmul : Filter.Tendsto (fun r : ℝ => r * r) atTop atTop :=
+        tendsto_id.atTop_mul_atTop₀ tendsto_id
       simpa [sq] using hmul
     have hlim :
-        Filter.Tendsto (fun r : ℝ => 1 + k / r ^ 2) Filter.atTop (nhds 1) := by
+        Filter.Tendsto (fun r : ℝ => 1 + k / r ^ 2) atTop (nhds 1) := by
       simpa using tendsto_const_nhds.add (tendsto_const_nhds.div_atTop hsq)
     refine hlim.congr' ?_
-    refine Filter.eventually_atTop.mpr ⟨1, fun r hr => ?_⟩
+    refine eventually_atTop.mpr ⟨1, fun r hr => ?_⟩
     have hr0 : r ≠ 0 := by linarith
     field_simp [hr0]
