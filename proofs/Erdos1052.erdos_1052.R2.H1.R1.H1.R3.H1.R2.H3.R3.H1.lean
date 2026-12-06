@@ -1,4 +1,5 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R2_H1_R1_H1_R3_H1_R2_H3_R3
+open Nat
 
 -- Reused from the merged proof file proofs/Erdos1052.erdos_1052.R1.H2.R1.H1.R2.H1.R1.H2.R3.H1.lean of this repository (Apache 2.0), adapted to this identical step.
 
@@ -8,11 +9,11 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H1_R1_H1_R3_H1_R2_H3_R3.H1 
   intro p e
   constructor
   · rintro ⟨hp, ⟨k, rfl⟩⟩
-    rw [Nat.dvd_iff_mod_eq_zero, Nat.add_mod, Nat.pow_mod, hp,
-      pow_succ, pow_mul, Nat.mul_mod, Nat.pow_mod]
+    rw [dvd_iff_mod_eq_zero, add_mod, pow_mod, hp,
+      pow_succ, pow_mul, mul_mod, pow_mod]
     norm_num
   · rintro (hp | ⟨hp, ⟨k, rfl⟩⟩)
-    · simp [Nat.dvd_iff_mod_eq_zero, Nat.add_mod, Nat.pow_mod, hp]
-    · rw [Nat.dvd_iff_mod_eq_zero, Nat.add_mod, Nat.pow_mod, hp,
-        ← two_mul, pow_mul, Nat.pow_mod]
+    · simp [dvd_iff_mod_eq_zero, add_mod, pow_mod, hp]
+    · rw [dvd_iff_mod_eq_zero, add_mod, pow_mod, hp,
+        ← two_mul, pow_mul, pow_mod]
       norm_num
