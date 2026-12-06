@@ -1,5 +1,6 @@
 import OMAStatements.S_mo_230636
 import Mathlib
+open Matrix
 
 /-!
 The statement fails for odd `s`. Take `p = q = r = 0`, `s = 1` and `A` the identity, which lies in
@@ -13,6 +14,6 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_230636.main) := by
   have h2 : (OMA.S_mo_230636.identity 0 0).val = 1 := rfl
   rw [h2] at h1
   unfold OMA.S_mo_230636.extend at h1
-  rw [Matrix.det_fromBlocks_zero₁₂, Matrix.det_fromBlocks_zero₁₂, Matrix.det_one, Matrix.det_one,
-    Matrix.det_neg, Matrix.det_one, Fintype.card_fin] at h1
+  rw [det_fromBlocks_zero₁₂, det_fromBlocks_zero₁₂, det_one, det_one,
+    det_neg, det_one, Fintype.card_fin] at h1
   norm_num at h1
