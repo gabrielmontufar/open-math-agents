@@ -1,0 +1,10 @@
+{
+  "assembly": [
+    {"id": 16104388982, "cases": ["ShapeCase01", "ShapeCase14", "ShapeCase13"]},
+    {"id": 16104298290, "cases": ["ShapeCase02", "ShapeCase15", "ShapeCase12"]}
+  ],
+  "intervals": [
+    {"id": 16103543359, "cases": ["ShapeCase06"]},
+    {"id": 16105915830, "cases": ["ShapeCase18"]}
+  ]
+}

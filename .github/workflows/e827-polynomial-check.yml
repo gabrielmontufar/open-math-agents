@@ -22,11 +22,25 @@ jobs:
       contents: read
     outputs:
       groups: ${{ steps.groups.outputs.spec }}
+      prior_group_ids: ${{ steps.groups.outputs.group_ids }}
+      prior_interval_ids: ${{ steps.groups.outputs.interval_ids }}
     steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        if: >-
+          contains(github.event.head_commit.message, '[resume-cases]') ||
+          !contains(github.event.head_commit.message, '[reuse-common]')
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            validation/e827
+            validation/e827-polynomial
+            validation/e827-pair-weights
+            validation/e827-assembly
       - name: Select certificate groups
         id: groups
         env:
           INTERVAL_PILOT: ${{ contains(github.event.head_commit.message, '[intervals]') }}
+          RESUME_CASES: ${{ contains(github.event.head_commit.message, '[resume-cases]') }}
         shell: bash
         run: |
           set -euo pipefail
@@ -42,16 +56,12 @@ jobs:
               {"group":6,"cases":"ShapeCase07 ShapeCase03 ShapeCase17"}
             ]'
           fi
-          printf 'spec=%s\n' "$(jq -c . <<< "$groups")" >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        if: ${{ !contains(github.event.head_commit.message, '[reuse-common]') }}
-        with:
-          persist-credentials: false
-          sparse-checkout: |
-            validation/e827
-            validation/e827-polynomial
-            validation/e827-pair-weights
-            validation/e827-assembly
+          if [[ "$RESUME_CASES" == true ]]; then
+            python3 -B -S validation/e827-assembly/e827-case-artifacts.py plan \
+              "$groups" validation/e827-assembly/e827-case-cache.json "$GITHUB_OUTPUT"
+          else
+            printf 'spec=%s\n' "$(jq -c . <<< "$groups")" >> "$GITHUB_OUTPUT"
+          fi
       - name: Set up the pinned Lean project
         if: ${{ !contains(github.event.head_commit.message, '[reuse-common]') }}
         run: bash validation/e827-assembly/e827-assemble.sh setup
@@ -78,6 +88,7 @@ jobs:
           compression-level: 0
 
   cases:
+    if: needs.base.outputs.groups != '[]'
     needs: base
     name: Check refutations and geometry ${{ matrix.group }}
     runs-on: ubuntu-latest
@@ -130,10 +141,16 @@ jobs:
           compression-level: 0
 
   finish:
-    if: contains(github.event.head_commit.message, '[assemble]')
+    if: >-
+      ${{ !cancelled() && contains(github.event.head_commit.message, '[assemble]') &&
+      needs.base.result == 'success' &&
+      (needs.cases.result == 'success' || needs.cases.result == 'skipped') }}
     needs: [base, cases]
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    permissions:
+      actions: read
+      contents: read
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -146,23 +163,33 @@ jobs:
           name: e827-common
           path: ${{ runner.temp }}
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        if: needs.base.outputs.groups != '[]'
         with:
           pattern: e827-cases-*
-          path: ${{ runner.temp }}/case-results
+          path: ${{ runner.temp }}/case-results/current
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        if: needs.base.outputs.prior_group_ids != ''
+        with:
+          artifact-ids: ${{ needs.base.outputs.prior_group_ids }}
+          path: ${{ runner.temp }}/case-results/groups
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: gabrielmontufar/open-math-agents
+          run-id: 47914392995
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        if: needs.base.outputs.prior_interval_ids != ''
+        with:
+          artifact-ids: ${{ needs.base.outputs.prior_interval_ids }}
+          path: ${{ runner.temp }}/case-results/intervals
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: gabrielmontufar/open-math-agents
+          run-id: 47918264125
       - name: Assemble the conic theorems and audit their axioms
         shell: bash
         run: |
           set -euo pipefail
           tar -xzf "$RUNNER_TEMP/e827-common.tar.gz" -C "$WORK"
-          shopt -s nullglob
-          archives=("$RUNNER_TEMP/case-results"/e827-cases-*/*.tar.gz)
-          [[ "${#archives[@]}" == 18 ]]
-          for archive in "${archives[@]}"; do
-            tar -xzf "$archive" -C "$WORK"
-          done
-          for number in {01..18}; do
-            [[ -f "$WORK/ShapeCase${number}Combined.olean" ]]
-          done
+          python3 -B -S "$GITHUB_WORKSPACE/validation/e827-assembly/e827-case-artifacts.py" recover \
+            "$WORK" "$RUNNER_TEMP/case-results"
           cd "$OMA_FC"
           lake env bash "$GITHUB_WORKSPACE/validation/e827-assembly/e827-assemble.sh" finish
 
