@@ -147,7 +147,7 @@ private theorem opposite_side_squared_norm
     (hw : (wx-(ax+bx-cx))^2 + (wy-(ay+bY-cy))^2 = radiusSq)
     (hw' : (wx+(ax+bx-cx))^2 + (wy+(ay+bY-cy))^2 = radiusSq) :
     wx^2 + wy^2 = -(bx^2+bY^2) - 2*(ax*bx+ay*bY) := by
-  linear_combination (1/2:ℝ)*hw + (1/2:ℝ)*hw' - ha - (1/4:ℝ)*hb + (1/4:ℝ)*hb'
+  linear_combination (1/2:ℝ)*hw + (1/2:ℝ)*hw' - ha - (1/2:ℝ)*hb + (1/2:ℝ)*hb'
 
 /-- A point cannot lie on the unoccupied circles for both opposite-side pairs
 of a parallelogram when the two prescribed radii are its triangle radii. -/
@@ -165,10 +165,14 @@ theorem no_two_color_star (ax ay bx bY ux uy vx vy wx wy ra rb : ℝ)
     (hIndependent : ax * bY - ay * bx ≠ 0) : False := by
   have hA := opposite_side_squared_norm ax ay bx bY ux uy wx wy ra hua hub hub' hwa hwa'
   have hB := opposite_side_squared_norm (-bx) (-bY) ax ay vx vy wx wy rb hvb' hva hva' hwb hwb'
-  have hx2 : ax^2 = 0 := by nlinarith only [hA, hB, sq_nonneg wx, sq_nonneg wy,
-    sq_nonneg ax, sq_nonneg ay, sq_nonneg bx, sq_nonneg bY]
-  have hy2 : ay^2 = 0 := by nlinarith only [hA, hB, sq_nonneg wx, sq_nonneg wy,
-    sq_nonneg ax, sq_nonneg ay, sq_nonneg bx, sq_nonneg bY]
+  have hsum : 2*(wx^2+wy^2)+(ax^2+ay^2)+(bx^2+bY^2) = 0 := by
+    linear_combination hA + hB
+  have hx2 : ax^2 = 0 := by
+    nlinarith only [hsum, sq_nonneg wx, sq_nonneg wy, sq_nonneg ax,
+      sq_nonneg ay, sq_nonneg bx, sq_nonneg bY]
+  have hy2 : ay^2 = 0 := by
+    nlinarith only [hsum, sq_nonneg wx, sq_nonneg wy, sq_nonneg ax,
+      sq_nonneg ay, sq_nonneg bx, sq_nonneg bY]
   have hx : ax = 0 := by simpa using hx2
   have hy : ay = 0 := by simpa using hy2
   exact hIndependent (by simp [hx, hy])
