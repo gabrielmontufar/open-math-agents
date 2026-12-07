@@ -61,7 +61,7 @@ theorem radiusScore_lt_of_domination {a b c d e f : ℝ}
   · linarith only [h₁, h₂, reciprocalWeight_lt hc h, hW]
 
 /-- A tied pair of nested edges has smaller product on the outer edge. -/
-private theorem outer_product_lt_of_tie {a b c d p : ℝ}
+theorem outer_product_lt_of_tie {a b c d p : ℝ}
     (ha : 1 ≤ a) (hab : a < b) (hbc : b < c) (hcd : c < d) (hp : 1 ≤ p)
     (htie : radiusScore a d p = radiusScore b c p) : a*d < b*c := by
   have hb := ha.trans hab.le

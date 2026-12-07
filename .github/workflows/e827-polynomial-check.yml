@@ -1,4 +1,5 @@
-name: Verify the remaining seventeen polynomial refutations
+name: Verify six-point exclusions
+run-name: ${{ contains(github.event.head_commit.message, '[weights-only]') && 'Verify the forty-one pair-weight exclusions' || 'Verify the remaining seventeen polynomial refutations' }}
 on:
   push:
     branches: [codex/e827-polynomial-verify-20261207]
@@ -7,11 +8,13 @@ on:
       - validation/e827-polynomial/SparseRefutation.lean
       - validation/e827-polynomial/certificates.tar.gz
       - validation/e827-polynomial/export_refutation_chunks.py
+      - .github/workflows/e827-pair-weight-check.yml
+      - validation/e827-pair-weights/**
 permissions:
   contents: read
 jobs:
   check:
-    if: github.repository == 'gabrielmontufar/open-math-agents'
+    if: github.repository == 'gabrielmontufar/open-math-agents' && !contains(github.event.head_commit.message, '[weights-only]')
     runs-on: ubuntu-latest
     timeout-minutes: 42
     strategy:
@@ -71,3 +74,6 @@ jobs:
           lean -j 1 -M 5800 -s 262144 --root="$WORK" "${CASE}Combined.lean" | tee checked.log
           grep -Fx "'$CASE.impossible' depends on axioms: [propext, Classical.choice, Quot.sound]" checked.log
           LEAN_CHECK
+  check_weights:
+    if: github.repository == 'gabrielmontufar/open-math-agents' && contains(github.event.head_commit.message, '[weights-only]')
+    uses: ./.github/workflows/e827-pair-weight-check.yml

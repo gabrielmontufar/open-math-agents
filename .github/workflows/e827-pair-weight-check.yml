@@ -1,17 +1,13 @@
 name: Verify the pair-weight argument for six squares
 on:
-  push:
-    branches: [codex/e827-polynomial-verify-20261207]
-    paths:
-      - .github/workflows/e827-pair-weight-check.yml
-      - validation/e827-pair-weights/**
+  workflow_call:
 permissions:
   contents: read
 jobs:
   verify:
     if: github.repository == 'gabrielmontufar/open-math-agents'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     env:
       ELAN_HOME: /mnt/oma/elan
       OMA_FC: /mnt/oma/fc
@@ -23,6 +19,7 @@ jobs:
           sparse-checkout: |
             validation/e827
             validation/e827-pair-weights
+            validation/e827-polynomial
       - name: Set up the pinned Lean project
         id: setup
         shell: bash
@@ -31,7 +28,8 @@ jobs:
           sudo mkdir -p /mnt/oma
           sudo chown "$USER" /mnt/oma
           mkdir -p "$WORK"
-          cp "$GITHUB_WORKSPACE/validation/e827/RectangularHyperbolaRadius.lean" "$WORK/"
+          cp "$GITHUB_WORKSPACE/validation/e827/"{RectangularHyperbolaRadius,RectangularHyperbolaOrdering,RectangularHyperbolaCertificateBridge,HyperbolaCertificate,HyperbolaCertificateData}.lean "$WORK/"
+          cp "$GITHUB_WORKSPACE/validation/e827-polynomial/"{SixPointApex,SixPointCandidates}.lean "$WORK/"
           cp "$GITHUB_WORKSPACE/validation/e827-pair-weights/"*.lean "$WORK/"
           git init -q "$OMA_FC"
           git -C "$OMA_FC" fetch --depth 1 https://github.com/google-deepmind/formal-conjectures.git 9097e2f90e66d2f6244209cb1c07f7120d17ec53
@@ -51,7 +49,7 @@ jobs:
           cd "$WORK"
           lean -j 1 -M 5800 --root="$WORK" -o SixPointWeightCertificates.olean SixPointWeightCertificates.lean
           printf '\n#print axioms RichHyperbola.PairWeightWitness.contradiction\n' >> SixPointWeightSoundness.lean
-          lean -j 1 -M 5800 --root="$WORK" SixPointWeightSoundness.lean | tee soundness.log
+          lean -j 1 -M 5800 --root="$WORK" -o SixPointWeightSoundness.olean SixPointWeightSoundness.lean | tee soundness.log
           grep -Fx "'RichHyperbola.PairWeightWitness.contradiction' depends on axioms: [propext, Classical.choice, Quot.sound]" soundness.log
           LEAN_CHECK
       - name: Check the score decomposition and pair-weight comparisons
@@ -65,7 +63,30 @@ jobs:
           cd "$WORK"
           lean -j 1 -M 5800 --root="$WORK" -o RectangularHyperbolaRadius.olean RectangularHyperbolaRadius.lean
           printf '\n#print axioms RichHyperbola.log_radiusScore_pair_sum\n#print axioms RichHyperbola.pairLogWeight_increment_strict\n' >> SixPointPairWeightFacts.lean
-          lean -j 1 -M 5800 --root="$WORK" SixPointPairWeightFacts.lean | tee geometry.log
+          lean -j 1 -M 5800 --root="$WORK" -o SixPointPairWeightFacts.olean SixPointPairWeightFacts.lean | tee geometry.log
           grep -Fx "'RichHyperbola.log_radiusScore_pair_sum' depends on axioms: [propext, Classical.choice, Quot.sound]" geometry.log
           grep -Fx "'RichHyperbola.pairLogWeight_increment_strict' depends on axioms: [propext, Classical.choice, Quot.sound]" geometry.log
+          LEAN_CHECK
+      - name: Check each weighted pattern against its radius-score ties
+        shell: bash
+        run: |
+          set -euo pipefail
+          src="$GITHUB_WORKSPACE/validation/e827-pair-weights"
+          python3 -B -S "$src/export_pair_weight_rows.py" "$WORK/weight-rows.json"
+          printf '%s  %s\n' 69d44e092aeafd95c6092cd6fcf11177d258ace36e23decff48d6e7ea9ee2f8 "$WORK/weight-rows.json" | sha256sum --check --strict -
+          python3 -B -S "$src/export_pair_weight_proofs.py" "$WORK/weight-rows.json" "$WORK"
+          cd "$OMA_FC"
+          lake env bash -euo pipefail <<'LEAN_CHECK'
+          export LEAN_PATH="$WORK:$LEAN_PATH"
+          cd "$WORK"
+          for module in HyperbolaCertificate HyperbolaCertificateData RectangularHyperbolaOrdering \
+            RectangularHyperbolaCertificateBridge SixPointApex SixPointCandidates SixPointPairSemantics; do
+            lean -j 1 -M 5800 -s 262144 --root="$WORK" -o "$module.olean" "$module.lean"
+          done
+          while read -r module; do
+            printf '%s %s\n' "$(date -u +%FT%TZ)" "$module"
+            timeout --signal=TERM 120 lean -j 1 -M 5800 -s 262144 --root="$WORK" -o "$module.olean" "$module.lean"
+          done < weight-case-modules.txt
+          lean -j 1 -M 5800 -s 262144 --root="$WORK" SixPointAllWeightCases.lean | tee weights.log
+          grep -Fx "'RichHyperbola.weight_patterns_exhausted' depends on axioms: [propext, Classical.choice, Quot.sound]" weights.log
           LEAN_CHECK

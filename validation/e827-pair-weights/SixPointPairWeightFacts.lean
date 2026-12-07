@@ -103,4 +103,30 @@ theorem pairLogWeight_increment_strict {a b c d : ℝ}
       exact (lt_div_iff₀ c0).1 ratio
     exact step.trans_lt (sub_lt_sub_right (pairLogWeight_strict cr1 hc_r) _)
 
+/-- A product-order certificate may be expressed in logarithms of the products. -/
+theorem pairLogWeight_lt_of_log {a b : ℝ} (ha : 1 ≤ a) (hb : 1 ≤ b)
+    (h : Real.log a < Real.log b) : pairLogWeight a < pairLogWeight b :=
+  pairLogWeight_strict ha ((Real.log_lt_log_iff (zero_lt_one.trans_le ha) (zero_lt_one.trans_le hb)).1 h)
+
+theorem pairLogWeight_increment_of_logs {a b c d : ℝ}
+    (ha : 1 ≤ a) (hb : 1 ≤ b) (hc : 1 ≤ c) (hd : 1 ≤ d)
+    (interval : Real.log a < Real.log b) (base : Real.log a ≤ Real.log c)
+    (ratio : Real.log b - Real.log a ≤ Real.log d - Real.log c)
+    (strict : Real.log a < Real.log c ∨ Real.log b - Real.log a < Real.log d - Real.log c) :
+    pairLogWeight b - pairLogWeight a < pairLogWeight d - pairLogWeight c := by
+  have a0 := zero_lt_one.trans_le ha
+  have b0 := zero_lt_one.trans_le hb
+  have c0 := zero_lt_one.trans_le hc
+  have d0 := zero_lt_one.trans_le hd
+  have logRatioLe : Real.log (b/a) ≤ Real.log (d/c) := by
+    simpa only [Real.log_div b0.ne' a0.ne', Real.log_div d0.ne' c0.ne'] using ratio
+  have ratioLe := (Real.log_le_log_iff (div_pos b0 a0) (div_pos d0 c0)).1 logRatioLe
+  apply pairLogWeight_increment_strict ha ((Real.log_lt_log_iff a0 b0).1 interval)
+    ((Real.log_le_log_iff a0 c0).1 base) ratioLe
+  rcases strict with h | h
+  · exact Or.inl ((Real.log_lt_log_iff a0 c0).1 h)
+  · have logRatioLt : Real.log (b/a) < Real.log (d/c) := by
+      simpa only [Real.log_div b0.ne' a0.ne', Real.log_div d0.ne' c0.ne'] using h
+    exact Or.inr ((Real.log_lt_log_iff (div_pos b0 a0) (div_pos d0 c0)).1 logRatioLt)
+
 end RichHyperbola
