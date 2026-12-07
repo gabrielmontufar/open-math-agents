@@ -1,12 +1,13 @@
 import OMAStatements.S_arxiv_2502_09072
 import Mathlib
+open Finset
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_2502_09072.main := by
   intro n r s E _hE u v _hu _hv hrefine
   have h1 : E.filter (fun e => u e.1 < u e.2) =
       E.filter (fun e => v e.1 < v e.2) ∪ E.filter (fun e => v e.1 = v e.2 ∧ u e.1 < u e.2) := by
     ext e
-    simp only [Finset.mem_filter, Finset.mem_union]
+    simp only [mem_filter, mem_union]
     rcases lt_trichotomy (v e.1) (v e.2) with h | h | h
     · have := hrefine _ _ h
       tauto
@@ -23,17 +24,17 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2502_09072.main := by
         · exact absurd hv (ne_of_gt h)
   have hdisj : Disjoint (E.filter (fun e => v e.1 < v e.2))
       (E.filter (fun e => v e.1 = v e.2 ∧ u e.1 < u e.2)) := by
-    rw [Finset.disjoint_filter]
+    rw [disjoint_filter]
     intro e _ h1 h2
     exact (ne_of_lt h1) h2.1
-  rw [h1, Finset.card_union_of_disjoint hdisj]
+  rw [h1, card_union_of_disjoint hdisj]
   congr 1
-  rw [Finset.card_eq_sum_card_fiberwise (f := fun e => v e.1) (t := Finset.univ)
-    (fun _ _ => Finset.mem_univ _)]
-  refine Finset.sum_congr rfl (fun c _ => ?_)
-  rw [Finset.filter_filter]
+  rw [card_eq_sum_card_fiberwise (f := fun e => v e.1) (t := univ)
+    (fun _ _ => mem_univ _)]
+  refine sum_congr rfl (fun c _ => ?_)
+  rw [filter_filter]
   congr 1
-  refine Finset.filter_congr (fun e _ => ?_)
+  refine filter_congr (fun e _ => ?_)
   constructor
   · rintro ⟨⟨h1, h2⟩, h3⟩
     exact ⟨h3, h1 ▸ h3, h2⟩
