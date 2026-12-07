@@ -1,0 +1,82 @@
+name: Verify the six-point polynomial refutations
+on:
+  push:
+    branches: [codex/e827-polynomial-verify-20261207]
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.repository == 'gabrielmontufar/open-math-agents'
+    runs-on: ubuntu-latest
+    timeout-minutes: 42
+    env:
+      ELAN_HOME: /mnt/oma/elan
+      OMA_FC: /mnt/oma/fc
+      WORK: /mnt/oma/e827-polynomial
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: validation/e827-polynomial
+      - name: Set up the pinned Lean project
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo mkdir -p /mnt/oma
+          sudo chown "$USER" /mnt/oma
+          git init -q "$OMA_FC"
+          git -C "$OMA_FC" fetch --depth 1 https://github.com/google-deepmind/formal-conjectures.git 9097e2f90e66d2f6244209cb1c07f7120d17ec53
+          git -C "$OMA_FC" checkout --detach FETCH_HEAD
+          curl --fail --silent --show-error --location --retry 3 https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          bash "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none --no-modify-path
+          echo "$ELAN_HOME/bin" >> "$GITHUB_PATH"
+          cd "$OMA_FC"
+          "$ELAN_HOME/bin/lake" exe cache get
+      - name: Prepare and authenticate the certificate sources
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$WORK"
+          cp "$GITHUB_WORKSPACE/validation/e827-polynomial/SparseRefutation.lean" "$WORK/"
+          tar -xzf "$GITHUB_WORKSPACE/validation/e827-polynomial/certificates.tar.gz" -C "$WORK"
+          python3 - <<'PY'
+          import hashlib, json, os, re
+          from pathlib import Path
+          root = Path(os.environ["WORK"])
+          rows = json.loads((root / "manifest.json").read_text())
+          assert len(rows) == 18
+          assert len({x["module"] for x in rows}) == 18
+          for x in rows:
+              m = x["module"]
+              assert re.fullmatch(r"ShapeCase[0-9]{2}", m)
+              assert hashlib.sha256((root / (m + ".lean")).read_bytes()).hexdigest() == x["lean_sha256"]
+          rows.sort(key=lambda x: x["products"], reverse=True)
+          (root / "jobs.txt").write_text("".join(x["module"] + "\n" for x in rows))
+          PY
+      - name: Check all eighteen refutations in Lean
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$OMA_FC"
+          lake env bash -euo pipefail <<'LEAN_CHECK'
+          export LEAN_PATH="$WORK:$LEAN_PATH"
+          cd "$WORK"
+          lean -j 1 -M 5800 -s 262144 --root="$WORK" -o SparseRefutation.olean SparseRefutation.lean
+          while read -r module; do
+            printf '%s %s\n' "$(date -u +%FT%TZ)" "$module"
+            timeout --signal=TERM 240 lean -j 1 -M 5800 -s 262144 --root="$WORK" "$module.lean" 2>&1 | tee "$module.log"
+          done < jobs.txt
+          LEAN_CHECK
+          python3 - <<'PY'
+          import os, re
+          from pathlib import Path
+          root = Path(os.environ["WORK"])
+          results = []
+          for module in (root / "jobs.txt").read_text().splitlines():
+              result = (root / (module + ".log")).read_text()
+              line, = re.findall(r"^.* depends on axioms: \[(.*?)\]", result, re.MULTILINE)
+              axioms = set(filter(None, (a.strip() for a in line.split(","))))
+              assert axioms <= {"propext", "Classical.choice", "Quot.sound"}, (module, axioms)
+              results.append(module)
+          print(f"Verified {len(results)} sparse polynomial refutations with standard axioms.")
+          PY
