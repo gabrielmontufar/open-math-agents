@@ -86,8 +86,8 @@ theorem four_cycle_vertices_on_conic (ux uy vx vy s t : ℝ)
     cycleConic ux uy vx vy ((s * ux + t * vx) / 2) ((s * uy + t * vy) / 2) = 0 := by
   unfold cycleConic
   linear_combination
-    (vx^2 + vy^2) * ((ux * vx + uy * vy)^2 - (ux^2 + uy^2)^2) * hs +
-    (ux^2 + uy^2) * ((vx^2 + vy^2)^2 - (ux * vx + uy * vy)^2) * ht
+    (-(ux^2 + uy^2) * (ux * vy - uy * vx)^2) * hs +
+    ((vx^2 + vy^2) * (ux * vy - uy * vx)^2) * ht
 
 /-- Nonparallel sides make the homogeneous quadratic part nonzero. -/
 theorem cycle_conic_nonzero (ux uy vx vy : ℝ) (hdet : ux * vy - uy * vx ≠ 0) :
