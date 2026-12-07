@@ -1,5 +1,6 @@
 import OMAStatements.S_mo_129506
 import Mathlib
+open Real
 
 /-!
 A tail probability `x ↦ P (f (X t) > x)` is nonincreasing, but `g x = x ^ (-α) * log x` is not
@@ -21,21 +22,21 @@ theorem OMA.solution : type_of% @OMA.S_mo_129506.main := by
     have h1 : α * s ≤ |α| * s := mul_le_mul_of_nonneg_right (le_abs_self α) hs0.le
     linarith
   have ht : T / 2 ∈ Set.Ioo 0 T := ⟨by linarith, by linarith⟩
-  have hx1 : 1 < Real.exp s := by
-    rw [← Real.exp_zero]
-    exact Real.exp_lt_exp.mpr hs0
-  have hx2 : 1 < Real.exp (2 * s) := by
-    rw [← Real.exp_zero]
-    exact Real.exp_lt_exp.mpr (by linarith)
-  have h1 := hall (T / 2) ht (Real.exp s) hx1
-  have h2 := hall (T / 2) ht (Real.exp (2 * s)) hx2
-  have hmono : P.real {ω | Real.exp (2 * s) < f (X (T / 2) ω)} ≤
-      P.real {ω | Real.exp s < f (X (T / 2) ω)} := by
+  have hx1 : 1 < exp s := by
+    rw [← exp_zero]
+    exact exp_lt_exp.mpr hs0
+  have hx2 : 1 < exp (2 * s) := by
+    rw [← exp_zero]
+    exact exp_lt_exp.mpr (by linarith)
+  have h1 := hall (T / 2) ht (exp s) hx1
+  have h2 := hall (T / 2) ht (exp (2 * s)) hx2
+  have hmono : P.real {ω | exp (2 * s) < f (X (T / 2) ω)} ≤
+      P.real {ω | exp s < f (X (T / 2) ω)} := by
     refine measureReal_mono (fun ω hω => ?_) (measure_ne_top _ _)
-    exact lt_trans (Real.exp_lt_exp.mpr (by linarith)) hω
-  rw [h1, h2, Real.log_exp, Real.log_exp, ← Real.exp_mul, ← Real.exp_mul] at hmono
+    exact lt_trans (exp_lt_exp.mpr (by linarith)) hω
+  rw [h1, h2, log_exp, log_exp, ← exp_mul, ← exp_mul] at hmono
   have e2 : 2 * s * -α = s * -α + s * -α := by ring
-  rw [e2, Real.exp_add] at hmono
-  have hE : s * -α + 1 ≤ Real.exp (s * -α) := Real.add_one_le_exp _
-  have hEpos : 0 < Real.exp (s * -α) := Real.exp_pos _
-  nlinarith [mul_pos (mul_pos hEpos hs0) (show 0 < 2 * Real.exp (s * -α) - 1 by linarith)]
+  rw [e2, exp_add] at hmono
+  have hE : s * -α + 1 ≤ exp (s * -α) := add_one_le_exp _
+  have hEpos : 0 < exp (s * -α) := exp_pos _
+  nlinarith [mul_pos (mul_pos hEpos hs0) (show 0 < 2 * exp (s * -α) - 1 by linarith)]
