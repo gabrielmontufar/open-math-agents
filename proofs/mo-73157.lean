@@ -1,14 +1,15 @@
 import OMAStatements.S_mo_73157
 import Mathlib
+open Real Set
 open OMA.S_mo_73157
 theorem OMA.solution : type_of% @OMA.S_mo_73157.main := by
   intro A h
-  have hs := Real.sq_sqrt (show 0 ≤ A / 2 by linarith)
-  have hn := Real.sqrt_nonneg (A / 2)
-  have hw : 1 < 2 * Real.sqrt (A/2) := by nlinarith
+  have hs := sq_sqrt (show 0 ≤ A / 2 by linarith)
+  have hn := sqrt_nonneg (A / 2)
+  have hw : 1 < 2 * √ (A/2) := by nlinarith
   refine ⟨?_, ?_, ?_, ?_⟩
   · ext p
-    simp only [Set.mem_setOf_eq, Set.mem_insert_iff, Set.mem_singleton_iff]
+    simp only [mem_setOf_eq, mem_insert_iff, mem_singleton_iff]
     constructor
     · intro hp
       have hz : (p+1)*(p-1)=0 := by nlinarith
@@ -25,12 +26,12 @@ theorem OMA.solution : type_of% @OMA.S_mo_73157.main := by
       have hh := (((hp.pow 3).div_const 3).sub hp).add (((hq.sub (hasDerivAt_id t)).cos).const_mul A)
       change HasDerivAt f _ t at hh
       convert hh using 1
-      change (0:ℝ) = (3 * p t ^ (3-1:ℕ) * (A * Real.sin (q t-t)) / 3 - A * Real.sin (q t-t)) + A * (-Real.sin (q t-t) * (p t^2-1))
+      change (0:ℝ) = (3 * p t ^ (3-1:ℕ) * (A * sin (q t-t)) / 3 - A * sin (q t-t)) + A * (-sin (q t-t) * (p t^2-1))
       ring
     have hc (t : ℝ) : f t = f 0 := is_const_of_deriv_eq_zero (fun x => (hd x).differentiableAt) (fun x => (hd x).deriv) t 0
     refine ⟨hc, ?_⟩
-    have hp (k : ℕ) : energy A 0 (q (k*(2*Real.pi))) (p (k*(2*Real.pi))) = f 0 := by
-      rw [← hc (k*(2*Real.pi))]; simp [f, energy, Real.cos_sub_nat_mul_two_pi]
+    have hp (k : ℕ) : energy A 0 (q (k*(2*π))) (p (k*(2*π))) = f 0 := by
+      rw [← hc (k*(2*π))]; simp [f, energy, cos_sub_nat_mul_two_pi]
     rintro ⟨n,m,hn,hm⟩
     rw [hp] at hn hm
     linarith
