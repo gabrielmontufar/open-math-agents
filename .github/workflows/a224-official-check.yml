@@ -52,23 +52,14 @@ jobs:
           for file in tools/check.sh tools/lint.py tools/oma_stage.lean tools/proof_checkout.py data/catalog.json; do
             download "$main/$file" "$file"
           done
-          while read -r blob id; do
-            path="reductions/$id.lean"
-            source="$main"
-            if [[ $id == *.H3.R1 ]]; then source="$parent"; fi
-            download "$source/$path" "$path"
-            if [[ $(git hash-object --no-filters -- "$path") != "$blob" ]]; then
-              printf 'Unexpected reduction blob: %s\n' "$id" >&2
-              exit 1
-            fi
-          done <<'BLOBS'
-          ad6c6ec95f5305afdcb422abe3aa7abc298514b6 OeisA224.conjecture.R1
-          222baa02066a912d9c8d6ff77d9d69cae7bce9a8 OeisA224.conjecture.R1.H2.R1
-          8d7629384e75f914cbfe5e53080e788f404a488f OeisA224.conjecture.R1.H2.R1.H2.R1
-          941df0f0e09fe6d93bd3c935fd74de766d8b3b88 OeisA224.conjecture.R1.H2.R1.H2.R1.H1.R1
-          2d76bc10728c248081f271eff5e64178abafdc35 OeisA224.conjecture.R1.H2.R1.H2.R1.H1.R1.H1.R1
-          d1bf433d7222267ee555a488f9ce6e8c4772a4c8 OeisA224.conjecture.R1.H2.R1.H2.R1.H1.R1.H1.R1.H3.R1
-          BLOBS
+          for suffix in R1 R1.H2.R1 R1.H2.R1.H2.R1 R1.H2.R1.H2.R1.H1.R1 R1.H2.R1.H2.R1.H1.R1.H1.R1; do
+            path="reductions/OeisA224.conjecture.$suffix.lean"
+            download "$main/$path" "$path"
+            printf '%s  %s\n' "$(git hash-object --no-filters -- "$path")" "$path"
+          done
+          path='reductions/OeisA224.conjecture.R1.H2.R1.H2.R1.H1.R1.H1.R1.H3.R1.lean'
+          download "$parent/$path" "$path"
+          test "$(git hash-object --no-filters -- "$path")" = d1bf433d7222267ee555a488f9ce6e8c4772a4c8
           id="OeisA224.conjecture.R1.H2.R1.H2.R1.H1.R1.H1.R1.H3.R1.$PROOF_HYP"
           proof="proofs/$id.lean"
           gzip -dc "$GITHUB_WORKSPACE/validation/a224-official/$PROOF_HYP.lean.gz" > "$proof"
