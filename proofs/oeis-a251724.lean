@@ -1,4 +1,5 @@
 import OMAStatements.S_oeis_a251724
+open Finset
 
 open OMA.S_oeis_a251724
 
@@ -22,20 +23,20 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a251724.main := by
       · subst i
         exact ⟨5, by decide, by norm_num [p, primeAt], by norm_num [q, primeAt]⟩
       · have hc := hb i (Nat.pos_of_ne_zero hz)
-        obtain ⟨r, hm⟩ := Finset.card_pos.mp (lt_of_lt_of_le (by decide : 0 < 4) hc)
-        obtain ⟨hI, hr⟩ := Finset.mem_filter.mp hm
-        exact ⟨r, hr, (Finset.mem_Ioo.mp hI).1, (Finset.mem_Ioo.mp hI).2⟩
+        obtain ⟨r, hm⟩ := card_pos.mp (lt_of_lt_of_le (by decide : 0 < 4) hc)
+        obtain ⟨hI, hr⟩ := mem_filter.mp hm
+        exact ⟨r, hr, (mem_Ioo.mp hI).1, (mem_Ioo.mp hI).2⟩
   obtain ⟨r, hr, hpr, hrq⟩ := hw
   change ((Finset.Icc p (p^2)).filter Nat.Prime).card ≤
     ((Finset.Icc q (q^2)).filter Nat.Prime).card
-  apply Finset.card_le_card_of_injOn (fun x => if x = p then r else x)
+  apply card_le_card_of_injOn (fun x => if x = p then r else x)
   · intro x hx
-    simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_Icc] at hx ⊢
+    simp only [mem_coe, mem_filter, mem_Icc] at hx ⊢
     have := hprime.two_le
     have := Nat.pow_le_pow_left hlt.le 2
     split_ifs
     · exact ⟨⟨hnext hr (by nlinarith), hrq.le⟩, hr⟩
     · exact ⟨⟨hnext hx.2 (by omega), by omega⟩, hx.2⟩
   · intro x hx y hy hxy
-    simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_Icc] at hx hy hxy
+    simp only [mem_coe, mem_filter, mem_Icc] at hx hy hxy
     split_ifs at hxy <;> omega
