@@ -34,8 +34,7 @@ jobs:
           sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none --no-modify-path
           echo "$ELAN_HOME/bin" >> "$GITHUB_PATH"
           cd "$OMA_FC"
-          "$ELAN_HOME/bin/lake" exe cache get Mathlib.Analysis.InnerProductSpace.PiL2 Mathlib.Analysis.Real.Sqrt Mathlib.Data.Finset.Powerset Mathlib.Data.Finset.Sort Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional Mathlib.Tactic.FieldSimp Mathlib.Tactic.LinearCombination Mathlib.Tactic.Linarith Mathlib.Tactic.NormNum Mathlib.Tactic.Ring ||
-            "$ELAN_HOME/bin/lake" exe cache get
+          "$ELAN_HOME/bin/lake" exe cache get
       - name: Verify the radius identity and comparisons
         shell: bash
         run: |
@@ -75,3 +74,32 @@ jobs:
               if set(axiom_list[1:-1].split(', ')) - allowed:
                   sys.exit(f'Unexpected axiom for {name}: {axiom_list}')
           PY
+      - name: Check the exact H1 submission file
+        shell: bash
+        run: |
+          set -euo pipefail
+          root=/mnt/oma/e827-project-check
+          main='https://raw.githubusercontent.com/lefttosolve2/open-math-agents/c7d5d217d848696320e0b95815a2505311b98cee'
+          parent='https://raw.githubusercontent.com/dennisjtaylor/open-math-agents/0e505a5e67f441356b5d4f097e13c61333fe3bcf'
+          id=Erdos827.erdos_827.variants.n_five_le
+          reduction="$id.R1.H3.R3.H1.R1.H2.R1.H3.R2"
+          proof="proofs/$reduction.H1.lean"
+          mkdir -p "$root/tools" "$root/data" "$root/reductions" "$root/proofs"
+          cd "$root"
+          for file in tools/check.sh tools/lint.py tools/oma_stage.lean tools/proof_checkout.py data/catalog.json; do
+            curl -fsSL --retry 3 "$main/$file" -o "$file"
+          done
+          for suffix in R1 R1.H3.R3 R1.H3.R3.H1.R1 R1.H3.R3.H1.R1.H2.R1; do
+            file="reductions/$id.$suffix.lean"
+            curl -fsSL --retry 3 "$main/$file" -o "$file"
+          done
+          file="reductions/$reduction.lean"
+          curl -fsSL --retry 3 "$parent/$file" -o "$file"
+          test "$(git hash-object --no-filters -- "$file")" = 932f968ff3945ad5cc6489af16f80f6478421a69
+          cp "$GITHUB_WORKSPACE/validation/e827/submission/$proof" "$proof"
+          echo "4c03b0c968addbcb470fac54671d6a6df2a2a6b1bb47686886a8fdf70c2ed767  $proof" | sha256sum -c -
+          result="$RUNNER_TEMP/e827-h1-verdict.json"
+          rc=0
+          bash tools/check.sh "$proof" "$result" || rc=$?
+          if [[ -s "$result" ]]; then cat "$result"; fi
+          exit "$rc"
