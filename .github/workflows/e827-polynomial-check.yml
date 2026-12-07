@@ -11,13 +11,38 @@ env:
 
 jobs:
   base:
-    if: github.repository == 'gabrielmontufar/open-math-agents' && contains(github.event.head_commit.message, '[assemble]')
+    if: >-
+      github.repository == 'gabrielmontufar/open-math-agents' &&
+      (contains(github.event.head_commit.message, '[assemble]') ||
+       contains(github.event.head_commit.message, '[intervals]'))
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
       actions: read
       contents: read
+    outputs:
+      groups: ${{ steps.groups.outputs.spec }}
     steps:
+      - name: Select certificate groups
+        id: groups
+        env:
+          INTERVAL_PILOT: ${{ contains(github.event.head_commit.message, '[intervals]') }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$INTERVAL_PILOT" == true ]]; then
+            groups='[{"group":7,"cases":"ShapeCase06"},{"group":8,"cases":"ShapeCase18"}]'
+          else
+            groups='[
+              {"group":1,"cases":"ShapeCase10 ShapeCase11 ShapeCase08"},
+              {"group":2,"cases":"ShapeCase16 ShapeCase06 ShapeCase09"},
+              {"group":3,"cases":"ShapeCase04 ShapeCase18 ShapeCase05"},
+              {"group":4,"cases":"ShapeCase01 ShapeCase14 ShapeCase13"},
+              {"group":5,"cases":"ShapeCase02 ShapeCase15 ShapeCase12"},
+              {"group":6,"cases":"ShapeCase07 ShapeCase03 ShapeCase17"}
+            ]'
+          fi
+          printf 'spec=%s\n' "$(jq -c . <<< "$groups")" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         if: ${{ !contains(github.event.head_commit.message, '[reuse-common]') }}
         with:
@@ -61,19 +86,7 @@ jobs:
       fail-fast: false
       max-parallel: 4
       matrix:
-        include:
-          - group: 1
-            cases: ShapeCase10 ShapeCase11 ShapeCase08
-          - group: 2
-            cases: ShapeCase16 ShapeCase06 ShapeCase09
-          - group: 3
-            cases: ShapeCase04 ShapeCase18 ShapeCase05
-          - group: 4
-            cases: ShapeCase01 ShapeCase14 ShapeCase13
-          - group: 5
-            cases: ShapeCase02 ShapeCase15 ShapeCase12
-          - group: 6
-            cases: ShapeCase07 ShapeCase03 ShapeCase17
+        include: ${{ fromJSON(needs.base.outputs.groups) }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -97,16 +110,27 @@ jobs:
           tar -xzf "$RUNNER_TEMP/e827-common.tar.gz" -C "$WORK"
           read -r -a cases <<< "$CASE_MODULES"
           cd "$OMA_FC"
-          lake env bash "$GITHUB_WORKSPACE/validation/e827-assembly/e827-assemble.sh" cases "${cases[@]}"
+          mkdir -p "$RUNNER_TEMP/case-results"
+          failed=0
+          for shape in "${cases[@]}"; do
+            if lake env bash "$GITHUB_WORKSPACE/validation/e827-assembly/e827-assemble.sh" cases "$shape"; then
+              mv "$RUNNER_TEMP/e827-cases.tar.gz" "$RUNNER_TEMP/case-results/$shape.tar.gz"
+            else
+              failed=1
+            fi
+          done
+          exit "$failed"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: ${{ !cancelled() }}
         with:
           name: e827-cases-${{ matrix.group }}
-          path: ${{ runner.temp }}/e827-cases.tar.gz
-          if-no-files-found: error
+          path: ${{ runner.temp }}/case-results/*.tar.gz
+          if-no-files-found: ignore
           retention-days: 3
           compression-level: 0
 
   finish:
+    if: contains(github.event.head_commit.message, '[assemble]')
     needs: [base, cases]
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -130,8 +154,14 @@ jobs:
         run: |
           set -euo pipefail
           tar -xzf "$RUNNER_TEMP/e827-common.tar.gz" -C "$WORK"
-          for group in {1..6}; do
-            tar -xzf "$RUNNER_TEMP/case-results/e827-cases-$group/e827-cases.tar.gz" -C "$WORK"
+          shopt -s nullglob
+          archives=("$RUNNER_TEMP/case-results"/e827-cases-*/*.tar.gz)
+          [[ "${#archives[@]}" == 18 ]]
+          for archive in "${archives[@]}"; do
+            tar -xzf "$archive" -C "$WORK"
+          done
+          for number in {01..18}; do
+            [[ -f "$WORK/ShapeCase${number}Combined.olean" ]]
           done
           cd "$OMA_FC"
           lake env bash "$GITHUB_WORKSPACE/validation/e827-assembly/e827-assemble.sh" finish

@@ -66,6 +66,8 @@ def shape_row_proof(label, model, cap, interval, caps):
     else:
         return comparison_row_proof(label, model)
     denominator = bound.denominator
+    if denominator == 1:
+        return ["    apply sub_nonneg.mpr", f"    simpa only [one_mul] using ({auxiliary})"]
     return ["    apply sub_nonneg.mpr",
             f"    simpa only [mul_comm] using (le_div_iff₀ (by norm_num : (0 : ℝ) < {denominator})).1",
             f"      ({auxiliary})"]
@@ -96,12 +98,12 @@ def comparison_row_proof(label, model):
              else "    apply shapeCubicNumerator_neg_nonneg (by positivity)"]
     if kind == "interval lower":
         lines.extend([f"    exact clearedShapeCubic_lower {args} {positives} positive_0 shape_order_{i}",
-                      f"      (by positivity) (by simpa only [div_div] using band_scale_lower) (y_positive {k})",
+                      f"      (by positivity) (by simpa only [div_div, one_mul] using band_scale_lower) (y_positive {k})",
                       f"      (y_increasing.monotone (by decide)) normalized_tie_{i}"])
     else:
         upper = "scale_upper" if kind == "scale upper" else "band_scale_upper"
         lines.extend([f"    exact clearedShapeCubic_upper {args} {positives} positive_0 shape_order_{i}",
-                      f"      (by simpa only [div_div] using {upper}) (y_increasing.monotone (by decide)) normalized_tie_{i}"])
+                      f"      (by simpa only [div_div, one_mul] using {upper}) (y_increasing.monotone (by decide)) normalized_tie_{i}"])
     return lines
 
 
