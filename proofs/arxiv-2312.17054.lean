@@ -1,4 +1,5 @@
 import OMAStatements.S_arxiv_2312_17054
+open Finset List
 
 /-!
 Disproof of arxiv-2312.17054 as formalized. The statement does not bound the length of the
@@ -8,13 +9,13 @@ is false. This does not touch the paper's Conjecture 1.2; adding the hypothesis
 (parts i).length <= k^(d-1) would repair the formal statement.
 -/
 
-theorem OMA.rep17_ok : (List.replicate 17 1).sum = 17 ∧ (List.replicate 17 1).Pairwise (· ≥ ·) ∧
-    ∀ r ∈ List.replicate 17 1, 0 < r ∧ r ≤ 4 :=
+theorem OMA.rep17_ok : (replicate 17 1).sum = 17 ∧ (replicate 17 1).Pairwise (· ≥ ·) ∧
+    ∀ r ∈ replicate 17 1, 0 < r ∧ r ≤ 4 :=
   ⟨by decide, by decide, by decide⟩
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_arxiv_2312_17054.main) := by
   intro h
-  have H := h 3 4 17 (fun _ => List.replicate 17 1) le_rfl ⟨1, rfl⟩ ⟨2, rfl⟩ (by norm_num)
+  have H := h 3 4 17 (fun _ => replicate 17 1) le_rfl ⟨1, rfl⟩ ⟨2, rfl⟩ (by norm_num)
     (fun _ => OMA.rep17_ok)
   simp only [OMA.S_arxiv_2312_17054.UnimodalOn] at H
   obtain ⟨t, h1, h2, -, -⟩ := H
@@ -25,5 +26,5 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_arxiv_2312_17054.main) := by
     norm_num at hB1 hA2
     omega
   refine key _ _ ?_ ?_ h1 h2
-  · exact Finset.le_sup_of_le (Finset.mem_univ (0 : Fin 3)) (by decide)
-  · exact Nat.eq_zero_of_le_zero ((Finset.inf'_le _ (Finset.mem_univ (0 : Fin 3))).trans (by decide))
+  · exact le_sup_of_le (mem_univ (0 : Fin 3)) (by decide)
+  · exact Nat.eq_zero_of_le_zero ((inf'_le _ (mem_univ (0 : Fin 3))).trans (by decide))
