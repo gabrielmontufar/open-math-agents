@@ -173,7 +173,8 @@ theorem seven_normalized_scores_rainbow {x : ℕ → ℝ}
     (hincreases : ∀ {i j}, i < j → j < 7 → x i < x j)
     (hone : ∀ i < 7, 1 ≤ x i) :
     ∃ s ∈ fiveSets, Rainbow (codedScore x) s :=
-  seven_points_rainbow (fun h₁ h₂ => lt_trans h₁ h₂) lt_irrefl
+  seven_points_rainbow (lt := fun a b : ℝ => a < b) (v := codedScore x)
+    (fun {a b c} (hab : a < b) (hbc : b < c) => hab.trans hbc) (fun z => lt_irrefl z)
     (codedScore_obeys hincreases hone) (codedScore_crossing hincreases hone)
 
 /-- A circle of radius `r` through the three normalized points encoded by `n`. -/

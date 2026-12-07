@@ -80,7 +80,7 @@ private theorem outer_product_lt_of_tie {a b c d p : ℝ}
   have hed : e ≤ d := (div_le_iff₀ ha₀).2 (by simpa only [mul_comm d a] using h)
   have hae : a*e = b*c := by
     dsimp only [e]
-    field_simp [ha₀.ne'] <;> ring
+    field_simp [ha₀.ne']
   have hbalance :
       reciprocalWeight a + reciprocalWeight e - reciprocalWeight b - reciprocalWeight c =
         (b-a)*(c-a)/a*(1+(b*c)⁻¹) := by
