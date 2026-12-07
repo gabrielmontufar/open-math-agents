@@ -76,7 +76,7 @@ theorem codedScore_at_apex (x : ℕ → ℝ) {a b p : ℕ} (ha : a < 7) (hb : b 
     codedScore x (sortCode p a b) = radiusScore (x a) (x b) (x p) :=
   (codedScore_of_sortCode x hp ha hb).trans (radiusScore_cycle (x p) (x a) (x b))
 
-private theorem codedScore_obeys {x : ℕ → ℝ}
+theorem codedScore_obeys {x : ℕ → ℝ}
     (hincreases : ∀ {i j}, i < j → j < 7 → x i < x j)
     (hone : ∀ i < 7, 1 ≤ x i) :
     obeys (· < ·) (codedScore x) dominates := by
@@ -157,7 +157,7 @@ private theorem fiveSets_increasing {s : Five} (hs : s ∈ fiveSets) :
     decide +kernel
   exact of_decide_eq_true (List.all_eq_true.mp h s hs)
 
-private theorem codedScore_crossing {x : ℕ → ℝ}
+theorem codedScore_crossing {x : ℕ → ℝ}
     (hincreases : ∀ {i j}, i < j → j < 7 → x i < x j)
     (hone : ∀ i < 7, 1 ≤ x i) :
     crossing (· < ·) (codedScore x) := by
@@ -196,24 +196,39 @@ private theorem triples_increasing {s : Five} {n : ℕ}
     decide +kernel
   exact of_decide_eq_true (List.all_eq_true.mp (List.all_eq_true.mp h s hs) n hn)
 
-private theorem score_of_codedCircle {t : ℕ → ℝ} {n : ℕ} {r : ℝ}
-    (hincreases : ∀ {i j}, i < j → j < 7 → (t i)^2 < (t j)^2)
-    (hone : ∀ i < 7, 1 ≤ (t i)^2)
-    (hij : n/49 < n/7%7) (hjk : n/7%7 < n%7) (hc : codedCircle t n r) :
+private theorem score_of_codedCircle {t : ℕ → ℝ} {k n : ℕ} {r : ℝ}
+    (hincreases : ∀ {i j}, i < j → j < k → (t i)^2 < (t j)^2)
+    (hone : ∀ i < k, 1 ≤ (t i)^2)
+    (hij : n/49 < n/7%7) (hjk : n/7%7 < n%7) (hk : n%7 < k) (hc : codedCircle t n r) :
     4*r^2 = codedScore (fun i => (t i)^2) n := by
-  have hk : n%7 < 7 := Nat.mod_lt _ (by decide)
   have hj := hjk.trans hk
   have hi := hij.trans hj
-  have nz {i : ℕ} (h : i < 7) : t i ≠ 0 := by
+  have nz {i : ℕ} (h : i < k) : t i ≠ 0 := by
     intro hz
     have himpossible : (1 : ℝ) ≤ 0 := by simpa [hz] using hone i h
     exact (not_le_of_gt zero_lt_one) himpossible
-  have different {i j : ℕ} (hij' : i < j) (hj' : j < 7) : t i ≠ t j := by
+  have different {i j : ℕ} (hij' : i < j) (hj' : j < k) : t i ≠ t j := by
     intro hsame
     exact (ne_of_lt (hincreases hij' hj')) (congrArg (fun u : ℝ => u^2) hsame)
   obtain ⟨c, hI, hJ, hK⟩ := hc
   exact radiusScore_of_plane_circle (nz hi) (nz hj) (nz hk)
     (different hij hj) (different (hij.trans hjk) hk) (different hjk hk) hI hJ hK
+
+/-- For sorted squared coordinates, pairwise distinct scores give pairwise
+distinct circle radii through the encoded triples. -/
+theorem normalized_radii_of_scores {t : ℕ → ℝ} {k : ℕ} {s : Five}
+    (hincreases : ∀ {i j}, i < j → j < k → (t i)^2 < (t j)^2)
+    (hone : ∀ i < k, 1 ≤ (t i)^2) (hs : s ∈ fiveSets)
+    (bounded : ∀ n ∈ triplesOf s, n%7 < k)
+    (rainbow : Rainbow (codedScore (fun i => (t i)^2)) s) :
+    ∀ u ∈ triplesOf s, ∀ w ∈ triplesOf s, ∀ r : ℝ,
+      codedCircle t u r → codedCircle t w r → u = w := by
+  intro u hu w hw r hU hW
+  obtain ⟨hu₁, hu₂⟩ := triples_increasing hs hu
+  obtain ⟨hw₁, hw₂⟩ := triples_increasing hs hw
+  have hsu := score_of_codedCircle hincreases hone hu₁ hu₂ (bounded u hu) hU
+  have hsw := score_of_codedCircle hincreases hone hw₁ hw₂ (bounded w hw) hW
+  exact rainbow u hu w hw (hsu.symm.trans hsw)
 
 /-- Five of the seven normalized points have pairwise distinct triangle circumradii. -/
 theorem seven_normalized_radii_rainbow {t : ℕ → ℝ}
@@ -222,13 +237,7 @@ theorem seven_normalized_radii_rainbow {t : ℕ → ℝ}
     ∃ s ∈ fiveSets, ∀ u ∈ triplesOf s, ∀ w ∈ triplesOf s, ∀ r : ℝ,
       codedCircle t u r → codedCircle t w r → u = w := by
   obtain ⟨s, hs, hRainbow⟩ := seven_normalized_scores_rainbow hincreases hone
-  refine ⟨s, hs, ?_⟩
-  intro u hu w hw r hU hW
-  obtain ⟨hu₁, hu₂⟩ := triples_increasing hs hu
-  obtain ⟨hw₁, hw₂⟩ := triples_increasing hs hw
-  have hsu := score_of_codedCircle hincreases hone hu₁ hu₂ hU
-  have hsw := score_of_codedCircle hincreases hone hw₁ hw₂ hW
-  exact hRainbow u hu w hw (hsu.symm.trans hsw)
+  exact ⟨s, hs, normalized_radii_of_scores hincreases hone hs (fun n _ => Nat.mod_lt n (by decide)) hRainbow⟩
 
 
 end RichHyperbola

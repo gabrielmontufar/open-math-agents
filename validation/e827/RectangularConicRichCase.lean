@@ -60,10 +60,10 @@ private theorem degenerate_card_le_four {Z : Finset Plane} {a b cx cy : ℝ}
     Finset.card_filter_add_card_filter_not (s := Z) (fun p => centeredFrame a b cx cy p 0 = 0)
   omega
 
-/-- Thirteen points on a rectangular conic with the stated center and line bounds have a
-five-point subset with distinct circumradii. -/
-theorem thirteen_on_rectangular_conic {Z : Finset Plane}
-    (hsize : 13 ≤ Z.card)
+/-- Transfer a selector on ordered squares to a rectangular conic with the
+stated center and line bounds. -/
+theorem on_rectangular_conic_with_selector {Z : Finset Plane} {n : ℕ}
+    (hn : 3 ≤ n) (solve : NormalizedScoreSelector n) (hsize : 2*n-1 ≤ Z.card)
     (hline : ∀ c v : Plane, ∀ S ⊆ Z,
       (∀ p ∈ S, ∃ t : ℝ, p = c + t • v) → S.card ≤ 2)
     {A B D E F : ℝ} (hAB : A ≠ 0 ∨ B ≠ 0)
@@ -84,7 +84,8 @@ theorem thirteen_on_rectangular_conic {Z : Finset Plane}
     omega
   · obtain ⟨T, scale, hscale, hdist, hunit, hopp⟩ :=
       normalize_product_level (cx := cx) (cy := cy) hN hk
-    refine thirteen_on_unit_product hsize hscale hdist (fun p hp => hunit p (hprod p hp)) ?_
+    refine on_unit_product_with_selector (by omega : 0 < n) solve hsize hscale hdist
+      (fun p hp => hunit p (hprod p hp)) ?_
     intro p hp q hq hne hsum
     obtain ⟨hx, hy⟩ := hopp p q hsum.1 hsum.2
     have hAB2 := (conic_discriminant_pos hAB).ne'
@@ -97,6 +98,20 @@ theorem thirteen_on_rectangular_conic {Z : Finset Plane}
       dsimp only [cy, conicCenterY]
       field_simp [hAB2] <;> ring
     exact (hcenter p hp q hq hne).elim (fun h => h hX) (fun h => h hY)
+
+/-- Thirteen points on a rectangular conic with the stated center and line bounds have a
+five-point subset with distinct circumradii. -/
+theorem thirteen_on_rectangular_conic {Z : Finset Plane}
+    (hsize : 13 ≤ Z.card)
+    (hline : ∀ c v : Plane, ∀ S ⊆ Z,
+      (∀ p ∈ S, ∃ t : ℝ, p = c + t • v) → S.card ≤ 2)
+    {A B D E F : ℝ} (hAB : A ≠ 0 ∨ B ≠ 0)
+    (hcurve : ∀ p ∈ Z, conicValue A B D E F (p 0) (p 1) = 0)
+    (hcenter : ∀ p ∈ Z, ∀ q ∈ Z, p ≠ q →
+      (A^2+B^2)*(p 0+q 0)+(A*D+B*E) ≠ 0 ∨
+      (A^2+B^2)*(p 1+q 1)-(A*E-B*D) ≠ 0) :
+    ∃ Y ⊆ Z, Y.card = 5 ∧ hasDistinctCircumradii Y :=
+  on_rectangular_conic_with_selector (by decide : 3 ≤ 7) seven_score_selector hsize hline hAB hcurve hcenter
 
 private theorem line_card_bound {X Z : Finset Plane} (hZX : Z ⊆ X)
     (hnocol : ∀ ⦃p q r : Plane⦄, p ∈ X → q ∈ X → r ∈ X →
@@ -124,6 +139,21 @@ private theorem line_card_bound {X Z : Finset Plane} (hZX : Z ⊆ X)
   change w = t • v + c
   exact ht.trans (add_comm _ _)
 
+/-- The selector implication for a set with no three collinear points. -/
+theorem rich_rectangular_conic_case_with_selector {X Z : Finset Plane} {n : ℕ}
+    (hn : 3 ≤ n) (solve : NormalizedScoreSelector n) (hZX : Z ⊆ X)
+    (hnocol : ∀ ⦃p q r : Plane⦄, p ∈ X → q ∈ X → r ∈ X →
+      p ≠ q → q ≠ r → p ≠ r → ¬ Collinear ℝ ({p,q,r} : Set Plane))
+    (hsize : 2*n-1 ≤ Z.card) {A B D E F : ℝ} (hAB : A ≠ 0 ∨ B ≠ 0)
+    (hcurve : ∀ p ∈ Z, conicValue A B D E F (p 0) (p 1) = 0)
+    (hcenter : ∀ p ∈ Z, ∀ q ∈ Z, p ≠ q →
+      (A^2+B^2)*(p 0+q 0)+(A*D+B*E) ≠ 0 ∨
+      (A^2+B^2)*(p 1+q 1)-(A*E-B*D) ≠ 0) :
+    ∃ Y ⊆ X, Y.card = 5 ∧ hasDistinctCircumradii Y := by
+  obtain ⟨Y, hYZ, hY⟩ :=
+    on_rectangular_conic_with_selector hn solve hsize (line_card_bound hZX hnocol) hAB hcurve hcenter
+  exact ⟨Y, hYZ.trans hZX, hY⟩
+
 /-- The rich rectangular-conic case for a set with no three collinear points. -/
 theorem rich_rectangular_conic_case {X Z : Finset Plane} (hZX : Z ⊆ X)
     (hnocol : ∀ ⦃p q r : Plane⦄, p ∈ X → q ∈ X → r ∈ X →
@@ -133,10 +163,9 @@ theorem rich_rectangular_conic_case {X Z : Finset Plane} (hZX : Z ⊆ X)
     (hcenter : ∀ p ∈ Z, ∀ q ∈ Z, p ≠ q →
       (A^2+B^2)*(p 0+q 0)+(A*D+B*E) ≠ 0 ∨
       (A^2+B^2)*(p 1+q 1)-(A*E-B*D) ≠ 0) :
-    ∃ Y ⊆ X, Y.card = 5 ∧ hasDistinctCircumradii Y := by
-  obtain ⟨Y, hYZ, hY⟩ :=
-    thirteen_on_rectangular_conic hsize (line_card_bound hZX hnocol) hAB hcurve hcenter
-  exact ⟨Y, hYZ.trans hZX, hY⟩
+    ∃ Y ⊆ X, Y.card = 5 ∧ hasDistinctCircumradii Y :=
+  rich_rectangular_conic_case_with_selector (by decide : 3 ≤ 7) seven_score_selector hZX hnocol
+    hsize hAB hcurve hcenter
 
 
 end RichHyperbola

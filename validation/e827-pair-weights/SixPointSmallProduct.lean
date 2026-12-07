@@ -19,9 +19,10 @@ private theorem logCorrection_as_log_inv {p : ℝ} (hp : 0 < p) :
 private theorem logCorrection_decreasing {p q : ℝ} (hp : 0 < p) (hpq : p < q) :
     logCorrection q < logCorrection p := by
   rw [logCorrection_as_log_inv (hp.trans hpq), logCorrection_as_log_inv hp]
+  have hq := hp.trans hpq
   have h := one_div_lt_one_div_of_lt hp hpq
   rw [one_div, one_div] at h
-  exact Real.log_lt_log (by positivity : 0 < 1+q⁻¹) (add_lt_add_left h 1)
+  exact Real.log_lt_log (by positivity : 0 < 1+q⁻¹) (add_lt_add_right h 1)
 
 /-- The decrease in the logarithmic correction is bounded by the logarithmic
 length of the interval divided by one plus its lower product bound. -/
@@ -29,12 +30,13 @@ private theorem logCorrection_drop_lt {p q m : ℝ} (hp : 0 < p) (hpq : p < q)
     (hm : 0 < m) (hmp : m ≤ p) :
     logCorrection p - logCorrection q < (Real.log q - Real.log p)/(1+m) := by
   have hq := hp.trans hpq
+  have baseNe : 1+p ≠ 0 := by positivity
   have ratio_one : 1 < q/p := (lt_div_iff₀ hp).2 (by simpa using hpq)
   have total : 1/(1+p) + p/(1+p) = 1 := by
-    field_simp [by positivity : 1+p ≠ 0] <;> ring
+    field_simp [baseNe] <;> ring
   have average : (1/(1+p) : ℝ) • (1 : ℝ) + (p/(1+p)) • (q/p) = (1+q)/(1+p) := by
     simp only [smul_eq_mul]
-    field_simp [hp.ne', by positivity : 1+p ≠ 0] <;> ring
+    field_simp [hp.ne', baseNe] <;> ring
   have concavity := Real.strictConcaveOn_log_Ioi.2
     (show (1 : ℝ) ∈ Set.Ioi 0 from zero_lt_one)
     (show q/p ∈ Set.Ioi 0 from zero_lt_one.trans ratio_one)
@@ -43,7 +45,7 @@ private theorem logCorrection_drop_lt {p q m : ℝ} (hp : 0 < p) (hpq : p < q)
   simp only [smul_eq_mul, Real.log_one, mul_zero, zero_add, Real.log_div hq.ne' hp.ne'] at concavity
   have coefficient : (Real.log q - Real.log p) - (p/(1+p))*(Real.log q - Real.log p) =
       (Real.log q - Real.log p)/(1+p) := by
-    field_simp [by positivity : 1+p ≠ 0] <;> ring
+    field_simp [baseNe] <;> ring
   have hlocal : logCorrection p - logCorrection q < (Real.log q - Real.log p)/(1+p) := by
     have h := sub_lt_sub_left concavity (Real.log q - Real.log p)
     rw [coefficient] at h
@@ -68,6 +70,8 @@ theorem tied_log_gap_bound {a b c d s m : ℝ} (ha : 1 ≤ a) (hab : a < b) (hbc
   have second := logCorrection_drop_lt (mul_pos a0 s0) (mul_lt_mul_of_pos_right hab s0) hm has
   have third := logCorrection_decreasing (mul_pos c0 s0) (mul_lt_mul_of_pos_right hcd s0)
   rw [Real.log_mul b0.ne' s0.ne', Real.log_mul a0.ne' s0.ne'] at second
+  rw [show Real.log b + Real.log s - (Real.log a + Real.log s) =
+    Real.log b - Real.log a by ring] at second
   have identity : Real.log (b*c) - Real.log (a*d) =
       logCorrection (a*d) - logCorrection (b*c) +
         (logCorrection (a*s) - logCorrection (b*s)) +

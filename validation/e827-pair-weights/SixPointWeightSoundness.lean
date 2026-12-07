@@ -23,11 +23,14 @@ private theorem fold_coefficients (terms : List (ℕ × ℤ)) (m : ℤ) (i : ℕ
   | nil => simp
   | cons term terms ih =>
     rcases term with ⟨j, c⟩
-    by_cases h : i = j <;> simp [h, ih, add_assoc]
+    simp only [List.foldl_cons, List.map_cons, List.sum_cons]
+    by_cases h : i = j
+    · simpa only [if_pos h, add_assoc] using ih (base + m*c)
+    · simpa only [if_neg h, zero_add] using ih base
 
 private theorem evaluate_coefficients (terms : List (ℕ × ℤ)) (m : ℤ) (weights : ℕ → ℝ)
     (bounded : ∀ t ∈ terms, t.1 < 15) :
-    (∑ i ∈ Finset.range 15, (↑((terms.map fun (j, c) => if i = j then m*c else 0).sum) : ℝ) * weights i) =
+    (∑ i ∈ Finset.range 15, (((terms.map fun t => if i = t.1 then m*t.2 else 0).sum : ℤ) : ℝ) * weights i) =
       (m : ℝ) * (terms.map fun t => (t.2 : ℝ) * weights t.1).sum := by
   induction terms with
   | nil => simp
@@ -42,11 +45,7 @@ private theorem evaluate_coefficients (terms : List (ℕ × ℤ)) (m : ℤ) (wei
         simp [h]
       · exact fun h => (h hb).elim
     have tailBounded : ∀ t ∈ terms, t.1 < 15 := fun t ht => bounded t (List.mem_cons_of_mem _ ht)
-    rcases term with ⟨j, c⟩
     simp only [List.map_cons, List.sum_cons, Int.cast_add, add_mul, Finset.sum_add_distrib]
-    change (∑ i ∈ Finset.range 15, (↑(if i = j then m*c else 0 : ℤ) : ℝ) * weights i) +
-      (∑ i ∈ Finset.range 15, (↑((terms.map fun (k, d) => if i = k then m*d else 0).sum) : ℝ) * weights i) =
-      (m : ℝ) * ((c : ℝ) * weights j + (terms.map fun t => (t.2 : ℝ) * weights t.1).sum)
     rw [single, ih tailBounded]
     ring
 
@@ -60,7 +59,7 @@ private theorem value_as_column_sum (row : PairWeightRow) (weights : ℕ → ℝ
 private theorem sum_values_by_column (rows : List PairWeightRow) (weights : ℕ → ℝ)
     (bounded : ∀ row ∈ rows, ∀ t ∈ row.coefficients, t.1 < 15) :
     (rows.map fun row => row.value weights).sum =
-      ∑ i ∈ Finset.range 15, (↑((rows.map fun row => row.coefficient i).sum) : ℝ) * weights i := by
+      ∑ i ∈ Finset.range 15, (((rows.map fun row => row.coefficient i).sum : ℤ) : ℝ) * weights i := by
   induction rows with
   | nil => simp
   | cons row rows ih =>

@@ -29,7 +29,7 @@ jobs:
           sudo mkdir -p /mnt/oma
           sudo chown "$USER" /mnt/oma
           mkdir -p "$WORK"
-          cp "$GITHUB_WORKSPACE/validation/e827/"{RectangularHyperbolaRadius,RectangularHyperbolaOrdering,RectangularHyperbolaCertificateBridge,HyperbolaCertificate,HyperbolaCertificateData}.lean "$WORK/"
+          cp "$GITHUB_WORKSPACE/validation/e827/"{RectangularHyperbolaRadius,RectangularHyperbolaOrdering,RectangularHyperbolaCertificateBridge,HyperbolaCertificate,HyperbolaCertificateData,RectangularConicNormalization,RectangularConicSelection,RectangularConicRichCase}.lean "$WORK/"
           cp "$GITHUB_WORKSPACE/validation/e827-polynomial/"{SixPointApex,SixPointCandidates}.lean "$WORK/"
           cp "$GITHUB_WORKSPACE/validation/e827-pair-weights/"*.lean "$WORK/"
           git init -q "$OMA_FC"
@@ -84,6 +84,23 @@ jobs:
             RectangularHyperbolaCertificateBridge SixPointApex SixPointCandidates SixPointPairSemantics; do
             lean -j 1 -M 5800 -s 262144 --root="$WORK" -o "$module.olean" "$module.lean"
           done
+          LEAN_CHECK
+      - name: Check the transfer from a normalized selector to the conic
+        if: ${{ !cancelled() && steps.bridge.outcome == 'success' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$OMA_FC"
+          lake env bash -euo pipefail <<'LEAN_CHECK'
+          export LEAN_PATH="$WORK:$LEAN_PATH"
+          cd "$WORK"
+          for module in RectangularConicNormalization RectangularConicSelection; do
+            lean -j 1 -M 5800 -s 262144 --root="$WORK" -o "$module.olean" "$module.lean"
+          done
+          printf '\n#print axioms RichHyperbola.on_rectangular_conic_with_selector\n' >> RectangularConicRichCase.lean
+          lean -j 1 -M 5800 -s 262144 --root="$WORK" RectangularConicRichCase.lean | tee conic.log
+          grep -Fx "'RichHyperbola.on_rectangular_conic_with_selector' depends on axioms: [propext, Classical.choice, Quot.sound]" conic.log
+          grep -Fx "'RichHyperbola.rich_rectangular_conic_case' depends on axioms: [propext, Classical.choice, Quot.sound]" conic.log
           LEAN_CHECK
       - name: Check each weighted pattern against its radius-score ties
         if: ${{ !cancelled() && steps.soundness.outcome == 'success' && steps.bridge.outcome == 'success' }}

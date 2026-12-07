@@ -16,7 +16,7 @@ def hasDistinctCircumradii (S : Finset Plane) : Prop :=
   ∀ U ⊆ S, ∀ V ⊆ S, U.card = 3 → V.card = 3 → U ≠ V →
     ∀ r : ℝ, onCircleOfRadius U r → ¬ onCircleOfRadius V r
 
-private def fiveIndices (s : Five) : Finset ℕ := {s.a, s.b, s.c, s.d, s.e}
+def fiveIndices (s : Five) : Finset ℕ := {s.a, s.b, s.c, s.d, s.e}
 private def triangleIndices (n : ℕ) : Finset ℕ := {n/49, n/7%7, n%7}
 
 set_option maxRecDepth 5000 in
@@ -26,6 +26,18 @@ private theorem finite_index_certificate :
       (∀ i ∈ fiveIndices s, i < 7) ∧
       ((triplesOf s).map triangleIndices).toFinset = (fiveIndices s).powersetCard 3)) = true := by
   decide +kernel
+
+/-- Among the first `k` ordered squared coordinates, select five whose
+encoded triangles have distinct scores. -/
+def NormalizedScoreSelector (k : ℕ) : Prop :=
+  ∀ x : ℕ → ℝ, (∀ {i j}, i < j → j < k → x i < x j) → (∀ i < k, 1 ≤ x i) →
+    ∃ s ∈ fiveSets, (∀ i ∈ fiveIndices s, i < k) ∧ Rainbow (codedScore x) s
+
+theorem seven_score_selector : NormalizedScoreSelector 7 := by
+  intro x increasing hone
+  obtain ⟨s, hs, hRainbow⟩ := seven_normalized_scores_rainbow increasing hone
+  have finite := of_decide_eq_true (List.all_eq_true.mp finite_index_certificate s hs)
+  exact ⟨s, hs, finite.2.1, hRainbow⟩
 
 private theorem square_injective_on {U : Finset Plane} {T : Plane → Plane} {scale : ℝ}
     (hscale : 0 < scale)
@@ -50,8 +62,8 @@ private theorem square_injective_on {U : Finset Plane} {T : Plane → Plane} {sc
     · rw [h, neg_add_cancel]
     · rw [hp1, hq1, h, inv_neg, neg_add_cancel]
 
-private theorem seven_above_one {U : Finset Plane} {T : Plane → Plane} {scale : ℝ}
-    (hcard : 7 ≤ U.card) (hscale : 0 < scale)
+private theorem select_above_one {U : Finset Plane} {T : Plane → Plane} {scale : ℝ} {k : ℕ}
+    (hk : 0 < k) (solve : NormalizedScoreSelector k) (hcard : k ≤ U.card) (hscale : 0 < scale)
     (hdist : ∀ p q, dist (T p) (T q) = scale * dist p q)
     (hunit : ∀ p ∈ U, (T p) 0 * (T p) 1 = 1)
     (hopp : ∀ p ∈ U, ∀ q ∈ U, p ≠ q →
@@ -62,27 +74,33 @@ private theorem seven_above_one {U : Finset Plane} {T : Plane → Plane} {scale 
   let scores := U.image (fun p => ((T p) 0)^2)
   have hsCard : scores.card = U.card :=
     Finset.card_image_of_injOn (square_injective_on hscale hdist hunit hopp)
-  have hseven : 7 ≤ scores.card := by rw [hsCard]; exact hcard
-  obtain ⟨K, hK, hKcard⟩ := Finset.exists_subset_card_eq hseven
+  have hscores : k ≤ scores.card := by rwa [hsCard]
+  obtain ⟨K, hK, hKcard⟩ := Finset.exists_subset_card_eq hscores
   let order := K.orderEmbOfFin hKcard
-  have witness (i : Fin 7) : ∃ p ∈ U, ((T p) 0)^2 = order i :=
+  have witness (i : Fin k) : ∃ p ∈ U, ((T p) 0)^2 = order i :=
     Finset.mem_image.mp (hK (K.orderEmbOfFin_mem hKcard i))
-  let point (i : Fin 7) := Classical.choose (witness i)
-  have point_mem (i : Fin 7) : point i ∈ U := (Classical.choose_spec (witness i)).1
-  have point_square (i : Fin 7) : ((T (point i)) 0)^2 = order i :=
+  let point (i : Fin k) := Classical.choose (witness i)
+  have point_mem (i : Fin k) : point i ∈ U := (Classical.choose_spec (witness i)).1
+  have point_square (i : Fin k) : ((T (point i)) 0)^2 = order i :=
     (Classical.choose_spec (witness i)).2
-  let get (n : ℕ) := if h : n < 7 then point ⟨n, h⟩ else point 0
+  let get (n : ℕ) := if h : n < k then point ⟨n, h⟩ else point ⟨0, hk⟩
   let t (n : ℕ) := (T (get n)) 0
-  have get_mem (n : ℕ) (hn : n < 7) : get n ∈ U := by
+  have get_mem (n : ℕ) (hn : n < k) : get n ∈ U := by
     simpa only [get, dif_pos hn] using point_mem ⟨n, hn⟩
-  have increasing {i j : ℕ} (hij : i < j) (hj : j < 7) : (t i)^2 < (t j)^2 := by
+  have increasing {i j : ℕ} (hij : i < j) (hj : j < k) : (t i)^2 < (t j)^2 := by
     have hi := hij.trans hj
     simp only [t, get, dif_pos hi, dif_pos hj, point_square]
-    exact order.strictMono (show (⟨i, hi⟩ : Fin 7) < ⟨j, hj⟩ from hij)
-  obtain ⟨s, hs, hRainbow⟩ := seven_normalized_radii_rainbow increasing
-    (fun i hi => hupper (get i) (get_mem i hi))
+    exact order.strictMono (show (⟨i, hi⟩ : Fin k) < ⟨j, hj⟩ from hij)
+  have hone : ∀ i < k, 1 ≤ (t i)^2 := fun i hi => hupper (get i) (get_mem i hi)
+  obtain ⟨s, hs, hbounded, score_rainbow⟩ := solve (fun i => (t i)^2) increasing hone
   have hFinite := of_decide_eq_true (List.all_eq_true.mp finite_index_certificate s hs)
-  obtain ⟨hfive, hbounded, htriples⟩ := hFinite
+  obtain ⟨hfive, _, htriples⟩ := hFinite
+  have triangle_bounded (n : ℕ) (hn : n ∈ triplesOf s) : n%7 < k := by
+    have hTriangle : triangleIndices n ∈ (fiveIndices s).powersetCard 3 := by
+      rw [← htriples]
+      exact List.mem_toFinset.mpr (List.mem_map.mpr ⟨n, hn, rfl⟩)
+    exact hbounded _ ((Finset.mem_powersetCard.mp hTriangle).1 (by simp [triangleIndices]))
+  have hRainbow := normalized_radii_of_scores increasing hone hs triangle_bounded score_rainbow
   have hinj : Set.InjOn get (fiveIndices s : Set ℕ) := by
     intro i hi j hj he
     have h : (t i)^2 = (t j)^2 := congrArg (fun p : Plane => ((T p) 0)^2) he
@@ -155,9 +173,11 @@ private theorem swapped_square_at_least_one {p : Plane} (h : p 0 * p 1 = 1)
   rw [hprod, mul_one] at hle
   exact (not_le_of_gt hsmall) hle
 
-/-- Thirteen points mapped to a unit-product level without opposition give five with distinct radii. -/
-theorem thirteen_on_unit_product {Z : Finset Plane} {T : Plane → Plane} {scale : ℝ}
-    (hcard : 13 ≤ Z.card) (hscale : 0 < scale)
+/-- Of `2*k-1` points on a unit-product level without opposition, at least `k`
+are on the same side of the threshold after a possible exchange of coordinates. -/
+theorem on_unit_product_with_selector {Z : Finset Plane} {T : Plane → Plane} {scale : ℝ} {k : ℕ}
+    (hk : 0 < k) (solve : NormalizedScoreSelector k)
+    (hcard : 2*k-1 ≤ Z.card) (hscale : 0 < scale)
     (hdist : ∀ p q, dist (T p) (T q) = scale * dist p q)
     (hunit : ∀ p ∈ Z, (T p) 0 * (T p) 1 = 1)
     (hopp : ∀ p ∈ Z, ∀ q ∈ Z, p ≠ q →
@@ -168,10 +188,10 @@ theorem thirteen_on_unit_product {Z : Finset Plane} {T : Plane → Plane} {scale
   let lower := Z.filter (fun p => ¬ 1 ≤ ((T p) 0)^2)
   have hsplit : upper.card + lower.card = Z.card :=
     Finset.card_filter_add_card_filter_not (s := Z) (fun p => 1 ≤ ((T p) 0)^2)
-  have hseven : 7 ≤ upper.card ∨ 7 ≤ lower.card := by omega
-  rcases hseven with hUp | hLow
+  have hside : k ≤ upper.card ∨ k ≤ lower.card := by omega
+  rcases hside with hUp | hLow
   · have hUpper : upper ⊆ Z := Finset.filter_subset _ _
-    obtain ⟨Y, hY, hN, hR⟩ := seven_above_one hUp hscale hdist
+    obtain ⟨Y, hY, hN, hR⟩ := select_above_one hk solve hUp hscale hdist
       (fun p hp => hunit p (hUpper hp))
       (fun p hp q hq hn => hopp p (hUpper hp) q (hUpper hq) hn)
       (fun p hp => (Finset.mem_filter.mp hp).2)
@@ -189,8 +209,18 @@ theorem thirteen_on_unit_product {Z : Finset Plane} {T : Plane → Plane} {scale
       exact hopp p (hLower hp) q (hLower hq) hne ⟨h1, h0⟩
     have hSupper (p) (hp : p ∈ lower) : 1 ≤ (S p 0)^2 :=
       swapped_square_at_least_one (hunit p (hLower hp)) (lt_of_not_ge (Finset.mem_filter.mp hp).2)
-    obtain ⟨Y, hY, hN, hR⟩ := seven_above_one hLow hscale hSdist hSunit hSopp hSupper
+    obtain ⟨Y, hY, hN, hR⟩ := select_above_one hk solve hLow hscale hSdist hSunit hSopp hSupper
     exact ⟨Y, fun p hp => hLower (hY hp), hN, hR⟩
+
+/-- Thirteen points mapped to a unit-product level without opposition give five with distinct radii. -/
+theorem thirteen_on_unit_product {Z : Finset Plane} {T : Plane → Plane} {scale : ℝ}
+    (hcard : 13 ≤ Z.card) (hscale : 0 < scale)
+    (hdist : ∀ p q, dist (T p) (T q) = scale * dist p q)
+    (hunit : ∀ p ∈ Z, (T p) 0 * (T p) 1 = 1)
+    (hopp : ∀ p ∈ Z, ∀ q ∈ Z, p ≠ q →
+      ¬ ((T p) 0 + (T q) 0 = 0 ∧ (T p) 1 + (T q) 1 = 0)) :
+    ∃ Y ⊆ Z, Y.card = 5 ∧ hasDistinctCircumradii Y :=
+  on_unit_product_with_selector (by decide : 0 < 7) seven_score_selector hcard hscale hdist hunit hopp
 
 end RichHyperbola
 
