@@ -1,5 +1,6 @@
 import OMAStatements.S_oeis_a055191
 import Mathlib
+open List
 
 /-!
 # Disproof of OEIS A055191
@@ -19,16 +20,16 @@ private lemma stage_pos (n : ℕ) : ∀ y ∈ stage n, 0 < y := by
   induction n with
   | zero =>
     intro y hy
-    simp only [stage, List.mem_singleton] at hy
+    simp only [stage, mem_singleton] at hy
     omega
   | succ n ih =>
     intro y hy
-    simp only [stage, List.mem_append, nextSegment, List.mem_flatMap, List.mem_cons,
-      List.not_mem_nil, or_false] at hy
+    simp only [stage, mem_append, nextSegment, mem_flatMap, mem_cons,
+      not_mem_nil, or_false] at hy
     rcases hy with hy | ⟨x, hx, rfl | rfl⟩
     · exact ih y hy
-    · exact List.count_pos_iff.mpr (List.mem_eraseDups.mp hx)
-    · exact ih y (List.mem_eraseDups.mp hx)
+    · exact count_pos_iff.mpr (mem_eraseDups.mp hx)
+    · exact ih y (mem_eraseDups.mp hx)
 
 end OeisA055191Disproof
 
