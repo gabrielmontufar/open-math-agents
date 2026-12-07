@@ -97,7 +97,7 @@ jobs:
           curl -fsSL --retry 3 "$parent/$file" -o "$file"
           test "$(git hash-object --no-filters -- "$file")" = 932f968ff3945ad5cc6489af16f80f6478421a69
           cp "$GITHUB_WORKSPACE/validation/e827/submission/$proof" "$proof"
-          echo "4c03b0c968addbcb470fac54671d6a6df2a2a6b1bb47686886a8fdf70c2ed767  $proof" | sha256sum -c -
+          echo "54b1fe50d1448cc76165f78b520053c95b5e50deef3df6153a8fdbd16caf3da0  $proof" | sha256sum -c -
           result="$RUNNER_TEMP/e827-h1-verdict.json"
           rc=0
           bash tools/check.sh "$proof" "$result" || rc=$?

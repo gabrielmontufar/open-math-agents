@@ -10,6 +10,8 @@ import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
 
+/-! # The rich rectangular conic case -/
+
 namespace RichHyperbola
 
 /-- Four times the squared circumradius as a function of the squared parameters. -/
@@ -1486,4 +1488,6 @@ end RichHyperbola
 
 theorem OMA.solution : OMA.R_Erdos827_erdos_827_variants_n_five_le_R1_H3_R3_H1_R1_H2_R1_H3_R2.H1 := by
   intro X hgp A B D E F hAB Z hZX hsize hcurve hcenter
-  exact RichHyperbola.rich_rectangular_conic_case hZX hgp.1 hsize hAB hcurve hcenter
+  refine RichHyperbola.rich_rectangular_conic_case hZX ?_ hsize hAB hcurve hcenter
+  intro p q r hp hq hr hpq hqr hpr
+  exact hgp.1 hp hq hr hpq hqr hpr
