@@ -1,4 +1,8 @@
-import Mathlib
+import Lean.Elab.Tactic.Omega
+import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Linarith
 
 namespace Erdos60WalkBalance
 
