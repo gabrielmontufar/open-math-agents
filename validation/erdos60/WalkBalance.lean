@@ -16,6 +16,7 @@ def degree (A : V → V → ℤ) (x : V) : ℤ := ∑ y, A x y
 
 def diagonal (f : V → ℤ) (x y : V) : ℤ := if x = y then f x else 0
 
+omit [DecidableEq V] in
 private theorem compose_assoc (A B C : V → V → ℤ) (x z : V) :
     compose (compose A B) C x z = compose A (compose B C) x z := by
   simp only [compose, Finset.sum_mul, Finset.mul_sum, mul_assoc]
@@ -50,14 +51,14 @@ theorem balance (A Z S : V → V → ℤ) (hsymm : ∀ x y, A x y = A y x)
     simp only [compose, mul_add, mul_sub, mul_one, Finset.sum_add_distrib, Finset.sum_sub_distrib]
     change compose A (diagonal (degree A)) x z + degree A x -
       compose A (diagonal (fun _ => 1)) x z - compose A Z x z + compose A S x z = _
-    simp only [compose_diagonal_right, mul_one]
+    simp only [compose_diagonal_right, mul_one] <;> rfl
   have left : compose (compose A A) A x z =
       degree A x * A x z + degree A z - A x z - compose Z A x z + compose S A x z := by
     rw [hc]
     simp only [compose, add_mul, sub_mul, one_mul, Finset.sum_add_distrib, Finset.sum_sub_distrib]
     change compose (diagonal (degree A)) A x z + (∑ y, A y z) -
       compose (diagonal (fun _ => 1)) A x z - compose Z A x z + compose S A x z = _
-    simp only [compose_diagonal_left, one_mul, column]
+    simp only [compose_diagonal_left, one_mul, column] <;> rfl
   have h := right.symm.trans ((compose_assoc A A A x z).symm.trans left)
   linear_combination -h
 

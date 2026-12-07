@@ -2,6 +2,9 @@ name: Check the Erdős 60 degree bound in Lean
 on:
   push:
     branches: [codex/erdos60-walk-check-20261207]
+    paths:
+      - .github/workflows/erdos60-walk-check.yml
+      - validation/erdos60/**
 permissions:
   contents: read
 jobs:
