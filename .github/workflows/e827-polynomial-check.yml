@@ -1,238 +1,122 @@
-name: Verify the pair weights and small-product bounds
+name: Verify the assembled Erdős 827 conic argument
 on:
   push:
     branches: [codex/e827-polynomial-verify-20261207]
 permissions:
   contents: read
+env:
+  ELAN_HOME: /mnt/oma/elan
+  OMA_FC: /mnt/oma/fc
+  WORK: /mnt/oma/e827
+
 jobs:
-  verify:
-    if: github.repository == 'gabrielmontufar/open-math-agents'
+  base:
+    if: github.repository == 'gabrielmontufar/open-math-agents' && contains(github.event.head_commit.message, '[assemble]')
     runs-on: ubuntu-latest
-    timeout-minutes: 25
-    env:
-      ELAN_HOME: /mnt/oma/elan
-      OMA_FC: /mnt/oma/fc
-      WORK: /mnt/oma/e827-pair-weights
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
           sparse-checkout: |
             validation/e827
-            validation/e827-pair-weights
             validation/e827-polynomial
+            validation/e827-pair-weights
+            validation/e827-assembly
       - name: Set up the pinned Lean project
-        id: setup
-        shell: bash
+        run: bash validation/e827-assembly/e827-assemble.sh setup
+      - name: Compile the common proof modules
         run: |
-          set -euo pipefail
-          sudo mkdir -p /mnt/oma
-          sudo chown "$USER" /mnt/oma
-          mkdir -p "$WORK"
-          cp "$GITHUB_WORKSPACE/validation/e827/"{RectangularHyperbolaRadius,RectangularHyperbolaOrdering,RectangularHyperbolaCertificateBridge,HyperbolaCertificate,HyperbolaCertificateData,RectangularConicNormalization,RectangularConicSelection,RectangularConicRichCase,RectangularConicUnrestricted}.lean "$WORK/"
-          cp "$GITHUB_WORKSPACE/validation/e827-polynomial/"{SixPointApex,SixPointCandidates}.lean "$WORK/"
-          cp "$GITHUB_WORKSPACE/validation/e827-pair-weights/"*.lean "$WORK/"
-          git init -q "$OMA_FC"
-          git -C "$OMA_FC" fetch --depth 1 https://github.com/google-deepmind/formal-conjectures.git 9097e2f90e66d2f6244209cb1c07f7120d17ec53
-          git -C "$OMA_FC" checkout --detach FETCH_HEAD
-          curl --fail --silent --show-error --location --retry 3 https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
-          bash "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none --no-modify-path
-          echo "$ELAN_HOME/bin" >> "$GITHUB_PATH"
           cd "$OMA_FC"
-          "$ELAN_HOME/bin/lake" exe cache get
-      - name: Check the soundness of integer weight certificates
-        id: soundness
-        if: ${{ !contains(github.event.head_commit.message, '[geometry]') }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          cd "$OMA_FC"
-          lake env bash -euo pipefail <<'LEAN_CHECK'
-          export LEAN_PATH="$WORK:$LEAN_PATH"
-          cd "$WORK"
-          lean -j 1 -M 5800 --root="$WORK" -o SixPointWeightCertificates.olean SixPointWeightCertificates.lean
-          printf '\n#print axioms RichHyperbola.PairWeightWitness.contradiction\n' >> SixPointWeightSoundness.lean
-          lean -j 1 -M 5800 --root="$WORK" -o SixPointWeightSoundness.olean SixPointWeightSoundness.lean | tee soundness.log
-          grep -Fx "'RichHyperbola.PairWeightWitness.contradiction' depends on axioms: [propext, Classical.choice, Quot.sound]" soundness.log
-          LEAN_CHECK
-      - name: Check the score decomposition and pair-weight comparisons
-        id: pair_facts
-        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          cd "$OMA_FC"
-          lake env bash -euo pipefail <<'LEAN_CHECK'
-          export LEAN_PATH="$WORK:$LEAN_PATH"
-          cd "$WORK"
-          lean -j 1 -M 5800 --root="$WORK" -o RectangularHyperbolaRadius.olean RectangularHyperbolaRadius.lean
-          printf '\n#print axioms RichHyperbola.log_radiusScore_pair_sum\n#print axioms RichHyperbola.pairLogWeight_increment_strict\n' >> SixPointPairWeightFacts.lean
-          lean -j 1 -M 5800 --root="$WORK" -o SixPointPairWeightFacts.olean SixPointPairWeightFacts.lean | tee geometry.log
-          grep -Fx "'RichHyperbola.log_radiusScore_pair_sum' depends on axioms: [propext, Classical.choice, Quot.sound]" geometry.log
-          grep -Fx "'RichHyperbola.pairLogWeight_increment_strict' depends on axioms: [propext, Classical.choice, Quot.sound]" geometry.log
-          LEAN_CHECK
-      - name: Check the correspondence with the coded radius scores
-        id: bridge
-        if: ${{ !cancelled() && steps.pair_facts.outcome == 'success' }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          cd "$OMA_FC"
-          lake env bash -euo pipefail <<'LEAN_CHECK'
-          export LEAN_PATH="$WORK:$LEAN_PATH"
-          cd "$WORK"
-          for module in HyperbolaCertificate HyperbolaCertificateData RectangularHyperbolaOrdering \
-            RectangularHyperbolaCertificateBridge SixPointApex SixPointCandidates SixPointPairSemantics; do
-            lean -j 1 -M 5800 -s 262144 --root="$WORK" -o "$module.olean" "$module.lean"
-          done
-          LEAN_CHECK
-      - name: Check the transfer from a normalized selector to the conic
-        id: conic
-        if: ${{ !cancelled() && steps.bridge.outcome == 'success' && !contains(github.event.head_commit.message, '[geometry]') }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          cd "$OMA_FC"
-          lake env bash -euo pipefail <<'LEAN_CHECK'
-          export LEAN_PATH="$WORK:$LEAN_PATH"
-          cd "$WORK"
-          for module in RectangularConicNormalization RectangularConicSelection; do
-            lean -j 1 -M 5800 -s 262144 --root="$WORK" -o "$module.olean" "$module.lean"
-          done
-          printf '\n#print axioms RichHyperbola.on_rectangular_conic_with_selector\n' >> RectangularConicRichCase.lean
-          lean -j 1 -M 5800 -s 262144 --root="$WORK" -o RectangularConicRichCase.olean RectangularConicRichCase.lean | tee conic.log
-          grep -Fx "'RichHyperbola.on_rectangular_conic_with_selector' depends on axioms: [propext, Classical.choice, Quot.sound]" conic.log
-          grep -Fx "'RichHyperbola.rich_rectangular_conic_case' depends on axioms: [propext, Classical.choice, Quot.sound]" conic.log
-          printf '\n#print axioms RichHyperbola.unrestricted_rectangular_conic_with_selector\n' >> RectangularConicUnrestricted.lean
-          lean -j 1 -M 5800 -s 262144 --root="$WORK" RectangularConicUnrestricted.lean | tee unrestricted.log
-          grep -Fx "'RichHyperbola.unrestricted_rectangular_conic_with_selector' depends on axioms: [propext, Classical.choice, Quot.sound]" unrestricted.log
-          LEAN_CHECK
-      - name: Check that the six-point exclusions give the normalized selector
-        if: ${{ !cancelled() && steps.conic.outcome == 'success' }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          cp "$GITHUB_WORKSPACE/validation/e827-polynomial/SixPointCandidateData.lean" "$WORK/"
-          cd "$OMA_FC"
-          lake env bash -euo pipefail <<'LEAN_CHECK'
-          export LEAN_PATH="$WORK:$LEAN_PATH"
-          cd "$WORK"
-          lean -j 1 -M 5800 -s 262144 --root="$WORK" -o SixPointCandidateData.olean SixPointCandidateData.lean
-          printf '\n#print axioms RichHyperbola.six_score_selector_of_exclusions\n' >> SixPointRainbowTransfer.lean
-          lean -j 1 -M 5800 -s 262144 --root="$WORK" SixPointRainbowTransfer.lean | tee six-selector.log
-          grep -Fx "'RichHyperbola.six_score_selector_of_exclusions' depends on axioms: [propext, Classical.choice, Quot.sound]" six-selector.log
-          LEAN_CHECK
-      - name: Check each weighted pattern against its radius-score ties
-        if: ${{ !cancelled() && steps.soundness.outcome == 'success' && steps.bridge.outcome == 'success' }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          src="$GITHUB_WORKSPACE/validation/e827-pair-weights"
-          python3 -B -S "$src/export_pair_weight_rows.py" "$WORK/weight-rows.json"
-          printf '%s  %s\n' 69d44e092aeafd95c6092cd6fcf11177d258ac36e23dedecff48d6e7ea9ee2f8 "$WORK/weight-rows.json" | sha256sum --check --strict -
-          python3 -B -S "$src/export_pair_weight_proofs.py" "$WORK/weight-rows.json" "$WORK"
-          cd "$OMA_FC"
-          lake env bash -euo pipefail <<'LEAN_CHECK'
-          export LEAN_PATH="$WORK:$LEAN_PATH"
-          cd "$WORK"
-          while read -r module; do
-            printf '%s %s\n' "$(date -u +%FT%TZ)" "$module"
-            timeout --signal=TERM 120 lean -j 1 -M 5800 -s 262144 --root="$WORK" -o "$module.olean" "$module.lean"
-          done < weight-case-modules.txt
-          lean -j 1 -M 5800 -s 262144 --root="$WORK" SixPointAllWeightCases.lean | tee weights.log
-          grep -Fx "'RichHyperbola.weight_patterns_exhausted' depends on axioms: [propext, Classical.choice, Quot.sound]" weights.log
-          LEAN_CHECK
-      - name: Check the twelve small-product bounds
-        id: scale
-        if: ${{ !cancelled() && steps.bridge.outcome == 'success' }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          src="$GITHUB_WORKSPACE/validation/e827-pair-weights"
-          python3 -B -S "$src/export_small_product_bounds.py" "$WORK"
-          cd "$OMA_FC"
-          lake env bash -euo pipefail <<'LEAN_CHECK'
-          export LEAN_PATH="$WORK:$LEAN_PATH"
-          cd "$WORK"
-          lean -j 1 -M 5800 --root="$WORK" -o SixPointSmallProduct.olean SixPointSmallProduct.lean
-          while read -r module; do
-            lean -j 1 -M 5800 --root="$WORK" -o "$module.olean" "$module.lean"
-          done < small-product-modules.txt
-          lean -j 1 -M 5800 --root="$WORK" SixPointResidualScaleBounds.lean | tee scale.log
-          grep -Fx "'RichHyperbola.small_product_bound_for_residual_cases' depends on axioms: [propext, Classical.choice, Quot.sound]" scale.log
-          LEAN_CHECK
-      - name: Check coordinate bounds and a geometric interval certificate
-        id: geometry
-        if: ${{ !cancelled() && steps.scale.outcome == 'success' }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          shape=ShapeCase04
-          src="$GITHUB_WORKSPACE/validation/e827-pair-weights"
-          poly="$GITHUB_WORKSPACE/validation/e827-polynomial"
-          data="$WORK/pilot-data"
-          mkdir -p "$data/shape-certificate-lean"
-          cp "$src/"*.py "$src/"*.json "$src/SixPointGapBounds.lean" "$data/"
-          cp "$poly/export_refutation_chunks.py" "$data/"
-          cp "$poly/"{SparseRefutation,SixPointCubicSign,SixPointCubicLink,SixPointCubicBrackets,SixPointShapeCoordinates}.lean "$WORK/"
-          tar -xzf "$poly/certificates.tar.gz" -C "$data/shape-certificate-lean" manifest.json "$shape.lean"
-          python3 -B -S "$data/export_refutation_chunks.py" "$data/shape-certificate-lean/$shape.lean" \
-            "$WORK/$shape.lean" --modules "$WORK"
-          python3 -B -S "$data/export_coordinate_bound_proofs.py" "$WORK"
-          python3 -B -S "$data/export_shape_row_identities.py" "$WORK" --module "$shape"
-          python3 -B -S "$data/export_shape_feasibility.py" "$WORK" --module "$shape"
-          cd "$OMA_FC"
-          lake env bash -euo pipefail <<'LEAN_CHECK'
-          export LEAN_PATH="$WORK:$LEAN_PATH"
-          cd "$WORK"
-          for module in SparseRefutation SixPointCubicSign SixPointCubicLink SixPointCubicBrackets \
-            SixPointShapeCoordinates SixPointShapeRowSigns SixPointShapeBounds SixPointCoordinateLog; do
-            lean -j 1 -M 5800 -s 262144 --root="$WORK" -o "$module.olean" "$module.lean"
-          done
-          while read -r module; do
-            lean -j 1 -M 5800 -s 262144 --root="$WORK" -o "$module.olean" "$module.lean"
-          done < coordinate-bound-modules.txt
-          for module in ShapeCase04Rows ShapeCase04RowIdentities; do
-            lean -j 1 -M 5800 -s 262144 --root="$WORK" -o "$module.olean" "$module.lean"
-          done
-          lean -j 1 -M 5800 -s 262144 --root="$WORK" -o ShapeCase04Geometry.olean ShapeCase04Geometry.lean | tee geometry-pilot.log
-          grep -Fx "'ShapeCase04.contradict_geometry' depends on axioms: [propext, Classical.choice, Quot.sound]" geometry-pilot.log
-          LEAN_CHECK
-      - name: Check the complete exclusion of the first pattern-18 interval
-        if: ${{ !cancelled() && steps.geometry.outcome == 'success' }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          cd "$OMA_FC"
-          lake env bash -euo pipefail <<'LEAN_CHECK'
-          export LEAN_PATH="$WORK:$LEAN_PATH"
-          cd "$WORK"
-          for step in ShapeCase04Step*.lean; do
-            sum="${step/Step/Sum}"
-            lean -j 1 -M 5800 -s 262144 --root="$WORK" -o "${sum%.lean}.olean" "$sum"
-            printf '%s %s\n' "$(date -u +%FT%TZ)" "$step"
-            timeout --signal=TERM 240 lean -j 1 -M 5800 -s 262144 --root="$WORK" -o "${step%.lean}.olean" "$step"
-          done
-          lean -j 1 -M 5800 -s 262144 --root="$WORK" -o ShapeCase04Combined.olean ShapeCase04Combined.lean
-          cat > ShapeCase04Complete.lean <<'LEAN'
-          import ShapeCase04Geometry
-          import ShapeCase04Combined
+          lake env bash "$GITHUB_WORKSPACE/validation/e827-assembly/e827-assemble.sh" base
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: e827-common
+          path: ${{ runner.temp }}/e827-common.tar.gz
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 0
 
-          open RichHyperbola
+  cases:
+    needs: base
+    name: Check refutations and geometry ${{ matrix.group }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        include:
+          - group: 1
+            cases: ShapeCase10 ShapeCase11 ShapeCase08
+          - group: 2
+            cases: ShapeCase16 ShapeCase06 ShapeCase09
+          - group: 3
+            cases: ShapeCase04 ShapeCase18 ShapeCase05
+          - group: 4
+            cases: ShapeCase01 ShapeCase14 ShapeCase13
+          - group: 5
+            cases: ShapeCase02 ShapeCase15 ShapeCase12
+          - group: 6
+            cases: ShapeCase07 ShapeCase03 ShapeCase17
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            validation/e827-polynomial
+            validation/e827-pair-weights
+            validation/e827-assembly
+      - name: Set up the pinned Lean project
+        run: bash validation/e827-assembly/e827-assemble.sh setup
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: e827-common
+          path: ${{ runner.temp }}
+      - name: Compile this group's complete refutations
+        env:
+          CASE_MODULES: ${{ matrix.cases }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tar -xzf "$RUNNER_TEMP/e827-common.tar.gz" -C "$WORK"
+          read -r -a cases <<< "$CASE_MODULES"
+          cd "$OMA_FC"
+          lake env bash "$GITHUB_WORKSPACE/validation/e827-assembly/e827-assemble.sh" cases "${cases[@]}"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: e827-cases-${{ matrix.group }}
+          path: ${{ runner.temp }}/e827-cases.tar.gz
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 0
 
-          namespace ShapeCase04
-
-          theorem interval_excluded {x : ℕ → ℝ}
-              (increasing : ∀ {i j}, i < j → j < 6 → x i < x j)
-              (hone : ∀ i < 6, 1 ≤ x i)
-              (facts : follows (· < ·) (codedScore x) (candidateEdges [1, 5, 0, 3, 4, 1]))
-              (lower : 1 ≤ x 0*x 1) (upper : x 0*x 1 ≤ (3 : ℝ)/2) : False :=
-            contradict_geometry impossible increasing hone facts lower upper
-
-          #print axioms interval_excluded
-
-          end ShapeCase04
-          LEAN
-          lean -j 1 -M 5800 -s 262144 --root="$WORK" ShapeCase04Complete.lean | tee interval-pilot.log
-          grep -Fx "'ShapeCase04.interval_excluded' depends on axioms: [propext, Classical.choice, Quot.sound]" interval-pilot.log
-          LEAN_CHECK
+  finish:
+    needs: [base, cases]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: validation/e827-assembly
+      - name: Set up the pinned Lean project
+        run: bash validation/e827-assembly/e827-assemble.sh setup
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: e827-common
+          path: ${{ runner.temp }}
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: e827-cases-*
+          path: ${{ runner.temp }}/case-results
+      - name: Assemble the conic theorems and audit their axioms
+        shell: bash
+        run: |
+          set -euo pipefail
+          tar -xzf "$RUNNER_TEMP/e827-common.tar.gz" -C "$WORK"
+          for group in {1..6}; do
+            tar -xzf "$RUNNER_TEMP/case-results/e827-cases-$group/e827-cases.tar.gz" -C "$WORK"
+          done
+          cd "$OMA_FC"
+          lake env bash "$GITHUB_WORKSPACE/validation/e827-assembly/e827-assemble.sh" finish
