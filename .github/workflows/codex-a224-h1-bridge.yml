@@ -40,6 +40,7 @@ jobs:
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           cd "$OMA_FC"
           lake env lean -j 1 -M 4400 "$GITHUB_WORKSPACE/validation/a224/H1Link.lean" | tee "$RUNNER_TEMP/h1-check.log"
+          lake env lean -j 1 -M 4400 "$GITHUB_WORKSPACE/validation/a224/H1Complete.lean" | tee -a "$RUNNER_TEMP/h1-check.log"
           python3 - "$RUNNER_TEMP/h1-check.log" <<'PY'
           import pathlib
           import re
@@ -47,7 +48,7 @@ jobs:
 
           text = pathlib.Path(sys.argv[1]).read_text()
           allowed = {'propext', 'Classical.choice', 'Quot.sound'}
-          for name in ('A224H1Link.exists_valid', 'A224H1Link.h1OnTail'):
+          for name in ('A224H1Link.exists_valid', 'A224H1Link.h1OnTail', 'A224H1Link.fullH1'):
               match = re.search(rf"'{re.escape(name)}' depends on axioms:\s*\[([^]]*)\]", text)
               if match is None:
                   if f"'{name}' does not depend on any axioms" in text:

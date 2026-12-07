@@ -1408,7 +1408,7 @@ def Cleared (p q r e f k : Nat) : Prop :=
 private theorem correction_even (p e : Nat) :
     correction p e = if Even e then p+2 else 2*p+1 := by
   by_cases h : Even e
-  · simp only [correction, Nat.even_iff.mp h, if_pos h, if_pos rfl]
+  · simp [correction, Nat.even_iff.mp h, h]
   · have hm : e%2 ≠ 0 := fun hz => h (Nat.even_iff.mpr hz)
     simp only [correction, if_neg h, if_neg hm]
 
