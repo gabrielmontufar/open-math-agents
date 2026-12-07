@@ -199,6 +199,7 @@ theorem main : H1 → H2 → OMA.R_OeisA224_conjecture_R1_H2_R1_H2_R1_H1_R1_H1_R
   have hc : 389*w + 390 ≤ 780*c ∧ 778*c ≤ 390*w :=
     ⟨OMA.A224QuotientBounds.factor_count_lower r g c 389 hrLarge hrc,
       OMA.A224QuotientBounds.factor_count_upper r g c 389 hr.pos hg hrLarge hrc⟩
+  dsimp only
   intro hEq
   have hk : k = 64 :=
     large_base_cleared (p := p) (q := q) (r := r) (cp := cp) (cq := cq) (cr := cr)
