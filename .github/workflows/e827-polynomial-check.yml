@@ -135,3 +135,23 @@ jobs:
           done
           cd "$OMA_FC"
           lake env bash "$GITHUB_WORKSPACE/validation/e827-assembly/e827-assemble.sh" finish
+
+  cycles:
+    if: github.repository == 'gabrielmontufar/open-math-agents' && contains(github.event.head_commit.message, '[cycles]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: validation/e827-assembly
+      - name: Set up the pinned Lean project
+        run: bash validation/e827-assembly/e827-assemble.sh setup
+      - name: Check the cycle geometry and count arithmetic
+        shell: bash
+        run: |
+          set -euo pipefail
+          source="$GITHUB_WORKSPACE/validation/e827-assembly/Erdos827CycleGeometry.lean"
+          cd "$OMA_FC"
+          lake env lean -j 1 -M 2200 --root="${source%/*}" "$source" | tee "$RUNNER_TEMP/e827-cycles.log"
+          if grep -q 'sorryAx' "$RUNNER_TEMP/e827-cycles.log"; then exit 1; fi
