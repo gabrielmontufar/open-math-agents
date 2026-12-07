@@ -27,12 +27,14 @@ noncomputable def coordinatesFromGaps (z : Fin 5 → ℝ) (i : Fin 6) : ℝ :=
 
 theorem coordinatesFromGaps_normalized {x : Fin 6 → ℝ} (h0 : x 0 ≠ 0) (i : Fin 6) :
     coordinatesFromGaps (normalizedGaps x) i = x i / x 0 := by
-  fin_cases i <;> norm_num [coordinatesFromGaps, normalizedGaps, Fin.succ, Fin.castSucc, h0] <;> ring
+  fin_cases i <;>
+    norm_num [coordinatesFromGaps, normalizedGaps, Fin.succ, Fin.castSucc, Fin.castAdd, Fin.castLE, h0] <;>
+    field_simp [h0] <;> ring
 
 theorem first_product_as_shape {x : Fin 6 → ℝ} (h0 : x 0 ≠ 0) :
     x 0 * x 1 = (x 0)^2 * coordinatesFromGaps (normalizedGaps x) 1 := by
   rw [coordinatesFromGaps_normalized h0]
-  field_simp [h0] <;> ring
+  field_simp [h0]
 
 theorem scale_window_of_first_product {x : Fin 6 → ℝ} {lo hi : ℝ}
     (hx : StrictMono x) (h0 : 0 < x 0) (hlo : lo ≤ x 0 * x 1) (hhi : x 0 * x 1 ≤ hi) :
@@ -49,6 +51,6 @@ theorem scale_window_of_first_product {x : Fin 6 → ℝ} {lo hi : ℝ}
 theorem cubicAt_clear_scale_denominator {a b c d u v : ℝ} (hv : v ≠ 0) :
     v^3 * cubicAt a b c d (u/v) = a*v^3 + b*u*v^2 + c*u^2*v + d*u^3 := by
   unfold cubicAt
-  field_simp [hv] <;> ring
+  field_simp [hv]
 
 end Erdos827Shape

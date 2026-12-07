@@ -8,7 +8,7 @@ jobs:
   verify:
     if: github.repository == 'gabrielmontufar/open-math-agents'
     runs-on: ubuntu-latest
-    timeout-minutes: 34
+    timeout-minutes: 38
     env:
       ELAN_HOME: /mnt/oma/elan
       OMA_FC: /mnt/oma/fc
@@ -44,7 +44,8 @@ jobs:
           cp "$src/"*.lean "$WORK/"
           cp "$GITHUB_WORKSPACE/validation/e827/RectangularHyperbolaRadius.lean" "$WORK/"
           tar -xzf "$src/certificates.tar.gz" -C "$WORK/original" manifest.json ShapeCase10.lean
-          python3 -S "$src/export_refutation_chunks.py" "$WORK/original/ShapeCase10.lean" "$WORK/ShapeCase10.lean"
+          python3 -S "$src/export_refutation_chunks.py" "$WORK/original/ShapeCase10.lean" \
+            "$WORK/ShapeCase10.lean" --modules "$WORK"
           printf '%s  %s\n' d0fdb6a064c2b7c9a2b10d97528c6f56a19416277f3a1cf9148aacf2da0e9035 "$WORK/ShapeCase10.lean" | sha256sum --check --strict -
       - name: Check the cubic signs at both interval endpoints
         shell: bash
@@ -67,7 +68,23 @@ jobs:
           grep -F "'Erdos827Shape.cubicAt_clear_scale_denominator' depends on axioms:" coordinates.log
           if grep -F 'sorryAx' coordinates.log; then exit 1; fi
           LEAN_CHECK
-      - name: Check the largest refutation in thirty-two stages
+      - name: Check coverage of the 57 tie patterns
+        if: ${{ !cancelled() && steps.sources.outcome == 'success' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -c 0
+          cp "$GITHUB_WORKSPACE/validation/e827/HyperbolaCertificate.lean" "$WORK/"
+          cd "$OMA_FC"
+          lake env bash -euo pipefail <<'LEAN_CHECK'
+          export LEAN_PATH="$WORK:$LEAN_PATH"
+          cd "$WORK"
+          lean -j 1 -M 5800 -s 262144 --root="$WORK" -o HyperbolaCertificate.olean HyperbolaCertificate.lean
+          lean -j 1 -M 5800 -s 262144 --root="$WORK" -o SixPointCandidates.olean SixPointCandidates.lean
+          lean -j 1 -M 5800 -s 262144 --root="$WORK" SixPointCandidateData.lean | tee patterns.log
+          grep -Fx "'RichHyperbola.sixPointTiePatterns_exhaustive' depends on axioms: [propext, Classical.choice, Quot.sound]" patterns.log
+          LEAN_CHECK
+      - name: Check each stage of the largest refutation in a fresh Lean process
         if: ${{ !cancelled() && steps.sources.outcome == 'success' }}
         shell: bash
         run: |
@@ -78,6 +95,19 @@ jobs:
           export LEAN_PATH="$WORK:$LEAN_PATH"
           cd "$WORK"
           lean -j 1 -M 5800 -s 262144 --root="$WORK" -o SparseRefutation.olean SparseRefutation.lean
-          timeout --signal=TERM 1200 lean -j 1 -M 5800 -s 262144 --root="$WORK" ShapeCase10.lean | tee largest.log
+          lean -j 1 -M 5800 -s 262144 --root="$WORK" -o ShapeCase10Rows.olean ShapeCase10Rows.lean
+          for i in 30 32 16 1 $(seq 2 15) $(seq 17 29) 31; do
+            for j in "$((i-1))" "$i"; do
+              if (( j == 0 )); then continue; fi
+              sum=$(printf 'ShapeCase10Sum%02d' "$j")
+              if [[ ! -f "$sum.olean" ]]; then
+                lean -j 1 -M 5800 -s 262144 --root="$WORK" -o "$sum.olean" "$sum.lean"
+              fi
+            done
+            step=$(printf 'ShapeCase10Step%02d' "$i")
+            printf '%s %s\n' "$(date -u +%FT%TZ)" "$step"
+            timeout --signal=TERM 180 lean -j 1 -M 5800 -s 262144 --root="$WORK" -o "$step.olean" "$step.lean"
+          done
+          lean -j 1 -M 5800 -s 262144 --root="$WORK" ShapeCase10Combined.lean | tee largest.log
           grep -Fx "'ShapeCase10.impossible' depends on axioms: [propext, Classical.choice, Quot.sound]" largest.log
           LEAN_CHECK
