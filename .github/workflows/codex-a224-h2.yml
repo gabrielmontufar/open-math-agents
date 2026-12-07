@@ -1,0 +1,59 @@
+name: Check A000224 H2
+
+on:
+  push:
+    branches: [codex/lean-validation-a224-h2-20261207]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    if: github.repository == 'gabrielmontufar/open-math-agents'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      ELAN_HOME: /mnt/oma/elan
+      OMA_FC: /mnt/oma/fc
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Set up the project toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo mkdir -p /mnt/oma
+          sudo chown "$(id -u):$(id -g)" /mnt/oma
+          git init -q "$OMA_FC"
+          git -C "$OMA_FC" fetch --depth 1 https://github.com/google-deepmind/formal-conjectures.git 9097e2f90e66d2f6244209cb1c07f7120d17ec53
+          git -C "$OMA_FC" checkout --detach FETCH_HEAD
+          curl --fail --silent --show-error --location --retry 3 https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none --no-modify-path
+          echo "$ELAN_HOME/bin" >> "$GITHUB_PATH"
+          cd "$OMA_FC"
+          "$ELAN_HOME/bin/lake" exe cache get
+      - name: Compile and inspect axioms
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          cd "$OMA_FC"
+          lake env lean -j 1 -M 6200 "$GITHUB_WORKSPACE/validation/a224/H2Link.lean" | tee "$RUNNER_TEMP/h2-check.log"
+          lake env lean -j 1 -M 6200 "$GITHUB_WORKSPACE/validation/a224/H2Complete.lean" | tee -a "$RUNNER_TEMP/h2-check.log"
+          python3 - "$RUNNER_TEMP/h2-check.log" <<'PY'
+          import pathlib
+          import re
+          import sys
+
+          text = pathlib.Path(sys.argv[1]).read_text()
+          allowed = {'propext', 'Classical.choice', 'Quot.sound'}
+          for name in ('A224H2Link.exists_valid', 'A224H2Cover.Covers.excludes', 'A224H2Link.fullH2'):
+              match = re.search(rf"'{re.escape(name)}' depends on axioms:\s*\[([^]]*)\]", text)
+              if match is None:
+                  if f"'{name}' does not depend on any axioms" in text:
+                      continue
+                  sys.exit(f'Missing axiom output for {name}')
+              if set(map(str.strip, match.group(1).split(','))) - allowed:
+                  sys.exit(f'Unexpected axiom in {name}')
+          PY
