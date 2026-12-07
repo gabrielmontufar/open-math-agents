@@ -24,7 +24,8 @@ theorem reciprocalWeight_lt {a b : ℝ} (ha : 1 ≤ a) (hab : a < b) :
     simpa only [inv_one] using (inv_lt_inv₀ (mul_pos ha₀ hb₀) zero_lt_one).2 hprod
   have hdiff : reciprocalWeight b - reciprocalWeight a = (b-a)*(1-(a*b)⁻¹) := by
     unfold reciprocalWeight
-    field_simp [ha₀.ne', hb₀.ne'] <;> ring
+    field_simp [ha₀.ne', hb₀.ne']
+    ring
   apply sub_pos.mp
   rw [hdiff]
   exact mul_pos (sub_pos.mpr hab) (sub_pos.mpr hinv)
@@ -122,7 +123,9 @@ private theorem difference_strictly_decreases {a b c d p q : ℝ}
     linarith only [hpq, hinv]
   rw [score_difference ha.ne' hb.ne' hc.ne' hd.ne' hq.ne',
     score_difference ha.ne' hb.ne' hc.ne' hd.ne' hp.ne']
-  exact add_lt_add_left (mul_lt_mul_of_neg_left harg (sub_neg.mpr hprod)) _
+  have hscaled := mul_lt_mul_of_neg_left harg (sub_neg.mpr hprod)
+  simpa only [add_comm] using add_lt_add_left hscaled
+    (reciprocalWeight a + reciprocalWeight d - reciprocalWeight b - reciprocalWeight c)
 
 /-- At a shared vertex where the two scores tie, their ordering reverses as the vertex increases. -/
 theorem shared_vertex_crossing {a b c d p q : ℝ}
