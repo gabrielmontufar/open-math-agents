@@ -162,6 +162,7 @@ jobs:
           grep -Fx "'RichHyperbola.small_product_bound_for_residual_cases' depends on axioms: [propext, Classical.choice, Quot.sound]" scale.log
           LEAN_CHECK
       - name: Check coordinate bounds and a geometric interval certificate
+        id: geometry
         if: ${{ !cancelled() && steps.scale.outcome == 'success' }}
         shell: bash
         run: |
@@ -194,6 +195,44 @@ jobs:
           for module in ShapeCase04Rows ShapeCase04RowIdentities; do
             lean -j 1 -M 5800 -s 262144 --root="$WORK" -o "$module.olean" "$module.lean"
           done
-          lean -j 1 -M 5800 -s 262144 --root="$WORK" ShapeCase04Geometry.lean | tee geometry-pilot.log
+          lean -j 1 -M 5800 -s 262144 --root="$WORK" -o ShapeCase04Geometry.olean ShapeCase04Geometry.lean | tee geometry-pilot.log
           grep -Fx "'ShapeCase04.contradict_geometry' depends on axioms: [propext, Classical.choice, Quot.sound]" geometry-pilot.log
+          LEAN_CHECK
+      - name: Check the complete exclusion of the first pattern-18 interval
+        if: ${{ !cancelled() && steps.geometry.outcome == 'success' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$OMA_FC"
+          lake env bash -euo pipefail <<'LEAN_CHECK'
+          export LEAN_PATH="$WORK:$LEAN_PATH"
+          cd "$WORK"
+          for step in ShapeCase04Step*.lean; do
+            sum="${step/Step/Sum}"
+            lean -j 1 -M 5800 -s 262144 --root="$WORK" -o "${sum%.lean}.olean" "$sum"
+            printf '%s %s\n' "$(date -u +%FT%TZ)" "$step"
+            timeout --signal=TERM 240 lean -j 1 -M 5800 -s 262144 --root="$WORK" -o "${step%.lean}.olean" "$step"
+          done
+          lean -j 1 -M 5800 -s 262144 --root="$WORK" -o ShapeCase04Combined.olean ShapeCase04Combined.lean
+          cat > ShapeCase04Complete.lean <<'LEAN'
+          import ShapeCase04Geometry
+          import ShapeCase04Combined
+
+          open RichHyperbola
+
+          namespace ShapeCase04
+
+          theorem interval_excluded {x : ℕ → ℝ}
+              (increasing : ∀ {i j}, i < j → j < 6 → x i < x j)
+              (hone : ∀ i < 6, 1 ≤ x i)
+              (facts : follows (· < ·) (codedScore x) (candidateEdges [1, 5, 0, 3, 4, 1]))
+              (lower : 1 ≤ x 0*x 1) (upper : x 0*x 1 ≤ (3 : ℝ)/2) : False :=
+            contradict_geometry impossible increasing hone facts lower upper
+
+          #print axioms interval_excluded
+
+          end ShapeCase04
+          LEAN
+          lean -j 1 -M 5800 -s 262144 --root="$WORK" ShapeCase04Complete.lean | tee interval-pilot.log
+          grep -Fx "'ShapeCase04.interval_excluded' depends on axioms: [propext, Classical.choice, Quot.sound]" interval-pilot.log
           LEAN_CHECK

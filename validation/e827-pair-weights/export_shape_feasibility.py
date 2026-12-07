@@ -21,6 +21,8 @@ def tie_facts(equations):
     result = []
     for i, eq in enumerate(equations):
         a, b, c, d, s = eq["tie"]
+        scale_rules = ", ".join(f"scale_back {j} {j} (by decide)" for j in sorted({a, b, c, d, s}))
+        quartet_rules = ", ".join(f"scale_back {j} {j} (by decide)" for j in (a, b, c, d))
         result.extend([
             f"  have tied_{i} : EqualAt (codedScore x) {a} {b} {c} {d} {s} :=",
             f"    facts ⟨sortCode {s} {a} {d}, sortCode {s} {b} {c}, false⟩ (by decide +kernel)",
@@ -30,7 +32,7 @@ def tie_facts(equations):
             f"      (by decide) (by decide) (by decide)] using tied_{i}",
             f"  have normalized_tie_{i} : radiusScore (x 0*y {a}) (x 0*y {d}) (x 0*y {s}) =",
             f"      radiusScore (x 0*y {b}) (x 0*y {c}) (x 0*y {s}) := by",
-            f"    simpa only [scale_back] using radius_tie_{i}",
+            f"    simpa only [{scale_rules}] using radius_tie_{i}",
             f"  have shape_order_{i} : y {a}*y {d} < y {b}*y {c} := by",
             f"    have order := outer_product_lt_of_tie (hone {a} (by decide))",
             f"      (increasing (i := {a}) (j := {b}) (by decide) (by decide))",
@@ -39,15 +41,15 @@ def tie_facts(equations):
             f"    have scaled : (x 0)^2*(y {a}*y {d}) < (x 0)^2*(y {b}*y {c}) := by",
             f"      rw [sq, ← mul_mul_mul_comm (x 0) (y {a}) (x 0) (y {d}),",
             f"        ← mul_mul_mul_comm (x 0) (y {b}) (x 0) (y {c})]",
-            "      simpa only [scale_back] using order",
+            f"      simpa only [{quartet_rules}] using order",
             "    exact lt_of_mul_lt_mul_left scaled (sq_nonneg (x 0))",
             f"  have shape_bounds_{i} := tie_shape_ratio_and_difference (t := x 0) (a := y {a}) (b := y {b})",
             f"    (c := y {c}) (d := y {d}) (s := y {s}) (hone 0 (by decide)) (y_positive {a})",
             f"    (y_increasing (a := {a}) (b := {b}) (by decide))",
             f"    (y_increasing (a := {b}) (b := {c}) (by decide))",
             f"    (y_increasing (a := {c}) (b := {d}) (by decide))",
-            f"    (by rw [scale_back]; exact hone {a} (by decide))",
-            f"    (by rw [scale_back]; exact hone {s} (by decide)) normalized_tie_{i}",
+            f"    (by rw [scale_back {a} {a} (by decide)]; exact hone {a} (by decide))",
+            f"    (by rw [scale_back {s} {s} (by decide)]; exact hone {s} (by decide)) normalized_tie_{i}",
         ])
     return result
 
@@ -140,8 +142,8 @@ def feasibility_module(namespace, certificate, system, caps, cap, pattern):
                   "    intro i j h",
                   "    rw [y_div, y_div]",
                   "    exact div_lt_div_of_pos_right (increasing h j.isLt) positive_0",
-                  "  have scale_back (i : Fin 6) : x 0*y i = x i.val :=",
-                  "    normalizedCoordinates_scale_back (x := xf) positive_0.ne' i",
+                  "  have scale_back (i : Fin 6) (n : ℕ) (hn : i.val = n) : x 0*y i = x n :=",
+                  "    (normalizedCoordinates_scale_back (x := xf) positive_0.ne' i).trans (congrArg x hn)",
                   "  have one_le_scale : 1 ≤ (x 0)^2 := by",
                   "    have h := hone 0 (by decide)",
                   "    nlinarith only [mul_nonneg (sub_nonneg.mpr h) (by positivity : 0 ≤ x 0+1)]",
@@ -162,7 +164,8 @@ def feasibility_module(namespace, certificate, system, caps, cap, pattern):
                   f"  obtain ⟨coordinate_0, coordinate_1, coordinate_2, coordinate_3, coordinate_4, coordinate_5⟩ :=",
                   f"    coordinate_bounds_for_pattern_{index} increasing hone facts"])
     if interval is not None:
-        lines.extend(["  obtain ⟨band_scale_lower, band_scale_upper⟩ :=",
+        lines.extend(["  obtain ⟨band_scale_lower, band_scale_upper⟩ :",
+                      f"      {frac(interval[0])}/y 1 ≤ (x 0)^2 ∧ (x 0)^2 ≤ {frac(interval[1])}/y 1 :=",
                       "    scale_window_of_first_product (x := xf) ordered positive_0 band_lower band_upper"])
     lines.extend(tie_facts(system["equations"]))
     lines.extend(["  apply refute z (normalizedGaps_pos ordered positive_0)",
