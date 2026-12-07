@@ -71,6 +71,11 @@ private theorem decoded_code (n : ℕ) : code (n/49) (n/7%7) (n%7) = n := by
   unfold code
   omega
 
+/-- Decode the algebraic radius score with the chosen apex as its third argument. -/
+theorem codedScore_at_apex (x : ℕ → ℝ) {a b p : ℕ} (ha : a < 7) (hb : b < 7) (hp : p < 7) :
+    codedScore x (sortCode p a b) = radiusScore (x a) (x b) (x p) :=
+  (codedScore_of_sortCode x hp ha hb).trans (radiusScore_cycle (x p) (x a) (x b))
+
 private theorem codedScore_obeys {x : ℕ → ℝ}
     (hincreases : ∀ {i j}, i < j → j < 7 → x i < x j)
     (hone : ∀ i < 7, 1 ≤ x i) :

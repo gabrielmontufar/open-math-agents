@@ -1,4 +1,4 @@
-name: Verify the six-point polynomial refutations
+name: Verify the repeated-index radius contradictions
 on:
   push:
     branches: [codex/e827-polynomial-verify-20261207]
@@ -8,11 +8,11 @@ jobs:
   verify:
     if: github.repository == 'gabrielmontufar/open-math-agents'
     runs-on: ubuntu-latest
-    timeout-minutes: 38
+    timeout-minutes: 12
     env:
       ELAN_HOME: /mnt/oma/elan
       OMA_FC: /mnt/oma/fc
-      WORK: /mnt/oma/e827-polynomial
+      WORK: /mnt/oma/e827-crossing
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -34,80 +34,24 @@ jobs:
           echo "$ELAN_HOME/bin" >> "$GITHUB_PATH"
           cd "$OMA_FC"
           "$ELAN_HOME/bin/lake" exe cache get
-      - name: Generate intermediate sums from the authenticated certificate
-        id: sources
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p "$WORK/original"
-          src="$GITHUB_WORKSPACE/validation/e827-polynomial"
-          cp "$src/"*.lean "$WORK/"
-          cp "$GITHUB_WORKSPACE/validation/e827/RectangularHyperbolaRadius.lean" "$WORK/"
-          tar -xzf "$src/certificates.tar.gz" -C "$WORK/original" manifest.json ShapeCase10.lean
-          python3 -S "$src/export_refutation_chunks.py" "$WORK/original/ShapeCase10.lean" \
-            "$WORK/ShapeCase10.lean" --modules "$WORK"
-          printf '%s  %s\n' d0fdb6a064c2b7c9a2b10d97528c6f56a19416277f3a1cf9148aacf2da0e9035 "$WORK/ShapeCase10.lean" | sha256sum --check --strict -
-      - name: Check the cubic signs at both interval endpoints
+      - name: Check the four contradictions for real radius scores
         shell: bash
         run: |
           set -euo pipefail
           ulimit -c 0
+          mkdir -p "$WORK"
+          cp "$GITHUB_WORKSPACE/validation/e827/"{HyperbolaCertificate,HyperbolaCertificateData,RectangularHyperbolaRadius,RectangularHyperbolaOrdering,RectangularHyperbolaCertificateBridge}.lean "$WORK/"
+          cp "$GITHUB_WORKSPACE/validation/e827-polynomial/"{SixPointApex,SixPointCandidates,SixPointCandidateExclusions,SixPointRadiusCrossing}.lean "$WORK/"
           cd "$OMA_FC"
           lake env bash -euo pipefail <<'LEAN_CHECK'
           export LEAN_PATH="$WORK:$LEAN_PATH"
           cd "$WORK"
-          lean -j 1 -M 5800 --root="$WORK" -o RectangularHyperbolaRadius.olean RectangularHyperbolaRadius.lean
-          lean -j 1 -M 5800 --root="$WORK" -o SixPointCubicSign.olean SixPointCubicSign.lean
-          lean -j 1 -M 5800 --root="$WORK" -o SixPointCubicLink.olean SixPointCubicLink.lean
-          printf '\n#print axioms Erdos827Shape.clearedShapeCubic_brackets_tie\n' >> SixPointCubicBrackets.lean
-          lean -j 1 -M 5800 --root="$WORK" SixPointCubicBrackets.lean | tee bracket.log
-          grep -Fx "'Erdos827Shape.clearedShapeCubic_brackets_tie' depends on axioms: [propext, Classical.choice, Quot.sound]" bracket.log
-          printf '\n#print axioms Erdos827Shape.scale_window_of_first_product\n#print axioms Erdos827Shape.cubicAt_clear_scale_denominator\n' >> SixPointShapeCoordinates.lean
-          lean -j 1 -M 5800 --root="$WORK" SixPointShapeCoordinates.lean | tee coordinates.log
-          grep -F "'Erdos827Shape.scale_window_of_first_product' depends on axioms:" coordinates.log
-          grep -F "'Erdos827Shape.cubicAt_clear_scale_denominator' depends on axioms:" coordinates.log
-          if grep -F 'sorryAx' coordinates.log; then exit 1; fi
-          LEAN_CHECK
-      - name: Check coverage of the 57 tie patterns
-        if: ${{ !cancelled() && steps.sources.outcome == 'success' }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          ulimit -c 0
-          cp "$GITHUB_WORKSPACE/validation/e827/HyperbolaCertificate.lean" "$WORK/"
-          cd "$OMA_FC"
-          lake env bash -euo pipefail <<'LEAN_CHECK'
-          export LEAN_PATH="$WORK:$LEAN_PATH"
-          cd "$WORK"
-          lean -j 1 -M 5800 -s 262144 --root="$WORK" -o HyperbolaCertificate.olean HyperbolaCertificate.lean
-          lean -j 1 -M 5800 -s 262144 --root="$WORK" -o SixPointCandidates.olean SixPointCandidates.lean
-          lean -j 1 -M 5800 -s 262144 --root="$WORK" SixPointCandidateData.lean | tee patterns.log
-          grep -Fx "'RichHyperbola.sixPointTiePatterns_exhaustive' depends on axioms: [propext, Classical.choice, Quot.sound]" patterns.log
-          LEAN_CHECK
-      - name: Check each stage of the largest refutation in a fresh Lean process
-        if: ${{ !cancelled() && steps.sources.outcome == 'success' }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          ulimit -c 0
-          cd "$OMA_FC"
-          lake env bash -euo pipefail <<'LEAN_CHECK'
-          export LEAN_PATH="$WORK:$LEAN_PATH"
-          cd "$WORK"
-          lean -j 1 -M 5800 -s 262144 --root="$WORK" -o SparseRefutation.olean SparseRefutation.lean
-          lean -j 1 -M 5800 -s 262144 --root="$WORK" -o ShapeCase10Rows.olean ShapeCase10Rows.lean
-          for i in 30 32 16 1 $(seq 2 15) $(seq 17 29) 31; do
-            for j in "$((i-1))" "$i"; do
-              if (( j == 0 )); then continue; fi
-              sum=$(printf 'ShapeCase10Sum%02d' "$j")
-              if [[ ! -f "$sum.olean" ]]; then
-                lean -j 1 -M 5800 -s 262144 --root="$WORK" -o "$sum.olean" "$sum.lean"
-              fi
-            done
-            step=$(printf 'ShapeCase10Step%02d' "$i")
-            printf '%s %s\n' "$(date -u +%FT%TZ)" "$step"
-            timeout --signal=TERM 180 lean -j 1 -M 5800 -s 262144 --root="$WORK" -o "$step.olean" "$step.lean"
+          for module in HyperbolaCertificate HyperbolaCertificateData RectangularHyperbolaRadius \
+            RectangularHyperbolaOrdering RectangularHyperbolaCertificateBridge SixPointApex \
+            SixPointCandidates SixPointCandidateExclusions; do
+            lean -j 1 -M 5800 -s 262144 --root="$WORK" -o "$module.olean" "$module.lean"
           done
-          lean -j 1 -M 5800 -s 262144 --root="$WORK" ShapeCase10Combined.lean | tee largest.log
-          grep -Fx "'ShapeCase10.impossible' depends on axioms: [propext, Classical.choice, Quot.sound]" largest.log
+          printf '\n#print axioms RichHyperbola.radiusScores_reject_apex_patterns\n' >> SixPointRadiusCrossing.lean
+          lean -j 1 -M 5800 --root="$WORK" SixPointRadiusCrossing.lean | tee crossing.log
+          grep -Fx "'RichHyperbola.radiusScores_reject_apex_patterns' depends on axioms: [propext, Classical.choice, Quot.sound]" crossing.log
           LEAN_CHECK
