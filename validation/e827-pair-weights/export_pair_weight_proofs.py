@@ -96,7 +96,8 @@ def pattern_proof(record, ordinal):
              if isinstance(certificate, dict)
              for i, coefficient in enumerate(certificate["coefficients"]) if coefficient}
     needed_ties = {i - 5 for i in signs if i >= 5} | {row["reason"]["tie"] for row in record["equal"]}
-    lines = ["import SixPointPairSemantics", "import Mathlib.Tactic.Linarith", "", "namespace RichHyperbola", "",
+    lines = ["import SixPointPairSemantics", "import SixPointWeightSoundness", "import Mathlib.Tactic.Linarith",
+             "", "namespace RichHyperbola", "",
              "set_option maxHeartbeats 6000000 in", f"theorem weights_reject_pattern_{pattern} {{x : ℕ → ℝ}}",
              "    (increasing : ∀ {i j}, i < j → j < 6 → x i < x j) (hone : ∀ i < 6, 1 ≤ x i)",
              f"    (facts : follows (· < ·) (codedScore x) (candidateEdges {apices})) : False := by"]

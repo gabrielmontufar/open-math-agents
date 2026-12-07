@@ -2,7 +2,6 @@ import RectangularHyperbolaCertificateBridge
 import SixPointApex
 import SixPointCandidates
 import SixPointPairWeightFacts
-import SixPointWeightSoundness
 import Mathlib.Tactic.Positivity
 
 namespace RichHyperbola

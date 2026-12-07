@@ -1,45 +1,37 @@
-name: Verify six-point exclusions
-run-name: ${{ contains(github.event.head_commit.message, '[weights-only]') && 'Verify the forty-one pair-weight exclusions' || 'Verify the remaining seventeen polynomial refutations' }}
+name: Verify the pair weights and small-product bounds
 on:
   push:
     branches: [codex/e827-polynomial-verify-20261207]
-    paths:
-      - .github/workflows/e827-polynomial-check.yml
-      - validation/e827-polynomial/SparseRefutation.lean
-      - validation/e827-polynomial/certificates.tar.gz
-      - validation/e827-polynomial/export_refutation_chunks.py
-      - .github/workflows/e827-pair-weight-check.yml
-      - validation/e827-pair-weights/**
 permissions:
   contents: read
 jobs:
-  check:
-    if: github.repository == 'gabrielmontufar/open-math-agents' && !contains(github.event.head_commit.message, '[weights-only]')
+  verify:
+    if: github.repository == 'gabrielmontufar/open-math-agents'
     runs-on: ubuntu-latest
-    timeout-minutes: 42
-    strategy:
-      fail-fast: false
-      max-parallel: 6
-      matrix:
-        case: [ShapeCase16, ShapeCase04, ShapeCase01, ShapeCase02, ShapeCase07, ShapeCase03,
-               ShapeCase15, ShapeCase14, ShapeCase18, ShapeCase06, ShapeCase11, ShapeCase13,
-               ShapeCase12, ShapeCase17, ShapeCase05, ShapeCase09, ShapeCase08]
+    timeout-minutes: 25
     env:
       ELAN_HOME: /mnt/oma/elan
       OMA_FC: /mnt/oma/fc
-      WORK: /mnt/oma/e827-certificate
-      CASE: ${{ matrix.case }}
+      WORK: /mnt/oma/e827-pair-weights
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-          sparse-checkout: validation/e827-polynomial
+          sparse-checkout: |
+            validation/e827
+            validation/e827-pair-weights
+            validation/e827-polynomial
       - name: Set up the pinned Lean project
+        id: setup
         shell: bash
         run: |
           set -euo pipefail
           sudo mkdir -p /mnt/oma
           sudo chown "$USER" /mnt/oma
+          mkdir -p "$WORK"
+          cp "$GITHUB_WORKSPACE/validation/e827/"{RectangularHyperbolaRadius,RectangularHyperbolaOrdering,RectangularHyperbolaCertificateBridge,HyperbolaCertificate,HyperbolaCertificateData}.lean "$WORK/"
+          cp "$GITHUB_WORKSPACE/validation/e827-polynomial/"{SixPointApex,SixPointCandidates}.lean "$WORK/"
+          cp "$GITHUB_WORKSPACE/validation/e827-pair-weights/"*.lean "$WORK/"
           git init -q "$OMA_FC"
           git -C "$OMA_FC" fetch --depth 1 https://github.com/google-deepmind/formal-conjectures.git 9097e2f90e66d2f6244209cb1c07f7120d17ec53
           git -C "$OMA_FC" checkout --detach FETCH_HEAD
@@ -48,32 +40,86 @@ jobs:
           echo "$ELAN_HOME/bin" >> "$GITHUB_PATH"
           cd "$OMA_FC"
           "$ELAN_HOME/bin/lake" exe cache get
-      - name: Verify the authenticated certificate in separate Lean processes
+      - name: Check the soundness of integer weight certificates
+        id: soundness
         shell: bash
         run: |
           set -euo pipefail
-          ulimit -c 0
-          mkdir -p "$WORK/source"
-          src="$GITHUB_WORKSPACE/validation/e827-polynomial"
-          cp "$src/SparseRefutation.lean" "$WORK/"
-          tar -xzf "$src/certificates.tar.gz" -C "$WORK/source" manifest.json "$CASE.lean"
-          python3 -S "$src/export_refutation_chunks.py" "$WORK/source/$CASE.lean" \
-            "$WORK/$CASE.lean" --modules "$WORK"
           cd "$OMA_FC"
           lake env bash -euo pipefail <<'LEAN_CHECK'
           export LEAN_PATH="$WORK:$LEAN_PATH"
           cd "$WORK"
-          lean -j 1 -M 5800 -s 262144 --root="$WORK" -o SparseRefutation.olean SparseRefutation.lean
-          lean -j 1 -M 5800 -s 262144 --root="$WORK" -o "${CASE}Rows.olean" "${CASE}Rows.lean"
-          for step in "${CASE}"Step*.lean; do
-            sum="${step/Step/Sum}"
-            lean -j 1 -M 5800 -s 262144 --root="$WORK" -o "${sum%.lean}.olean" "$sum"
-            printf '%s %s\n' "$(date -u +%FT%TZ)" "$step"
-            timeout --signal=TERM 240 lean -j 1 -M 5800 -s 262144 --root="$WORK" -o "${step%.lean}.olean" "$step"
-          done
-          lean -j 1 -M 5800 -s 262144 --root="$WORK" "${CASE}Combined.lean" | tee checked.log
-          grep -Fx "'$CASE.impossible' depends on axioms: [propext, Classical.choice, Quot.sound]" checked.log
+          lean -j 1 -M 5800 --root="$WORK" -o SixPointWeightCertificates.olean SixPointWeightCertificates.lean
+          printf '\n#print axioms RichHyperbola.PairWeightWitness.contradiction\n' >> SixPointWeightSoundness.lean
+          lean -j 1 -M 5800 --root="$WORK" -o SixPointWeightSoundness.olean SixPointWeightSoundness.lean | tee soundness.log
+          grep -Fx "'RichHyperbola.PairWeightWitness.contradiction' depends on axioms: [propext, Classical.choice, Quot.sound]" soundness.log
           LEAN_CHECK
-  check_weights:
-    if: github.repository == 'gabrielmontufar/open-math-agents' && contains(github.event.head_commit.message, '[weights-only]')
-    uses: ./.github/workflows/e827-pair-weight-check.yml
+      - name: Check the score decomposition and pair-weight comparisons
+        id: pair_facts
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$OMA_FC"
+          lake env bash -euo pipefail <<'LEAN_CHECK'
+          export LEAN_PATH="$WORK:$LEAN_PATH"
+          cd "$WORK"
+          lean -j 1 -M 5800 --root="$WORK" -o RectangularHyperbolaRadius.olean RectangularHyperbolaRadius.lean
+          printf '\n#print axioms RichHyperbola.log_radiusScore_pair_sum\n#print axioms RichHyperbola.pairLogWeight_increment_strict\n' >> SixPointPairWeightFacts.lean
+          lean -j 1 -M 5800 --root="$WORK" -o SixPointPairWeightFacts.olean SixPointPairWeightFacts.lean | tee geometry.log
+          grep -Fx "'RichHyperbola.log_radiusScore_pair_sum' depends on axioms: [propext, Classical.choice, Quot.sound]" geometry.log
+          grep -Fx "'RichHyperbola.pairLogWeight_increment_strict' depends on axioms: [propext, Classical.choice, Quot.sound]" geometry.log
+          LEAN_CHECK
+      - name: Check the correspondence with the coded radius scores
+        id: bridge
+        if: ${{ !cancelled() && steps.pair_facts.outcome == 'success' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$OMA_FC"
+          lake env bash -euo pipefail <<'LEAN_CHECK'
+          export LEAN_PATH="$WORK:$LEAN_PATH"
+          cd "$WORK"
+          for module in HyperbolaCertificate HyperbolaCertificateData RectangularHyperbolaOrdering \
+            RectangularHyperbolaCertificateBridge SixPointApex SixPointCandidates SixPointPairSemantics; do
+            lean -j 1 -M 5800 -s 262144 --root="$WORK" -o "$module.olean" "$module.lean"
+          done
+          LEAN_CHECK
+      - name: Check each weighted pattern against its radius-score ties
+        if: ${{ !cancelled() && steps.soundness.outcome == 'success' && steps.bridge.outcome == 'success' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          src="$GITHUB_WORKSPACE/validation/e827-pair-weights"
+          python3 -B -S "$src/export_pair_weight_rows.py" "$WORK/weight-rows.json"
+          printf '%s  %s\n' 69d44e092aeafd95c6092cd6fcf11177d258ace36e23decff48d6e7ea9ee2f8 "$WORK/weight-rows.json" | sha256sum --check --strict -
+          python3 -B -S "$src/export_pair_weight_proofs.py" "$WORK/weight-rows.json" "$WORK"
+          cd "$OMA_FC"
+          lake env bash -euo pipefail <<'LEAN_CHECK'
+          export LEAN_PATH="$WORK:$LEAN_PATH"
+          cd "$WORK"
+          while read -r module; do
+            printf '%s %s\n' "$(date -u +%FT%TZ)" "$module"
+            timeout --signal=TERM 120 lean -j 1 -M 5800 -s 262144 --root="$WORK" -o "$module.olean" "$module.lean"
+          done < weight-case-modules.txt
+          lean -j 1 -M 5800 -s 262144 --root="$WORK" SixPointAllWeightCases.lean | tee weights.log
+          grep -Fx "'RichHyperbola.weight_patterns_exhausted' depends on axioms: [propext, Classical.choice, Quot.sound]" weights.log
+          LEAN_CHECK
+      - name: Check the twelve small-product bounds
+        if: ${{ !cancelled() && steps.bridge.outcome == 'success' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          src="$GITHUB_WORKSPACE/validation/e827-pair-weights"
+          python3 -B -S "$src/export_small_product_bounds.py" "$WORK"
+          cd "$OMA_FC"
+          lake env bash -euo pipefail <<'LEAN_CHECK'
+          export LEAN_PATH="$WORK:$LEAN_PATH"
+          cd "$WORK"
+          lean -j 1 -M 5800 --root="$WORK" -o SixPointSmallProduct.olean SixPointSmallProduct.lean
+          while read -r module; do
+            lean -j 1 -M 5800 --root="$WORK" -o "$module.olean" "$module.lean"
+          done < small-product-modules.txt
+          lean -j 1 -M 5800 --root="$WORK" SixPointResidualScaleBounds.lean | tee scale.log
+          grep -Fx "'RichHyperbola.small_product_bound_for_residual_cases' depends on axioms: [propext, Classical.choice, Quot.sound]" scale.log
+          LEAN_CHECK
