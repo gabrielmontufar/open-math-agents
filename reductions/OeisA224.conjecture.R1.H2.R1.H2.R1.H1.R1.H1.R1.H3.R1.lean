@@ -131,7 +131,7 @@ private theorem large_base_cleared {p q r u v w a b c cp cq cr k : Nat}
     _ = _ := by rw [hcancel]
   exact three_counts_quotient hu hv hw ha hb hc heq
 
-/-- With largest exponent one, the first two prime powers both have repeated factors. -/
+/-- If the largest prime has exponent one, the two smaller prime powers have repeated factors. -/
 def H1 : Prop :=
   ∀ p q r e f k : Nat, p.Prime → q.Prime → r.Prime →
     3 ≤ p → p < q → q < r → p < 389 → 1 < e → 1 < f → (2<e ∨ 2<f) →
@@ -142,7 +142,7 @@ def H1 : Prop :=
       (r*r+(if Even (1 : Nat) then r+2 else 2*r+1))
     d^2*((p^e*q^f*r)^2-1) ≠ k*s*(s-d)
 
-/-- With largest exponent greater than one, the third prime satisfies a different window bound. -/
+/-- The remaining cases have exponent at least two on the largest prime. -/
 def H2 : Prop :=
   ∀ p q r e f g k : Nat, p.Prime → q.Prime → r.Prime →
     3 ≤ p → p < q → q < r → p < 389 → 0 < e → 0 < f → 1 < g →
