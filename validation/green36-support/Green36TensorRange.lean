@@ -50,6 +50,7 @@ end Product
 private theorem pow_swap' (a b c : ℕ) : (a^b)^c = (a^c)^b := by
   simp only [← pow_mul, Nat.mul_comm b c]
 
+set_option maxRecDepth 2048 in
 theorem unbounded_integer_power_witness (N : ℕ) :
     ∃ (n : ℕ) (_ : N ≤ n) (_ : 1 ≤ n)
       (H : Type) (_ : AddCommGroup H) (_ : Fintype H) (A B : Fin n → Finset H),
@@ -113,8 +114,11 @@ theorem unbounded_integer_power_witness (N : ℕ) :
     rw [productSet_add, productSet_add]
     refine Finset.disjoint_left.mpr ?_
     intro x hx hy
-    exact Finset.disjoint_left.mp (seed_property.2 _ _ _ ha)
-      (mem_productSet.mp hx a) (mem_productSet.mp hy a)
+    have hx' := (mem_productSet
+      (S := fun t => seedA (e i t) + seedB (e i t)) (x := x)).mp hx a
+    have hy' := (mem_productSet
+      (S := fun t => seedA (e j t) + seedB (e k t)) (x := x)).mp hy a
+    exact Finset.disjoint_left.mp (seed_property.2 (e i a) (e j a) (e k a) ha) hx' hy'
 
 end Green36MixedSupports
 

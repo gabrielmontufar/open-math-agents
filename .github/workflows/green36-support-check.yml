@@ -53,7 +53,7 @@ jobs:
           src="$GITHUB_WORKSPACE/validation/green36-support"
           lake env lean -j 1 -M 5000 --root="$src" \
             -o "$src/Green36MixedSupports.olean" "$src/Green36MixedSupports.lean"
-      - name: Check the unbounded family
+      - name: Check cardinalities and separation in all tensor powers
         shell: bash
         run: |
           set -euo pipefail
