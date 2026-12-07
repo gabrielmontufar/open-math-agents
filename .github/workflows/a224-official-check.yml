@@ -1,0 +1,90 @@
+name: Check the exact A000224 H1 and H2 proofs
+on:
+  push:
+    branches: [codex/a224-official-verify-20261207]
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.repository == 'gabrielmontufar/open-math-agents'
+    name: A000224 ${{ matrix.hyp }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 48
+    strategy:
+      fail-fast: false
+      matrix:
+        hyp: [H1, H2]
+    env:
+      ELAN_HOME: /mnt/oma/elan
+      OMA_FC: /mnt/oma/fc
+      PROOF_HYP: ${{ matrix.hyp }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: validation/a224-official
+      - name: Set up the pinned Lean project
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo mkdir -p /mnt/oma
+          sudo chown "$USER" /mnt/oma
+          git init -q "$OMA_FC"
+          git -C "$OMA_FC" fetch --depth 1 https://github.com/google-deepmind/formal-conjectures.git 9097e2f90e66d2f6244209cb1c07f7120d17ec53
+          git -C "$OMA_FC" checkout --detach FETCH_HEAD
+          curl --fail --silent --show-error --location --retry 3 https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          bash "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none --no-modify-path
+          echo "$ELAN_HOME/bin" >> "$GITHUB_PATH"
+          cd "$OMA_FC"
+          "$ELAN_HOME/bin/lake" exe cache get
+      - name: Reconstruct the exact proof and its pinned dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          root=/mnt/oma/a224-check
+          mkdir -p "$root"/{tools,data,reductions,proofs}
+          cd "$root"
+          main='https://raw.githubusercontent.com/lefttosolve2/open-math-agents/4fea264797a691855fe64db0f27b10a2eddbee37'
+          parent='https://raw.githubusercontent.com/gabrielmontufar/open-math-agents/d7d523d90d6104fa138ac05127f8b43cf6cc2f0f'
+          download() {
+            curl --fail --silent --show-error --location --retry 3 --retry-delay 10 --max-time 45 "$1" -o "$2"
+          }
+          for file in tools/check.sh tools/lint.py tools/oma_stage.lean tools/proof_checkout.py data/catalog.json; do
+            download "$main/$file" "$file"
+          done
+          while read -r blob id; do
+            path="reductions/$id.lean"
+            source="$main"
+            if [[ $id == *.H3.R1 ]]; then source="$parent"; fi
+            download "$source/$path" "$path"
+            if [[ $(git hash-object --no-filters -- "$path") != "$blob" ]]; then
+              printf 'Unexpected reduction blob: %s\n' "$id" >&2
+              exit 1
+            fi
+          done <<'BLOBS'
+          ad6c6ec95f5305afdcb422abe3aa7abc298514b6 OeisA224.conjecture.R1
+          222baa02066a912d9c8d6ff77d9d69cae7bce9a8 OeisA224.conjecture.R1.H2.R1
+          8d7629384e75f914cbfe5e53080e788f404a488f OeisA224.conjecture.R1.H2.R1.H2.R1
+          941df0f0e09fe6d93bd3c935fd74de766d8b3b88 OeisA224.conjecture.R1.H2.R1.H2.R1.H1.R1
+          2d76bc10728c248081f271eff5e64178abafdc35 OeisA224.conjecture.R1.H2.R1.H2.R1.H1.R1.H1.R1
+          d1bf433d7222267ee555a488f9ce6e8c4772a4c8 OeisA224.conjecture.R1.H2.R1.H2.R1.H1.R1.H1.R1.H3.R1
+          BLOBS
+          id="OeisA224.conjecture.R1.H2.R1.H2.R1.H1.R1.H1.R1.H3.R1.$PROOF_HYP"
+          proof="proofs/$id.lean"
+          gzip -dc "$GITHUB_WORKSPACE/validation/a224-official/$PROOF_HYP.lean.gz" > "$proof"
+          case "$PROOF_HYP" in
+            H1) expected='86e20cd13bd870e719cd73371fd7806cb3b040fb00e2b6e752d516ec568c3bc7' ;;
+            H2) expected='a0b157a1ab2f4b0e0fb6fbc4cd17892484cbec75d2b656c47d2959f2067b8736' ;;
+          esac
+          printf '%s  %s\n' "$expected" "$proof" | sha256sum --check
+      - name: Run the project verifier
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd /mnt/oma/a224-check
+          id="OeisA224.conjecture.R1.H2.R1.H2.R1.H1.R1.H1.R1.H3.R1.$PROOF_HYP"
+          result="$RUNNER_TEMP/$PROOF_HYP-verdict.json"
+          rc=0
+          bash tools/check.sh "proofs/$id.lean" "$result" || rc=$?
+          if [[ -s "$result" ]]; then cat "$result"; fi
+          exit "$rc"
