@@ -203,4 +203,51 @@ theorem refute (rows : Array Poly) (ms : List Multiple) (ok : check rows ms = tr
   rw [eval_normalize] at hbad
   exact (not_lt_of_ge hgood) hbad
 
+/-- Merge two descending lists of terms, adding coefficients of equal powers.
+If the fuel runs out, keep all remaining terms. Evaluation is preserved in either case. -/
+def mergeTerms : ℕ → Poly → Poly → Poly
+  | 0, p, q => p ++ q
+  | _+1, [], q => q
+  | _+1, p, [] => p
+  | fuel+1, t :: p, u :: q =>
+    if t.power = u.power then ⟨t.power, t.coeff + u.coeff⟩ :: mergeTerms fuel p q
+    else if u.power.key < t.power.key then t :: mergeTerms fuel p (u :: q)
+    else u :: mergeTerms fuel (t :: p) q
+
+private theorem eval_mergeTerms (z : Fin 5 → ℝ) (fuel : ℕ) (p q : Poly) :
+    eval z (mergeTerms fuel p q) = eval z p + eval z q := by
+  induction fuel generalizing p q with
+  | zero => simp [mergeTerms]
+  | succ n ih =>
+    cases p with
+    | nil => simp [mergeTerms]
+    | cons t p =>
+      cases q with
+      | nil => simp [mergeTerms]
+      | cons u q =>
+        by_cases heq : t.power = u.power
+        · simp only [mergeTerms, heq, if_true, eval_cons, ih, Term.value, Int.cast_add] <;> ring
+        · by_cases hkey : u.power.key < t.power.key
+          · simp only [mergeTerms, heq, if_false, hkey, if_true, eval_cons, ih] <;> ring
+          · simp only [mergeTerms, heq, hkey, if_false, eval_cons, ih] <;> ring
+
+/-- A checked step adds nonnegative monomial multiples to an accumulated sum. -/
+theorem nonneg_after_chunk (rows : Array Poly) (ms : List Multiple) (before after : Poly)
+    (fuel : ℕ) (step : mergeTerms fuel before (normalize (combine rows ms)) = after)
+    (weights : (ms.all fun m => decide (0 ≤ m.weight)) = true)
+    (z : Fin 5 → ℝ) (hz : ∀ i, 0 < z i)
+    (hrows : ∀ i (hi : i < rows.size), 0 ≤ eval z rows[i]) (acc : 0 ≤ eval z before) :
+    0 ≤ eval z after := by
+  rw [← step, eval_mergeTerms, eval_normalize]
+  simp only [List.all_eq_true, decide_eq_true_eq] at weights
+  exact add_nonneg acc (combine_nonneg z hz rows ms weights hrows)
+
+/-- Nonpositivity and a strictly negative coefficient contradict nonnegative evaluation. -/
+theorem refute_of_nonneg (p : Poly) (z : Fin 5 → ℝ) (hz : ∀ i, 0 < z i)
+    (coeffs : (p.all (fun t => decide (t.coeff ≤ 0)) &&
+      p.any (fun t => decide (t.coeff < 0))) = true)
+    (acc : 0 ≤ eval z p) : False := by
+  simp only [Bool.and_eq_true, List.all_eq_true, List.any_eq_true, decide_eq_true_eq] at coeffs
+  exact (not_lt_of_ge acc) (eval_neg z hz p coeffs.1 coeffs.2)
+
 end Erdos827Shape
