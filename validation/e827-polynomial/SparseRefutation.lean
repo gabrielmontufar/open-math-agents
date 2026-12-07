@@ -104,16 +104,46 @@ private theorem eval_fold (z : Fin 5 → ℝ) (p acc : Poly) :
   | nil => simp
   | cons t ts ih => simp [ih, eval_pushTerm, add_assoc]
 
-/-- Sorting groups equal exponent vectors. Its order is immaterial for soundness. -/
+private theorem eval_partition (z : Fin 5 → ℝ) (test : Term → Bool) (p : Poly) :
+    eval z (p.filter test) + eval z (p.filter fun t => !test t) = eval z p := by
+  induction p with
+  | nil => simp
+  | cons t ts ih =>
+    cases h : test t <;> simp [h] <;> linarith only [ih]
+
+private def below (offset bit : ℕ) (t : Term) : Bool :=
+  decide (t.power.key < offset + 2^bit)
+
+/-- Partition by dyadic intervals. The depth decreases structurally in both calls. -/
+def splitOrder : ℕ → ℕ → Poly → Poly
+  | 0, _, p => p
+  | _+1, _, [] => []
+  | _+1, _, [t] => [t]
+  | n+1, offset, t :: u :: rest =>
+    splitOrder n offset ((t :: u :: rest).filter (below offset n)) ++
+    splitOrder n (offset + 2^n) ((t :: u :: rest).filter fun v => !below offset n v)
+
+theorem eval_splitOrder (z : Fin 5 → ℝ) (bits offset : ℕ) (p : Poly) :
+    eval z (splitOrder bits offset p) = eval z p := by
+  induction bits generalizing offset p with
+  | zero => rfl
+  | succ n ih =>
+    cases p with
+    | nil => rfl
+    | cons t tail =>
+      cases tail with
+      | nil => rfl
+      | cons u rest =>
+        simp only [splitOrder, eval_append, ih]
+        exact eval_partition z (below offset n) (t :: u :: rest)
+
 def normalize (p : Poly) : Poly :=
-  (p.mergeSort fun a b => decide (a.power.key ≤ b.power.key)).foldl pushTerm []
+  (splitOrder 20 0 p).foldl pushTerm []
 
 theorem eval_normalize (z : Fin 5 → ℝ) (p : Poly) :
     eval z (normalize p) = eval z p := by
-  have h := List.mergeSort_perm p (fun a b => decide (a.power.key ≤ b.power.key))
   unfold normalize
-  rw [eval_fold, eval_nil, zero_add]
-  exact (h.map (Term.value z)).sum_eq
+  rw [eval_fold, eval_nil, zero_add, eval_splitOrder]
 
 structure Multiple where
   row : ℕ

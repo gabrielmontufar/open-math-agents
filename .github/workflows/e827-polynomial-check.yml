@@ -66,6 +66,14 @@ jobs:
           export LEAN_PATH="$WORK:$LEAN_PATH"
           cd "$WORK"
           lean -j 1 -M 5800 -s 262144 --root="$WORK" -o SparseRefutation.olean SparseRefutation.lean
+          lean -j 1 -M 5800 --stdin <<'SMOKE'
+          import SparseRefutation
+          open Erdos827Shape
+          example :
+              check #[[⟨⟨1, 0, 0, 0, 0⟩, 2⟩], [⟨⟨1, 0, 0, 0, 0⟩, -3⟩]]
+                [⟨0, ⟨0, 1, 0, 0, 0⟩, 1⟩, ⟨1, ⟨0, 1, 0, 0, 0⟩, 1⟩] = true := by
+            decide +kernel
+          SMOKE
           while read -r module; do
             printf '%s %s\n' "$(date -u +%FT%TZ)" "$module"
             timeout --signal=TERM 240 lean -j 1 -M 5800 -s 262144 --root="$WORK" "$module.lean" 2>&1 | tee "$module.log"
@@ -93,6 +101,7 @@ jobs:
           cp "$GITHUB_WORKSPACE/validation/e827/RectangularHyperbolaRadius.lean" "$WORK/"
           cp "$GITHUB_WORKSPACE/validation/e827-polynomial/SixPointShapeBounds.lean" "$WORK/"
           cp "$GITHUB_WORKSPACE/validation/e827-polynomial/SixPointCubicSign.lean" "$WORK/"
+          cp "$GITHUB_WORKSPACE/validation/e827-polynomial/SixPointCubicLink.lean" "$WORK/"
           cd "$OMA_FC"
           lake env bash -euo pipefail <<'LEAN_CHECK'
           export LEAN_PATH="$WORK:$LEAN_PATH"
@@ -101,5 +110,7 @@ jobs:
           printf '\n#print axioms RichHyperbola.tie_shape_ratio_and_difference\n' >> SixPointShapeBounds.lean
           lean -j 1 -M 5800 --root="$WORK" SixPointShapeBounds.lean
           printf '\n#print axioms Erdos827Shape.cubic_sign_across_positive_root\n' >> SixPointCubicSign.lean
-          lean -j 1 -M 5800 --root="$WORK" SixPointCubicSign.lean
+          lean -j 1 -M 5800 --root="$WORK" -o SixPointCubicSign.olean SixPointCubicSign.lean
+          printf '\n#print axioms Erdos827Shape.clearedShapeCubic_sign_across_tie\n' >> SixPointCubicLink.lean
+          lean -j 1 -M 5800 --root="$WORK" SixPointCubicLink.lean
           LEAN_CHECK
