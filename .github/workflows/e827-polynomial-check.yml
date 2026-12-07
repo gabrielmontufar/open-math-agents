@@ -1,4 +1,4 @@
-name: Verify cubic inequalities and the largest polynomial refutation
+name: Verify the six-point polynomial refutations
 on:
   push:
     branches: [codex/e827-polynomial-verify-20261207]
@@ -61,6 +61,11 @@ jobs:
           printf '\n#print axioms Erdos827Shape.clearedShapeCubic_brackets_tie\n' >> SixPointCubicBrackets.lean
           lean -j 1 -M 5800 --root="$WORK" SixPointCubicBrackets.lean | tee bracket.log
           grep -Fx "'Erdos827Shape.clearedShapeCubic_brackets_tie' depends on axioms: [propext, Classical.choice, Quot.sound]" bracket.log
+          printf '\n#print axioms Erdos827Shape.scale_window_of_first_product\n#print axioms Erdos827Shape.cubicAt_clear_scale_denominator\n' >> SixPointShapeCoordinates.lean
+          lean -j 1 -M 5800 --root="$WORK" SixPointShapeCoordinates.lean | tee coordinates.log
+          grep -F "'Erdos827Shape.scale_window_of_first_product' depends on axioms:" coordinates.log
+          grep -F "'Erdos827Shape.cubicAt_clear_scale_denominator' depends on axioms:" coordinates.log
+          if grep -F 'sorryAx' coordinates.log; then exit 1; fi
           LEAN_CHECK
       - name: Check the largest refutation in thirty-two stages
         if: ${{ !cancelled() && steps.sources.outcome == 'success' }}
