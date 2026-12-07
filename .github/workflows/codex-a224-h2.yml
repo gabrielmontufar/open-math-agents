@@ -1,4 +1,5 @@
 name: Check A000224 H2
+run-name: A000224 H2 at ${{ github.sha }}
 
 on:
   push:
