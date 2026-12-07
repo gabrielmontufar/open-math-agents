@@ -16,6 +16,8 @@ theorem OMA.disproof : ¬ (OMA.R_mse_3040258_R1.H1) := by
       apply tendsto_const_nhds.congr'
       refine eventually_atTop.2 ⟨1, fun N hN => ?_⟩
       have h0 : 0 ∈ Finset.range N := Finset.mem_range.2 hN
+      change (if x ∈ s then (1 : ℝ) else 0) =
+        ∑ n ∈ Finset.range N, (if n = 0 then (if x ∈ s then 1 else 0) else 0) * 1
       rw [Finset.sum_eq_single 0]
       · simp
       · intro n _ hn
