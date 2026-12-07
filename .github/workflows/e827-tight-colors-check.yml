@@ -53,3 +53,14 @@ jobs:
             remainder="$(printf '%s\n' "$line" | sed -E "s/^'[^']+' depends on axioms: \[//; s/\]$//; s/(propext|Classical\.choice|Quot\.sound|,| )//g")"
             [[ -z "$remainder" || "$line" == *"does not depend on any axioms" ]]
           done
+      - name: Check the new six-point count
+        shell: bash
+        run: |
+          set -euo pipefail
+          src="$GITHUB_WORKSPACE/validation/e827-tight-colors"
+          lean -DautoImplicit=false -j 1 -M 3000 "$src/Erdos827Deficit.lean" | tee "$RUNNER_TEMP/deficit-axioms.txt"
+          for name in pairsOutsideFace lowSlackCount excludeCurrentBoundary excludeLowerBoundary; do
+            line="$(grep -F "'Erdos827Deficit.$name'" "$RUNNER_TEMP/deficit-axioms.txt")"
+            remainder="$(printf '%s\n' "$line" | sed -E "s/^'[^']+' depends on axioms: \[//; s/\]$//; s/(propext|Classical\.choice|Quot\.sound|,| )//g")"
+            [[ -z "$remainder" || "$line" == *"does not depend on any axioms" ]]
+          done
