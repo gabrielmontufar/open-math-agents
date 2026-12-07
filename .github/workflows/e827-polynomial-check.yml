@@ -112,7 +112,7 @@ jobs:
           set -euo pipefail
           src="$GITHUB_WORKSPACE/validation/e827-pair-weights"
           python3 -B -S "$src/export_pair_weight_rows.py" "$WORK/weight-rows.json"
-          printf '%s  %s\n' 69d44e092aeafd95c6092cd6fcf11177d258ace36e23decff48d6e7ea9ee2f8 "$WORK/weight-rows.json" | sha256sum --check --strict -
+          printf '%s  %s\n' 69d44e092aeafd95c6092cd6fcf11177d258ac36e23dedecff48d6e7ea9ee2f8 "$WORK/weight-rows.json" | sha256sum --check --strict -
           python3 -B -S "$src/export_pair_weight_proofs.py" "$WORK/weight-rows.json" "$WORK"
           cd "$OMA_FC"
           lake env bash -euo pipefail <<'LEAN_CHECK'

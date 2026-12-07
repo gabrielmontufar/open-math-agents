@@ -37,7 +37,7 @@ private theorem logCorrection_drop_lt {p q m : ℝ} (hp : 0 < p) (hpq : p < q)
   have average : (1/(1+p) : ℝ) • (1 : ℝ) + (p/(1+p)) • (q/p) = (1+q)/(1+p) := by
     simp only [smul_eq_mul]
     field_simp [hp.ne', baseNe] <;> ring
-  have concavity := Real.strictConcaveOn_log_Ioi.2
+  have concavity := strictConcaveOn_log_Ioi.2
     (show (1 : ℝ) ∈ Set.Ioi 0 from zero_lt_one)
     (show q/p ∈ Set.Ioi 0 from zero_lt_one.trans ratio_one)
     (ne_of_lt ratio_one) (by positivity : 0 < 1/(1+p)) (by positivity : 0 < p/(1+p)) total

@@ -26,7 +26,7 @@ private theorem no_opposite_on_same_side {cx cy : ℝ} {p q : Plane}
     have h0 : p 0 = q 0 := hp0.trans hq0.symm
     have h1 : p 1 = q 1 := by linarith only [hy, hp1, hq1]
     apply distinct
-    apply WithLp.ext_iff.mpr
+    apply WithLp.ofLp_injective _
     funext i
     fin_cases i
     · exact h0
