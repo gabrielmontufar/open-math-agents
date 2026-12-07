@@ -1,4 +1,5 @@
 import OMAReductions.R_Erdos298_erdos_298_variants_natural_density_R1
+open Finset
 
 -- Step Erdos298.erdos_298.variants.natural_density.R1.H2: hypothesis H2 of reduction Erdos298.erdos_298.variants.natural_density.R1
 
@@ -19,16 +20,16 @@ theorem OMA.solution : OMA.R_Erdos298_erdos_298_variants_natural_density_R1.H2 :
     obtain ⟨N', hN', S, hSA, hSsum⟩ :=
       (Filter.frequently_atTop.mp hfreq) (T.sup id + 1)
     have hdisj : Disjoint T S := by
-      rw [Finset.disjoint_left]
+      rw [disjoint_left]
       intro x hxT hxS
-      have h1 : x ≤ T.sup id := Finset.le_sup (f := id) hxT
-      have h2 : N' ≤ x := (hSA (Finset.mem_coe.mpr hxS)).2
+      have h1 : x ≤ T.sup id := le_sup (f := id) hxT
+      have h2 : N' ≤ x := (hSA (mem_coe.mpr hxS)).2
       omega
     refine ⟨T ∪ S, ?_, ?_⟩
     · intro x hx
-      rcases Finset.mem_union.mp (Finset.mem_coe.mp hx) with h | h
-      · exact hTA (Finset.mem_coe.mpr h)
-      · exact (hSA (Finset.mem_coe.mpr h)).1
-    · rw [Finset.sum_union hdisj, hTsum, hSsum]
+      rcases mem_union.mp (mem_coe.mp hx) with h | h
+      · exact hTA (mem_coe.mpr h)
+      · exact (hSA (mem_coe.mpr h)).1
+    · rw [sum_union hdisj, hTsum, hSsum]
       push_cast
       ring
