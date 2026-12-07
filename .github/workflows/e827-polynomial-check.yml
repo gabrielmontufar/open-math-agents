@@ -86,6 +86,7 @@ jobs:
           done
           LEAN_CHECK
       - name: Check the transfer from a normalized selector to the conic
+        id: conic
         if: ${{ !cancelled() && steps.bridge.outcome == 'success' }}
         shell: bash
         run: |
@@ -104,6 +105,21 @@ jobs:
           printf '\n#print axioms RichHyperbola.unrestricted_rectangular_conic_with_selector\n' >> RectangularConicUnrestricted.lean
           lean -j 1 -M 5800 -s 262144 --root="$WORK" RectangularConicUnrestricted.lean | tee unrestricted.log
           grep -Fx "'RichHyperbola.unrestricted_rectangular_conic_with_selector' depends on axioms: [propext, Classical.choice, Quot.sound]" unrestricted.log
+          LEAN_CHECK
+      - name: Check that the six-point exclusions give the normalized selector
+        if: ${{ !cancelled() && steps.conic.outcome == 'success' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp "$GITHUB_WORKSPACE/validation/e827-polynomial/SixPointCandidateData.lean" "$WORK/"
+          cd "$OMA_FC"
+          lake env bash -euo pipefail <<'LEAN_CHECK'
+          export LEAN_PATH="$WORK:$LEAN_PATH"
+          cd "$WORK"
+          lean -j 1 -M 5800 -s 262144 --root="$WORK" -o SixPointCandidateData.olean SixPointCandidateData.lean
+          printf '\n#print axioms RichHyperbola.six_score_selector_of_exclusions\n' >> SixPointRainbowTransfer.lean
+          lean -j 1 -M 5800 -s 262144 --root="$WORK" SixPointRainbowTransfer.lean | tee six-selector.log
+          grep -Fx "'RichHyperbola.six_score_selector_of_exclusions' depends on axioms: [propext, Classical.choice, Quot.sound]" six-selector.log
           LEAN_CHECK
       - name: Check each weighted pattern against its radius-score ties
         if: ${{ !cancelled() && steps.soundness.outcome == 'success' && steps.bridge.outcome == 'success' }}

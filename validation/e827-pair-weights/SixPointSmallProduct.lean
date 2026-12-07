@@ -38,8 +38,8 @@ private theorem logCorrection_drop_lt {p q m : ℝ} (hp : 0 < p) (hpq : p < q)
     simp only [smul_eq_mul]
     field_simp [hp.ne', baseNe] <;> ring
   have concavity := strictConcaveOn_log_Ioi.2
-    (show (1 : ℝ) ∈ Set.Ioi 0 from zero_lt_one)
-    (show q/p ∈ Set.Ioi 0 from zero_lt_one.trans ratio_one)
+    (Set.mem_Ioi.mpr (zero_lt_one : (0 : ℝ) < 1))
+    (Set.mem_Ioi.mpr (zero_lt_one.trans ratio_one))
     (ne_of_lt ratio_one) (by positivity : 0 < 1/(1+p)) (by positivity : 0 < p/(1+p)) total
   rw [average, Real.log_div (by positivity : 1+q ≠ 0) (by positivity : 1+p ≠ 0)] at concavity
   simp only [smul_eq_mul, Real.log_one, mul_zero, zero_add, Real.log_div hq.ne' hp.ne'] at concavity

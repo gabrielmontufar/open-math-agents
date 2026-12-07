@@ -123,7 +123,7 @@ def pattern_proof(record, ordinal):
             value = f"({row_literal(row)} : PairWeightRow).unscaledValue (sixPairWeightValues x)"
             statement = f"0 < {value}" if kind == "strict" else f"{value} = 0"
             lines.extend([f"  have {kind}_{i} : {statement} := by", *inequalities_for_row(row, ties),
-                          "    simp only [mul_comm] at weight",
+                          "    simp (failIfUnchanged := false) only [mul_comm] at weight",
                           "    simp [PairWeightRow.unscaledValue, sixPairWeightValues, sixIndexPair, mul_comm] <;>",
                           "      linarith only [weight]"])
     lines.extend([f"  let certificate : PairWeightWitness := sixPointPairWeightWitnesses[{ordinal}]'(by decide)",
