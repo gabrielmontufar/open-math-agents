@@ -1,4 +1,5 @@
 import OMAStatements.S_mo_510714
+open Finset
 
 open CategoryTheory OMA.S_mo_510714
 
@@ -10,25 +11,25 @@ theorem memWitnessSources (G : C) (p : ParallelPair C) :
   unfold witnessSources
   constructor
   · intro h
-    obtain ⟨⟨A, f⟩, hf, rfl⟩ := Finset.mem_image.mp h
-    exact ⟨f, (Finset.mem_filter.mp hf).2⟩
+    obtain ⟨⟨A, f⟩, hf, rfl⟩ := mem_image.mp h
+    exact ⟨f, (mem_filter.mp hf).2⟩
   · rintro ⟨f, hf⟩
-    exact Finset.mem_image.mpr ⟨⟨G, f⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hf⟩, rfl⟩
+    exact mem_image.mpr ⟨⟨G, f⟩, mem_filter.mpr ⟨mem_univ _, hf⟩, rfl⟩
 
 theorem memWitnessTargets (G : C) (p : ParallelPair C) :
     G ∈ witnessTargets p ↔ ∃ h : p.2.1 ⟶ G, p.2.2.1 ≫ h ≠ p.2.2.2 ≫ h := by
   unfold witnessTargets
   constructor
   · intro h
-    obtain ⟨⟨A, f⟩, hf, rfl⟩ := Finset.mem_image.mp h
-    exact ⟨f, (Finset.mem_filter.mp hf).2⟩
+    obtain ⟨⟨A, f⟩, hf, rfl⟩ := mem_image.mp h
+    exact ⟨f, (mem_filter.mp hf).2⟩
   · rintro ⟨f, hf⟩
-    exact Finset.mem_image.mpr ⟨⟨G, f⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hf⟩, rfl⟩
+    exact mem_image.mpr ⟨⟨G, f⟩, mem_filter.mpr ⟨mem_univ _, hf⟩, rfl⟩
 
 theorem OMA.solution : type_of% @OMA.S_mo_510714.main := by
   intro C _ _ _ _ _ G
   constructor
-  · rw [generators, Finset.mem_inf, isSeparator_def]
+  · rw [generators, mem_inf, isSeparator_def]
     constructor
     · intro h X Y f g hfg
       by_contra hne
@@ -39,7 +40,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_510714.main := by
       apply (memWitnessSources G p).2
       by_contra! hne
       exact (by simpa [distinctPairs] using hp : p.2.2.1 ≠ p.2.2.2) (h _ _ hne)
-  · rw [cogenerators, Finset.mem_inf, isCoseparator_def]
+  · rw [cogenerators, mem_inf, isCoseparator_def]
     constructor
     · intro h X Y f g hfg
       by_contra hne
