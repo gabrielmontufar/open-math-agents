@@ -105,7 +105,7 @@ private theorem normalizedPoint_zero (p : ℝ) : normalizedPoint p 0 = p := rfl
 
 private theorem normalizedPoint_one (p : ℝ) : normalizedPoint p 1 = p⁻¹ := rfl
 
-private theorem dist_sq_coordinates (p c : Plane) :
+theorem dist_sq_coordinates (p c : Plane) :
     dist p c ^ 2 = (p 0-c 0)^2+(p 1-c 1)^2 := by
   rw [EuclideanSpace.dist_sq_eq, Fin.sum_univ_two]
   simp only [Real.dist_eq, sq_abs]
