@@ -17,7 +17,9 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-          sparse-checkout: validation/e827-polynomial
+          sparse-checkout: |
+            validation/e827
+            validation/e827-polynomial
       - name: Set up the pinned Lean project
         shell: bash
         run: |
@@ -33,6 +35,7 @@ jobs:
           cd "$OMA_FC"
           "$ELAN_HOME/bin/lake" exe cache get
       - name: Prepare and authenticate the certificate sources
+        id: sources
         shell: bash
         run: |
           set -euo pipefail
@@ -59,6 +62,7 @@ jobs:
           set -euo pipefail
           cd "$OMA_FC"
           lake env bash -euo pipefail <<'LEAN_CHECK'
+          ulimit -c 0
           export LEAN_PATH="$WORK:$LEAN_PATH"
           cd "$WORK"
           lean -j 1 -M 5800 -s 262144 --root="$WORK" -o SparseRefutation.olean SparseRefutation.lean
@@ -80,3 +84,19 @@ jobs:
               results.append(module)
           print(f"Verified {len(results)} sparse polynomial refutations with standard axioms.")
           PY
+      - name: Check the analytic product and ratio inequalities
+        if: ${{ !cancelled() && steps.sources.outcome == 'success' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -c 0
+          cp "$GITHUB_WORKSPACE/validation/e827/RectangularHyperbolaRadius.lean" "$WORK/"
+          cp "$GITHUB_WORKSPACE/validation/e827-polynomial/SixPointShapeBounds.lean" "$WORK/"
+          cd "$OMA_FC"
+          lake env bash -euo pipefail <<'LEAN_CHECK'
+          export LEAN_PATH="$WORK:$LEAN_PATH"
+          cd "$WORK"
+          lean -j 1 -M 5800 --root="$WORK" -o RectangularHyperbolaRadius.olean RectangularHyperbolaRadius.lean
+          printf '\n#print axioms RichHyperbola.tie_shape_ratio_and_difference\n' >> SixPointShapeBounds.lean
+          lean -j 1 -M 5800 --root="$WORK" SixPointShapeBounds.lean
+          LEAN_CHECK
