@@ -29,7 +29,7 @@ jobs:
           sudo mkdir -p /mnt/oma
           sudo chown "$USER" /mnt/oma
           mkdir -p "$WORK"
-          cp "$GITHUB_WORKSPACE/validation/e827/"{RectangularHyperbolaRadius,RectangularHyperbolaOrdering,RectangularHyperbolaCertificateBridge,HyperbolaCertificate,HyperbolaCertificateData,RectangularConicNormalization,RectangularConicSelection,RectangularConicRichCase}.lean "$WORK/"
+          cp "$GITHUB_WORKSPACE/validation/e827/"{RectangularHyperbolaRadius,RectangularHyperbolaOrdering,RectangularHyperbolaCertificateBridge,HyperbolaCertificate,HyperbolaCertificateData,RectangularConicNormalization,RectangularConicSelection,RectangularConicRichCase,RectangularConicUnrestricted}.lean "$WORK/"
           cp "$GITHUB_WORKSPACE/validation/e827-polynomial/"{SixPointApex,SixPointCandidates}.lean "$WORK/"
           cp "$GITHUB_WORKSPACE/validation/e827-pair-weights/"*.lean "$WORK/"
           git init -q "$OMA_FC"
@@ -98,9 +98,12 @@ jobs:
             lean -j 1 -M 5800 -s 262144 --root="$WORK" -o "$module.olean" "$module.lean"
           done
           printf '\n#print axioms RichHyperbola.on_rectangular_conic_with_selector\n' >> RectangularConicRichCase.lean
-          lean -j 1 -M 5800 -s 262144 --root="$WORK" RectangularConicRichCase.lean | tee conic.log
+          lean -j 1 -M 5800 -s 262144 --root="$WORK" -o RectangularConicRichCase.olean RectangularConicRichCase.lean | tee conic.log
           grep -Fx "'RichHyperbola.on_rectangular_conic_with_selector' depends on axioms: [propext, Classical.choice, Quot.sound]" conic.log
           grep -Fx "'RichHyperbola.rich_rectangular_conic_case' depends on axioms: [propext, Classical.choice, Quot.sound]" conic.log
+          printf '\n#print axioms RichHyperbola.unrestricted_rectangular_conic_with_selector\n' >> RectangularConicUnrestricted.lean
+          lean -j 1 -M 5800 -s 262144 --root="$WORK" RectangularConicUnrestricted.lean | tee unrestricted.log
+          grep -Fx "'RichHyperbola.unrestricted_rectangular_conic_with_selector' depends on axioms: [propext, Classical.choice, Quot.sound]" unrestricted.log
           LEAN_CHECK
       - name: Check each weighted pattern against its radius-score ties
         if: ${{ !cancelled() && steps.soundness.outcome == 'success' && steps.bridge.outcome == 'success' }}
@@ -123,6 +126,7 @@ jobs:
           grep -Fx "'RichHyperbola.weight_patterns_exhausted' depends on axioms: [propext, Classical.choice, Quot.sound]" weights.log
           LEAN_CHECK
       - name: Check the twelve small-product bounds
+        id: scale
         if: ${{ !cancelled() && steps.bridge.outcome == 'success' }}
         shell: bash
         run: |
@@ -139,4 +143,40 @@ jobs:
           done < small-product-modules.txt
           lean -j 1 -M 5800 --root="$WORK" SixPointResidualScaleBounds.lean | tee scale.log
           grep -Fx "'RichHyperbola.small_product_bound_for_residual_cases' depends on axioms: [propext, Classical.choice, Quot.sound]" scale.log
+          LEAN_CHECK
+      - name: Check coordinate bounds and a geometric interval certificate
+        if: ${{ !cancelled() && steps.scale.outcome == 'success' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          shape=ShapeCase04
+          src="$GITHUB_WORKSPACE/validation/e827-pair-weights"
+          poly="$GITHUB_WORKSPACE/validation/e827-polynomial"
+          data="$WORK/pilot-data"
+          mkdir -p "$data/shape-certificate-lean"
+          cp "$src/"*.py "$src/"*.json "$src/SixPointGapBounds.lean" "$data/"
+          cp "$poly/export_refutation_chunks.py" "$data/"
+          cp "$poly/"{SparseRefutation,SixPointCubicSign,SixPointCubicLink,SixPointCubicBrackets,SixPointShapeCoordinates}.lean "$WORK/"
+          tar -xzf "$poly/certificates.tar.gz" -C "$data/shape-certificate-lean" manifest.json "$shape.lean"
+          python3 -B -S "$data/export_refutation_chunks.py" "$data/shape-certificate-lean/$shape.lean" \
+            "$WORK/$shape.lean" --modules "$WORK"
+          python3 -B -S "$data/export_coordinate_bound_proofs.py" "$WORK"
+          python3 -B -S "$data/export_shape_row_identities.py" "$WORK" --module "$shape"
+          python3 -B -S "$data/export_shape_feasibility.py" "$WORK" --module "$shape"
+          cd "$OMA_FC"
+          lake env bash -euo pipefail <<'LEAN_CHECK'
+          export LEAN_PATH="$WORK:$LEAN_PATH"
+          cd "$WORK"
+          for module in SparseRefutation SixPointCubicSign SixPointCubicLink SixPointCubicBrackets \
+            SixPointShapeCoordinates SixPointShapeRowSigns SixPointShapeBounds SixPointCoordinateLog; do
+            lean -j 1 -M 5800 -s 262144 --root="$WORK" -o "$module.olean" "$module.lean"
+          done
+          while read -r module; do
+            lean -j 1 -M 5800 -s 262144 --root="$WORK" -o "$module.olean" "$module.lean"
+          done < coordinate-bound-modules.txt
+          for module in ShapeCase04Rows ShapeCase04RowIdentities; do
+            lean -j 1 -M 5800 -s 262144 --root="$WORK" -o "$module.olean" "$module.lean"
+          done
+          lean -j 1 -M 5800 -s 262144 --root="$WORK" ShapeCase04Geometry.lean | tee geometry-pilot.log
+          grep -Fx "'ShapeCase04.contradict_geometry' depends on axioms: [propext, Classical.choice, Quot.sound]" geometry-pilot.log
           LEAN_CHECK
