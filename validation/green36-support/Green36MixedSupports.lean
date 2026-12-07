@@ -24,7 +24,7 @@ theorem mem_supported {S : Finset J} {x : ∀ j, G j} :
 private theorem value_eq_zero {S : Finset J} {x : ∀ j, G j} {j : J}
     (hx : x ∈ supported G S) (hj : j ∉ S) : x j = 0 := by
   by_contra h
-  exact hj ((mem_supported G).1 hx j |>.1 h)
+  exact hj (((mem_supported G).1 hx j).1 h)
 
 theorem diagonal_eq (S : Finset J) :
     supported G S + supported G Sᶜ = supported G Finset.univ := by
@@ -62,8 +62,8 @@ theorem diagonal_card (S : Finset J) :
   change (Finset.image₂ (· + ·) (supported G S) (supported G Sᶜ)).card = _
   apply Finset.card_image₂_iff.mpr
   intro x hx y hy hxy
-  have hx' := Finset.mem_product.mp (show x ∈ _ from hx)
-  have hy' := Finset.mem_product.mp (show y ∈ _ from hy)
+  have hx' : x.1 ∈ supported G S ∧ x.2 ∈ supported G Sᶜ := hx
+  have hy' : y.1 ∈ supported G S ∧ y.2 ∈ supported G Sᶜ := hy
   refine Prod.ext (funext fun j => ?_) (funext fun j => ?_)
   · have h := congrFun hxy j
     change x.1 j + x.2 j = y.1 j + y.2 j at h
@@ -110,8 +110,8 @@ theorem full_support_card :
   apply Finset.prod_congr rfl
   intro j _
   have hc : Fintype.card {x : G j // x = 0} = 1 := by
-    let e0 : {x : G j // x = 0} ≃ PUnit :=
-      { toFun := fun _ => PUnit.unit
+    let e0 : {x : G j // x = 0} ≃ Unit :=
+      { toFun := fun _ => ()
         invFun := fun _ => ⟨0, rfl⟩
         left_inv := fun x => Subtype.ext x.property.symm
         right_inv := fun u => by cases u; rfl }
@@ -152,17 +152,27 @@ theorem seed_property :
     exact fun h => hjk (Subtype.ext h)
 
 theorem seed_label_count : Fintype.card SeedLabels = Nat.choose 93 46 := by
-  simp [SeedLabels, Fintype.card_sum, Finset.card_powersetCard]
+  simp [SeedLabels, Fintype.card_sum]
+
+private theorem seed_factor_card_left (j : Fin 60) : Fintype.card (SeedFactor (.inl j)) = 4 := by
+  change Fintype.card (ZMod 4) = 4
+  exact ZMod.card 4
+
+private theorem seed_factor_card_right (j : Fin 33) : Fintype.card (SeedFactor (.inr j)) = 5 := by
+  change Fintype.card (ZMod 5) = 5
+  exact ZMod.card 5
 
 theorem seed_group_count : Fintype.card SeedGroup = 4^60 * 5^33 := by
   rw [Fintype.card_pi, Fintype.prod_sum_type]
-  simp [SeedFactor, ZMod.card]
+  simp only [seed_factor_card_left, seed_factor_card_right, Finset.prod_const,
+    Finset.card_univ, Fintype.card_fin]
 
 theorem seed_product_count (i : SeedLabels) : (seedA i).card * (seedB i).card = 3^60 * 4^33 := by
   rw [← (seed_property.1 i)]
   change (supported SeedFactor i.val + supported SeedFactor i.valᶜ).card = _
   rw [diagonal_eq, full_support_card, Fintype.prod_sum_type]
-  simp [SeedFactor, ZMod.card]
+  simp only [seed_factor_card_left, seed_factor_card_right, Finset.prod_const,
+    Finset.card_univ, Fintype.card_fin]
 
 set_option maxRecDepth 4096 in
 theorem seed_choose_value : Nat.choose 93 46 = 812850570172585125274307760 := by

@@ -1,4 +1,4 @@
-name: Check the finite support construction for Green 36
+name: Check the support construction and its powers for Green 36
 on:
   push:
     branches: [codex/green36-support-check-20261207]
@@ -50,4 +50,15 @@ jobs:
           set -euo pipefail
           cd /mnt/oma-green36-support/fc
           src="$GITHUB_WORKSPACE/validation/green36-support"
-          lake env lean -j 1 -M 5000 --root="$src" "$src/Green36MixedSupports.lean"
+          lake env lean -j 1 -M 5000 --root="$src" \
+            -o "$src/Green36MixedSupports.olean" "$src/Green36MixedSupports.lean"
+      - name: Check the unbounded family
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd /mnt/oma-green36-support/fc
+          src="$GITHUB_WORKSPACE/validation/green36-support"
+          lake env bash -c '
+            export LEAN_PATH="$1:$LEAN_PATH"
+            lean -j 1 -M 5000 --root="$1" "$1/Green36TensorRange.lean"
+          ' -- "$src"
