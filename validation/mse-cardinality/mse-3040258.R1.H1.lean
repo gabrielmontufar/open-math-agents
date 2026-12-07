@@ -2,7 +2,7 @@ import OMAReductions.R_mse_3040258_R1
 
 open Filter Topology Cardinal
 
-theorem OMA.disproof : ¬ OMA.R_mse_3040258_R1.H1 := by
+theorem OMA.disproof : ¬ (OMA.R_mse_3040258_R1.H1) := by
   classical
   let Rep := {f : ℝ → ℝ → ℝ //
     ∃ g h : ℕ → ℝ → ℝ, ∀ x y : ℝ,

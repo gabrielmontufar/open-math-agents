@@ -47,16 +47,17 @@ jobs:
           lake env bash -c '
             set -euo pipefail
             src="$1"
+            ulimit -c 0
             export LEAN_PATH="$src:$LEAN_PATH"
-            lean -j 1 -M 5500 --root="$src" \
+            lean -j 1 -M 11000 --root="$src" \
               -o "$src/OMAStatements/S_mse_3040258.olean" "$src/OMAStatements/S_mse_3040258.lean"
-            lean -j 1 -M 5500 --root="$src" \
+            lean -j 1 -M 11000 --root="$src" \
               -o "$src/OMAReductions/R_mse_3040258_R1.olean" "$src/OMAReductions/R_mse_3040258_R1.lean"
             {
               cat "$src/mse-3040258.R1.H1.lean"
               printf "\n%s\n" "#print axioms OMA.disproof"
             } > "$src/DisproofAudit.lean"
-            lean -DautoImplicit=false -j 1 -M 5500 --root="$src" "$src/DisproofAudit.lean"
+            lean -DautoImplicit=false -j 1 -M 11000 --root="$src" "$src/DisproofAudit.lean"
           ' -- "$src" | tee "$RUNNER_TEMP/mse-axioms.txt"
           line="$(grep -F "'OMA.disproof' depends on axioms:" "$RUNNER_TEMP/mse-axioms.txt")"
           remainder="$(printf '%s\n' "$line" | sed -E "s/^'[^']+' depends on axioms: \[//; s/\]$//; s/(propext|Classical\.choice|Quot\.sound|,| )//g")"
