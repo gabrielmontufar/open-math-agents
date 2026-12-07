@@ -87,7 +87,7 @@ theorem tied_product_ratio_lt {a b c d s : ℝ} (ha : 1 ≤ a) (hab : a < b)
     rw [identity]
     exact add_pos_of_pos_of_nonneg positive hExtra
   apply (div_lt_iff₀ (mul_pos a0 d0)).2
-  exact sub_pos.mp (pos_of_mul_pos_right h b0.le)
+  exact sub_pos.mp (pos_of_mul_pos_left h b0.le)
 
 /-- Two rows used in the six-point shape certificates follow from a radius tie. -/
 theorem tie_shape_ratio_and_difference {t a b c d s : ℝ}
