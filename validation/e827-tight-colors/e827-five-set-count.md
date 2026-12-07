@@ -1,5 +1,7 @@
 # Erdős 827. Five-set counts for 37 points
 
+The high-parallelogram branch has \(D\le12462\). The full 37-point assertion remains open.
+
 Let \(a(Y)\) count the bad four-subsets of a five-set \(Y\). Color the edges of the complete graph on \(Y\) by the radii of their complementary triangles. A bad four-subset corresponds to a vertex with a repeated incident color. Let \(L(Y)\) count unoriented monochromatic paths of length three. The prior bound gives \(L(Y)\le \max(0,a(Y)-1)\).
 
 ## Equality when \(a(Y)=5\)
@@ -47,7 +49,7 @@ Use \(T=Q+P+5H\), \(2T+D=22644\), \(E+33Q=435897+\Delta\), \(4T+2E\le S\), and \
 10S\ge 2236428+278D+596P+2980H,\qquad
 458D+596P+2980H\le5802192.
 \]
-In the branch \(P\ge154\) this yields \(D\le12468\). The geometric contradiction for the full 37-point statement remains open.
+In the branch \(P\ge154\) this yields \(D\le12468\).
 
 ## The high-parallelogram boundary
 
@@ -64,3 +66,36 @@ k_2(v)\ \ge\ \frac{\sum_{w\sim v}(\deg w-1)}{\deg v}.
 Summing and applying \(x/y+y/x\ge2\) on each edge gives \(2k\ge2e-n\).
 
 Summing over radii on \(C\), the 20 triangles account for at least 15 shared-edge pairs since all four-subsets are bad. The inequality forces at least five pairs sharing exactly one vertex. Their five-point unions are all nonclean, contradicting the upper bound of three. Hence \(D=12468\) is excluded. Since \(D=22644-2T\) is even, the branch \(P\ge154\) satisfies \(D\le12466\).
+
+The same argument sharpens the bound to \(D\le12464\). Here \(P\) is the number of all parallelograms, and the tracked branch requiring 154 parallelograms with a four-cycle apex implies \(P\ge154\).
+
+At \(D=12466\), the weighted bound forces \(H=0\) and \(154\le P\le155\), hence \(4934\le Q\le4935\). The arithmetic gives at most 81 partial five-sets, supporting-line excess at most 122, at least 3952 degree-three triples, and at most 49 single-vertex-overlap equal-radius pairs in nonclean five-sets.
+
+For a degree-three triple \(U\), write \(C=U\cup N(U)\). A partial five-set \(Y\subset C\) containing \(U\) accounts for a pair of bad four-subsets of \(Y\) intersecting in \(U\). A partial \(Y\) with \(a\) bad four-subsets accounts for at most \(\binom a2\) such triples.
+
+Consider the remaining affected triples, for which the three five-sets containing \(U\) are complete. Choose a partial \(Y\subset C\) omitting a point \(x\in U\). With \(B=U\setminus\{x\}\), the three sets obtained by adjoining two points of \(Y\setminus B\) to \(B\) are bad. The pair \(B\) is the intersection of these three bad four-sets, so there are at most \(\binom a3\) choices of \(B\) for this \(Y\). In the graph \(G_B\) on points outside \(B\), join two vertices when together with \(B\) they form a bad four-set. The three points in \(Y\setminus B\) form a triangle, and \(x\) has exactly this triangle as its neighborhood.
+
+If \(m\) vertices have this same neighborhood, every two of them and one of the three neighbors form an induced three-vertex path in \(G_B\). These paths are disjoint as counted across different neighborhoods for the same \(B\). Use \(m\le1+\binom m2\). A partial five-set with \(a\) bad four-subsets contributes exactly \(\binom a2(5-a)\) induced three-vertex paths across the pair graphs, since precisely two of the three omitted vertices must index bad four-subsets. The two kinds of affected triples thus number at most
+\[
+\sum_{\text{partial }Y}
+\left(\binom{a(Y)}2+\binom{a(Y)}3+
+      \frac{\binom{a(Y)}2(5-a(Y))}{3}\right)
+\ \le\ 12\cdot81=972.
+\]
+At least 2980 degree-three triples then yield complete six-sets, giving at least 149 such sets.
+
+Each complete six-set requires at least five single-vertex-overlap equal-radius pairs by the triangle-free graph inequality above. A fixed pair of this kind has a five-point union \(Y\). If \(Y\) lies in \(m\) complete six-sets, each of its ten triples has bad-four degree at least \(2+m\). The supporting-line excess therefore is at least \(10\binom m2\), and the bound of 122 forces \(m\le5\). Thus the at most 49 pairs with nonclean union account for at most \(49\cdot5=245\) incidences, whereas the complete six-sets need at least \(149\cdot5=745\). This excludes \(D=12466\) and proves the stated cap by parity. This still leaves the full 37-point assertion open.
+
+## The next even value
+
+At \(D=12464\), the linear bound implies \(154\le P\le157\) and \(H=0\). The preceding arithmetic, taken uniformly over those four choices of \(P\), gives supporting-line excess at most 237, at most 158 partial five-sets, at least 3730 degree-three triples and at most 94 pairs with nonclean union. The same affected-triple bound yields at least \(\lceil(3730-12\cdot158)/20\rceil=92\) complete six-sets. They require at least 460 incidences.
+
+For a complete five-set \(Y\), let \(m(Y)\) be the number of complete six-sets containing it. If \(m(Y)\ge j\), all ten of its triples contribute at least \(\binom j2\) each to the supporting-line excess. Thus \(m\le7\), and each of the thresholds \(m\ge6\) and \(m\ge7\) permits at most one \(Y\): 237 allows at most 15 triples with contribution at least 15, while two distinct five-sets have at least 16 triples between them.
+
+For \(m\ge5\), the excess allows at most 23 triples of contribution at least 10. At most six five-sets can have their triple families inside a pool of 23 triples. To see this, if two five-sets meet in at most two points, they use 20 distinct triples. A third set would need at least seven of its triples already covered, forcing four vertices in each of the two sets, which is impossible. If two five-sets meet in exactly three points, their 19 triples leave room for at most one more five-set. Each further set must contain the shared three points and one point unique to each of the original sets, contributing three distinct triples involving the two new points. Otherwise all pairs of five-sets intersect in four points. Such a family shares a fixed four-set or lies inside a six-set: compare any two and their shared four-set. The first case uses \(4+6f\) triples for \(f\) five-sets, and the second case contains at most six five-sets.
+
+The number of pairs of equal-radius triangles sharing one vertex in any five-set is at most seven. In the complementary edge coloring, each color class has at most four edges by the degree and cycle exclusions. Such a class of \(k\) edges has at most \(k-1\) disjoint edge pairs: the only non-star four-edge cases are a path or a four-cycle, and the smaller cases follow directly. There are at least three colors, so summing over them gives at most \(10-3=7\).
+
+The total number of incidences is then at most \(4\cdot94+7(6+1+1)=432\), using the three thresholds above for multiplicity beyond four. This contradicts 460 and excludes \(D=12464\).
+
+[Lean verification of the geometric identities and numerical lemmas](https://github.com/gabrielmontufar/open-math-agents/actions/runs/47940868331)
