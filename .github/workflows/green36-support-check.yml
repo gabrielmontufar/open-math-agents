@@ -2,9 +2,6 @@ name: Check the support construction and its powers for Green 36
 on:
   push:
     branches: [codex/green36-support-check-20261207]
-    paths:
-      - .github/workflows/green36-support-check.yml
-      - validation/green36-support/**
 permissions:
   contents: read
 jobs:
