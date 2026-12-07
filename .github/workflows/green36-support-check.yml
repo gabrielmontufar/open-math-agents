@@ -43,7 +43,8 @@ jobs:
           lake exe cache get \
             Mathlib.Algebra.Group.Pointwise.Finset.Basic Mathlib.Data.Finset.Powerset \
             Mathlib.Data.Fintype.Pi Mathlib.Data.Fintype.BigOperators \
-            Mathlib.Data.ZMod.Basic Mathlib.Tactic.NormNum
+            Mathlib.Data.ZMod.Basic Mathlib.Tactic.NormNum \
+            Mathlib.Analysis.SpecialFunctions.Pow.Real Mathlib.Tactic.Linarith
       - name: Check the mixed-modulus construction
         shell: bash
         run: |
@@ -59,6 +60,19 @@ jobs:
           cd /mnt/oma-green36-support/fc
           src="$GITHUB_WORKSPACE/validation/green36-support"
           lake env bash -c '
+            set -euo pipefail
             export LEAN_PATH="$1:$LEAN_PATH"
-            lean -j 1 -M 5000 --root="$1" "$1/Green36TensorRange.lean"
+            lean -j 1 -M 5000 --root="$1" -o "$1/Green36TensorRange.olean" \
+              "$1/Green36TensorRange.lean"
+          ' -- "$src"
+      - name: Check the bounds for one through five
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd /mnt/oma-green36-support/fc
+          src="$GITHUB_WORKSPACE/validation/green36-support"
+          lake env bash -c '
+            set -euo pipefail
+            export LEAN_PATH="$1:$LEAN_PATH"
+            lean -j 1 -M 5000 --root="$1" "$1/Green36BoundedRange.lean"
           ' -- "$src"

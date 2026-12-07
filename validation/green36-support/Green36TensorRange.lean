@@ -6,7 +6,7 @@ namespace Green36MixedSupports
 open scoped BigOperators Classical Pointwise
 
 section Product
-variable {I H : Type} [Fintype I] [Fintype H] [AddCommGroup H]
+variable {I H : Type} [Fintype I] [Fintype H]
 
 /-- Cartesian product of a family of sets on a finite index type. -/
 noncomputable def productSet (S : I → Finset H) : Finset (I → H) :=
@@ -25,7 +25,8 @@ theorem productSet_card (S : I → Finset H) :
       right_inv := fun x => funext fun j => Subtype.ext rfl }
   simpa only [Fintype.card_pi, Fintype.card_coe] using Fintype.card_congr e
 
-theorem productSet_add (S T : I → Finset H) :
+theorem productSet_add [AddCommGroup H] [DecidableEq H] [DecidableEq (I → H)]
+    (S T : I → Finset H) :
     productSet S + productSet T = productSet (fun j => S j + T j) := by
   ext x
   constructor
@@ -81,6 +82,7 @@ theorem unbounded_integer_power_witness (N : ℕ) :
   let first := Classical.choice hnon
   have hP : R^9 ≤ P^5 := by
     simpa only [seed_product_count] using seed_bounds.2.2 first
+  letI : DecidableEq (Fin N → SeedGroup) := Classical.decEq _
   refine ⟨n, hn, hRp N, Fin N → SeedGroup, inferInstance, inferInstance, A, B, ?_, ?_, ?_, ?_⟩
   · rw [Fintype.card_pi]
     simp only [Finset.prod_const, Finset.card_univ, Fintype.card_fin]
