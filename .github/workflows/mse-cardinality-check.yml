@@ -14,6 +14,13 @@ jobs:
         with:
           persist-credentials: false
           sparse-checkout: validation/mse-cardinality
+      - name: Verify the pinned declarations
+        shell: bash
+        run: |
+          set -euo pipefail
+          src="$GITHUB_WORKSPACE/validation/mse-cardinality"
+          test "$(git hash-object "$src/OMAStatements/S_mse_3040258.lean")" = bf2888b523666ee800f1198fc4f2f15ff31aa16c
+          test "$(git hash-object "$src/OMAReductions/R_mse_3040258_R1.lean")" = f6c146bd11459d3ed1f44aec3cbd09c660079c25
       - name: Set up the pinned Lean and Mathlib versions
         shell: bash
         run: |
