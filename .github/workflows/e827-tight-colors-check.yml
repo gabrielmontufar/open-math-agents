@@ -41,14 +41,14 @@ jobs:
           lean --version
           lake exe cache get Mathlib.Data.Real.Basic Mathlib.Tactic.Linarith \
             Mathlib.Tactic.LinearCombination Mathlib.Tactic.Ring
-      - name: Check the two geometric exclusions and the count
+      - name: Check the exclusions, the deficit bound and its equality case
         shell: bash
         run: |
           set -euo pipefail
           cd /mnt/oma-e827-tight-colors/fc
           src="$GITHUB_WORKSPACE/validation/e827-tight-colors"
           lake env lean -j 1 -M 4000 --root="$src" "$src/Erdos827CycleGeometry.lean" | tee "$RUNNER_TEMP/axioms.txt"
-          for name in no_two_color_star no_two_color_path strengthened_clean_count optimized_deficit_bound; do
+          for name in no_two_color_star no_two_color_path strengthened_clean_count optimized_deficit_bound tight_deficit_boundary; do
             line="$(grep -F "'Erdos827Cycles.$name'" "$RUNNER_TEMP/axioms.txt")"
             remainder="$(printf '%s\n' "$line" | sed -E "s/^'[^']+' depends on axioms: \[//; s/\]$//; s/(propext|Classical\.choice|Quot\.sound|,| )//g")"
             [[ -z "$remainder" || "$line" == *"does not depend on any axioms" ]]

@@ -274,9 +274,28 @@ theorem optimized_deficit_bound (pairs badFour parallelograms orthocentric defic
     (154 ≤ parallelograms → deficit ≤ 12468) := by
   omega
 
+theorem tight_deficit_boundary (pairs badFour parallelograms orthocentric clean energy
+    repeatedPairs overlap : Nat)
+    (hMultiplicity : badFour+parallelograms+5*orthocentric = pairs)
+    (hDeficit : 2*pairs+12468 = 22644)
+    (hLarge : 154 ≤ parallelograms)
+    (hPairOverlap : 8*badFour ≤ repeatedPairs+23310)
+    (hOverlap : 2*repeatedPairs ≤ 5*overlap)
+    (hClean : clean+33*badFour = 435897+overlap)
+    (hEnergy : 4*pairs+2*clean ≤ energy)
+    (hFan : energy+18*12468 ≤ 803862) :
+    parallelograms = 154 ∧ orthocentric = 0 ∧ badFour = 4934 ∧
+    16162 ≤ repeatedPairs ∧ repeatedPairs ≤ 16170 ∧
+    5*overlap ≤ 2*repeatedPairs+16 ∧ energy ≤ 4*pairs+2*clean+6 := by
+  have hb := (optimized_deficit_bound pairs badFour parallelograms orthocentric 12468
+    clean energy repeatedPairs overlap hMultiplicity hDeficit hPairOverlap hOverlap
+    hClean hEnergy hFan).2.1
+  omega
+
 end Erdos827Cycles
 
 #print axioms Erdos827Cycles.no_two_color_star
 #print axioms Erdos827Cycles.no_two_color_path
 #print axioms Erdos827Cycles.strengthened_clean_count
 #print axioms Erdos827Cycles.optimized_deficit_bound
+#print axioms Erdos827Cycles.tight_deficit_boundary
