@@ -33,9 +33,9 @@ theorem chargeThreeOrMore {triples weight : Nat}
     175 * triples ≤ weight := by
   omega
 
-theorem lowSlackCount {badFour excess partial pairs triples exceptional slack : Nat}
-    (degreeCount : 4 * badFour ≤ triples + 15540 + 2 * excess + 12 * partial)
-    (excessCap : 8 * excess ≤ slack) (partialCap : 12 * partial ≤ slack)
+theorem lowSlackCount {badFour excess partialFive pairs triples exceptional slack : Nat}
+    (degreeCount : 4 * badFour ≤ triples + 15540 + 2 * excess + 12 * partialFive)
+    (excessCap : 8 * excess ≤ slack) (partialCap : 12 * partialFive ≤ slack)
     (pairCap : 20 * pairs ≤ slack)
     (tripleCharge : 175 * triples ≤ 840 * pairs + 175 * exceptional)
     (exceptionCap : exceptional ≤ 16) :
