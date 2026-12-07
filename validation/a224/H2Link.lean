@@ -2544,7 +2544,7 @@ theorem exists_valid {p q r e f g k : Nat} (hp : p.Prime) (hq : q.Prime) (hr : r
     · cases hi
     · cases hi
     · cases hi
-  have hCount : 1 ≤ a*b*c := Nat.mul_le_mul (Nat.le_trans (by decide) hA) hc1
+  have hCount : 1 ≤ a*b*c := Nat.mul_le_mul (Nat.le_trans (show 1 ≤ 2 from by decide) hA) hc1
   refine ⟨x, ⟨hp3,hp389,hpq,hqr,he,hf,hg,hnot,hhigh,hk25,hk214,?_,axisOdd,?_,?_,hA,hc1,ha,hb,hc,hb2,hn⟩⟩
   · rintro ⟨t,ht⟩
     exact hns ⟨t,ht.symm⟩
