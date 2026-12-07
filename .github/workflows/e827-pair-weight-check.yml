@@ -1,0 +1,71 @@
+name: Verify the pair-weight argument for six squares
+on:
+  push:
+    branches: [codex/e827-polynomial-verify-20261207]
+    paths:
+      - .github/workflows/e827-pair-weight-check.yml
+      - validation/e827-pair-weights/**
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.repository == 'gabrielmontufar/open-math-agents'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      ELAN_HOME: /mnt/oma/elan
+      OMA_FC: /mnt/oma/fc
+      WORK: /mnt/oma/e827-pair-weights
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            validation/e827
+            validation/e827-pair-weights
+      - name: Set up the pinned Lean project
+        id: setup
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo mkdir -p /mnt/oma
+          sudo chown "$USER" /mnt/oma
+          mkdir -p "$WORK"
+          cp "$GITHUB_WORKSPACE/validation/e827/RectangularHyperbolaRadius.lean" "$WORK/"
+          cp "$GITHUB_WORKSPACE/validation/e827-pair-weights/"*.lean "$WORK/"
+          git init -q "$OMA_FC"
+          git -C "$OMA_FC" fetch --depth 1 https://github.com/google-deepmind/formal-conjectures.git 9097e2f90e66d2f6244209cb1c07f7120d17ec53
+          git -C "$OMA_FC" checkout --detach FETCH_HEAD
+          curl --fail --silent --show-error --location --retry 3 https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          bash "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none --no-modify-path
+          echo "$ELAN_HOME/bin" >> "$GITHUB_PATH"
+          cd "$OMA_FC"
+          "$ELAN_HOME/bin/lake" exe cache get
+      - name: Check the soundness of integer weight certificates
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$OMA_FC"
+          lake env bash -euo pipefail <<'LEAN_CHECK'
+          export LEAN_PATH="$WORK:$LEAN_PATH"
+          cd "$WORK"
+          lean -j 1 -M 5800 --root="$WORK" -o SixPointWeightCertificates.olean SixPointWeightCertificates.lean
+          printf '\n#print axioms RichHyperbola.PairWeightWitness.contradiction\n' >> SixPointWeightSoundness.lean
+          lean -j 1 -M 5800 --root="$WORK" SixPointWeightSoundness.lean | tee soundness.log
+          grep -Fx "'RichHyperbola.PairWeightWitness.contradiction' depends on axioms: [propext, Classical.choice, Quot.sound]" soundness.log
+          LEAN_CHECK
+      - name: Check the score decomposition and pair-weight comparisons
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$OMA_FC"
+          lake env bash -euo pipefail <<'LEAN_CHECK'
+          export LEAN_PATH="$WORK:$LEAN_PATH"
+          cd "$WORK"
+          lean -j 1 -M 5800 --root="$WORK" -o RectangularHyperbolaRadius.olean RectangularHyperbolaRadius.lean
+          printf '\n#print axioms RichHyperbola.log_radiusScore_pair_sum\n#print axioms RichHyperbola.pairLogWeight_increment_strict\n' >> SixPointPairWeightFacts.lean
+          lean -j 1 -M 5800 --root="$WORK" SixPointPairWeightFacts.lean | tee geometry.log
+          grep -Fx "'RichHyperbola.log_radiusScore_pair_sum' depends on axioms: [propext, Classical.choice, Quot.sound]" geometry.log
+          grep -Fx "'RichHyperbola.pairLogWeight_increment_strict' depends on axioms: [propext, Classical.choice, Quot.sound]" geometry.log
+          LEAN_CHECK
