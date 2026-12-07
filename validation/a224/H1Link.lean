@@ -507,16 +507,10 @@ private theorem doubled_count_square {A : Nat} (ha : 1 ≤ A) :
       ac_rfl
     _ = _ := by rw [hA]
 
-/-- Every prime divisor of the modulus must pass the residue test for the quotient. -/
-theorem quotient_residue {n A k p : Nat} (hp : 1 < p) (hpn : p ∣ n)
+/-- Every divisor of the squared modulus imposes the quotient's square congruence. -/
+theorem quotient_residue_of_dvd_square {n A k p : Nat} (hp : 1 < p) (nh : p ∣ n*n)
     (ha : 1 ≤ A) (hk : 4 ≤ k) (h : n*n = k*A*(A-1)+1) :
     ¬p ∣ k ∧ ((k*(2*A-1))*(k*(2*A-1))) % p = (k*(k-4)) % p := by
-  have nh : p ∣ n*n := by
-    obtain ⟨v,hv⟩ := hpn
-    refine ⟨v*n, ?_⟩
-    calc
-      n*n = (p*v)*n := congrArg (fun x => x*n) hv
-      _ = p*(v*n) := by ac_rfl
   have hnot : ¬p ∣ k := by
     intro hpk
     obtain ⟨v,hv⟩ := hpk
@@ -546,6 +540,13 @@ theorem quotient_residue {n A k p : Nat} (hp : 1 < p) (hpn : p ∣ n)
     rw [hv]
     ac_rfl
   exact ⟨hnot, by rw [hid,Nat.add_mod,Nat.mod_eq_zero_of_dvd hd,Nat.zero_add,Nat.mod_mod]⟩
+
+theorem quotient_residue {n A k p : Nat} (hp : 1 < p) (hpn : p ∣ n)
+    (ha : 1 ≤ A) (hk : 4 ≤ k) (h : n*n = k*A*(A-1)+1) :
+    ¬p ∣ k ∧ ((k*(2*A-1))*(k*(2*A-1))) % p = (k*(k-4)) % p := by
+  apply quotient_residue_of_dvd_square hp ?_ ha hk h
+  obtain ⟨v,hv⟩ := hpn
+  exact ⟨v*n, by rw [hv]; ac_rfl⟩
 
 private def binaryModPowFuel (a p : Nat) : Nat → Nat → Nat
   | 0, _ => 1 % p
@@ -789,8 +790,9 @@ def Point.get (x : Point) : Axis → Nat
   | .f => x.f
 
 def residueAllows (p k : Nat) : Bool :=
-  let v := A224LastPrimeWindow.binaryModPow (k*(k-4)) (p/2) p
-  (k%p != 0) && (v == 0 || v == 1)
+  let z := k*(k-4)
+  let v := A224LastPrimeWindow.binaryModPow z (p/2) p
+  ((k%p != 0) && (v == 0 || v == 1)) && (z%p != 0 || z%(p*p) == 0)
 
 /-- These are the necessary conditions supplied by the original H1 equation and primality. -/
 structure Point.Valid (x : Point) : Prop where
@@ -1405,7 +1407,10 @@ def Cleared (p q r e f k : Nat) : Prop :=
 
 private theorem correction_even (p e : Nat) :
     correction p e = if Even e then p+2 else 2*p+1 := by
-  rw [correction, Nat.even_iff]
+  by_cases h : Even e
+  · simp only [correction, Nat.even_iff.mp h, if_pos h, if_pos rfl]
+  · have hm : e%2 ≠ 0 := fun hz => h (Nat.even_iff.mpr hz)
+    simp only [correction, if_neg h, if_neg hm]
 
 private theorem integral_count {p : Nat} (hp : p%2 = 1) (e : Nat) :
     2*(p+1) ∣ p*p^e+correction p e := by
@@ -1478,10 +1483,10 @@ private theorem recover_equation {p q r e f k a b c : Nat} (hp : 0 < p) (hq : 0 
 
 private theorem fermat {p : Nat} (hp : p.Prime) {a : ZMod p} (ha : a ≠ 0) :
     a^(p-1) = 1 := by
-  letI : Fact p.Prime := ⟨hp⟩
-  letI : NeZero p := ⟨hp.ne_zero⟩
+  haveI : Fact p.Prime := ⟨hp⟩
+  haveI : NeZero p := ⟨hp.ne_zero⟩
   let u := Units.mk0 a ha
-  have h : u^Fintype.card ((ZMod p)ˣ) = 1 := pow_card_eq_one u
+  have h : u^Fintype.card ((ZMod p)ˣ) = 1 := pow_card_eq_one
   rw [ZMod.card_units_eq_totient, Nat.totient_prime hp] at h
   simpa [u] using congrArg (fun v : (ZMod p)ˣ => (v : ZMod p)) h
 
@@ -1502,12 +1507,25 @@ private theorem residue_of_divisor {n A k p : Nat} (hp : p.Prime) (hodd : p%2 = 
       exact Or.inr (by rw [← hwz, ← pow_two, ← pow_mul, hexp]; exact fermat hp hw)
   have hz' : z^(p/2)%p = 0 ∨ z^(p/2)%p = 1 := by
     rcases hz with hz | hz
-    · exact Or.inl (by simpa only [← Nat.cast_pow, ZMod.val_natCast, ZMod.val_zero] using
-        congrArg (fun v : ZMod p => v.val) hz)
-    · exact Or.inr (by simpa only [← Nat.cast_pow, ZMod.val_natCast, ZMod.val_one_eq_one_mod,
-          Nat.mod_eq_of_lt hp.one_lt] using congrArg (fun v : ZMod p => v.val) hz)
-  change ((k%p != 0) && (binaryModPow z (p/2) p == 0 || binaryModPow z (p/2) p == 1)) = true
-  rw [binaryModPow_eq]
+    · left
+      have hval := congrArg (fun v : ZMod p => v.val) hz
+      simpa only [← Nat.cast_pow, ZMod.val_natCast, ZMod.val_zero] using hval
+    · right
+      have hval := congrArg (fun v : ZMod p => v.val) hz
+      simpa only [← Nat.cast_pow, ZMod.val_natCast, ZMod.val_one_eq_one_mod,
+        Nat.mod_eq_of_lt hp.one_lt] using hval
+  have hcheck : (z%p != 0 || z%(p*p) == 0) = true := by
+    by_cases hzero : z%p = 0
+    · have hwDvd : p ∣ w := hp.dvd_of_dvd_pow (show p ∣ w^2 from by
+        rw [pow_two]; exact Nat.dvd_of_mod_eq_zero (hsq.trans hzero))
+      have hpp : 1 < p*p := Nat.lt_of_lt_of_le (by decide : 1 < 2*2) (Nat.mul_le_mul hp.two_le hp.two_le)
+      have hs2 := (quotient_residue_of_dvd_square hpp (mul_dvd_mul hd hd) hA hk heq).2
+      have hz2 : z%(p*p) = 0 := hs2.symm.trans (Nat.mod_eq_zero_of_dvd (mul_dvd_mul hwDvd hwDvd))
+      simp [hz2]
+    · simp [hzero]
+  change (((k%p != 0) && (binaryModPow z (p/2) p == 0 || binaryModPow z (p/2) p == 1)) &&
+    (z%p != 0 || z%(p*p) == 0)) = true
+  rw [binaryModPow_eq,hcheck]
   rcases hz' with hv | hv <;> simp [hkmod,hv]
 
 private theorem prime_has_no_proper_divisor {p : Nat} (hp : p.Prime) :
@@ -1564,7 +1582,7 @@ theorem exists_valid {p q r e f k : Nat} (hp : p.Prime) (hq : q.Prime) (hr : r.P
     exact hns ⟨t,ht.symm⟩
   · exact fun i hi => prime_has_no_proper_divisor (axisPrime i hi)
   · exact fun i hi => residue_of_divisor (axisPrime i hi) (axisOdd i hi) (axisDiv i hi)
-      hCount (by omega) hn
+      hCount (show 4 ≤ k from by omega) hn
 
 theorem H1_of_noValid (excluded : ∀ x : Point, x.Valid → False) :
     ∀ p q r e f k : Nat, p.Prime → q.Prime → r.Prime →
@@ -1583,12 +1601,12 @@ open A224H1Cover A224H1Checkpoints
 set_option maxRecDepth 20000
 set_option maxHeartbeats 6000000
 
-def cells0 : List Cell := [tailRoot 239]
+def cells0 : List Cell := [tailRoot 211]
 
-def steps1 : List Step := [.splitPrime .p []]
+def steps1 : List Step := [.splitPrime .p [3, 5, 7, 3, 13]]
 
-def cells1 : List Cell := [⟨⟨⟨239, true⟩, ⟨241, false⟩, ⟨243, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩,
-  ⟨⟨⟨241, false⟩, ⟨241, false⟩, ⟨243, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
+def cells1 : List Cell := [⟨⟨⟨211, true⟩, ⟨213, false⟩, ⟨215, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨223, false⟩, ⟨213, false⟩, ⟨215, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
 
 theorem block1 : Covers cells0 cells1 :=
   Covers.ofReplay (code := steps1) (by rfl)
@@ -1597,17 +1615,17 @@ theorem through1 : Covers cells0 cells1 := block1
 
 def steps2 : List Step := [.reject]
 
-def cells2 : List Cell := [⟨⟨⟨241, false⟩, ⟨241, false⟩, ⟨243, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
+def cells2 : List Cell := [⟨⟨⟨223, false⟩, ⟨213, false⟩, ⟨215, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
 
 theorem block2 : Covers cells1 cells2 :=
   Covers.ofReplay (code := steps2) (by rfl)
 
 theorem through2 : Covers cells0 cells2 := Covers.trans through1 block2
 
-def steps3 : List Step := [.splitPrime .p [3, 5, 13, 3]]
+def steps3 : List Step := [.splitPrime .p [3]]
 
-def cells3 : List Cell := [⟨⟨⟨241, true⟩, ⟨243, false⟩, ⟨245, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩,
-  ⟨⟨⟨251, false⟩, ⟨243, false⟩, ⟨245, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
+def cells3 : List Cell := [⟨⟨⟨223, true⟩, ⟨225, false⟩, ⟨227, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨227, false⟩, ⟨225, false⟩, ⟨227, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
 
 theorem block3 : Covers cells2 cells3 :=
   Covers.ofReplay (code := steps3) (by rfl)
@@ -1616,17 +1634,17 @@ theorem through3 : Covers cells0 cells3 := Covers.trans through2 block3
 
 def steps4 : List Step := [.reject]
 
-def cells4 : List Cell := [⟨⟨⟨251, false⟩, ⟨243, false⟩, ⟨245, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
+def cells4 : List Cell := [⟨⟨⟨227, false⟩, ⟨225, false⟩, ⟨227, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
 
 theorem block4 : Covers cells3 cells4 :=
   Covers.ofReplay (code := steps4) (by rfl)
 
 theorem through4 : Covers cells0 cells4 := Covers.trans through3 block4
 
-def steps5 : List Step := [.splitPrime .p [11, 3]]
+def steps5 : List Step := [.splitPrime .p []]
 
-def cells5 : List Cell := [⟨⟨⟨251, true⟩, ⟨253, false⟩, ⟨255, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩,
-  ⟨⟨⟨257, false⟩, ⟨253, false⟩, ⟨255, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
+def cells5 : List Cell := [⟨⟨⟨227, true⟩, ⟨229, false⟩, ⟨231, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨229, false⟩, ⟨229, false⟩, ⟨231, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
 
 theorem block5 : Covers cells4 cells5 :=
   Covers.ofReplay (code := steps5) (by rfl)
@@ -1635,34 +1653,764 @@ theorem through5 : Covers cells0 cells5 := Covers.trans through4 block5
 
 def steps6 : List Step := [.reject]
 
-def cells6 : List Cell := [⟨⟨⟨257, false⟩, ⟨253, false⟩, ⟨255, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
+def cells6 : List Cell := [⟨⟨⟨229, false⟩, ⟨229, false⟩, ⟨231, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
 
 theorem block6 : Covers cells5 cells6 :=
   Covers.ofReplay (code := steps6) (by rfl)
 
 theorem through6 : Covers cells0 cells6 := Covers.trans through5 block6
 
-def steps7 : List Step := [.reject]
+def steps7 : List Step := [.splitPrime .p [3]]
 
-def cells7 : List Cell := []
+def cells7 : List Cell := [⟨⟨⟨229, true⟩, ⟨231, false⟩, ⟨233, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨233, false⟩, ⟨231, false⟩, ⟨233, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
 
 theorem block7 : Covers cells6 cells7 :=
   Covers.ofReplay (code := steps7) (by rfl)
 
 theorem through7 : Covers cells0 cells7 := Covers.trans through6 block7
 
-theorem excludes {x : Point} (v : x.Valid) (w : Witness cells0 x) : False :=
-  Covers.excludes through7 v w
+def steps8 : List Step := [.reject]
 
-theorem smallest_lt {x : Point} (v : x.Valid) : x.p < 239 :=
-  Covers.smallest_lt through7 v
+def cells8 : List Cell := [⟨⟨⟨233, false⟩, ⟨231, false⟩, ⟨233, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
+
+theorem block8 : Covers cells7 cells8 :=
+  Covers.ofReplay (code := steps8) (by rfl)
+
+theorem through8 : Covers cells0 cells8 := Covers.trans through7 block8
+
+def steps9 : List Step := [.splitPrime .p [5, 3]]
+
+def cells9 : List Cell := [⟨⟨⟨233, true⟩, ⟨235, false⟩, ⟨237, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨239, false⟩, ⟨235, false⟩, ⟨237, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
+
+theorem block9 : Covers cells8 cells9 :=
+  Covers.ofReplay (code := steps9) (by rfl)
+
+theorem through9 : Covers cells0 cells9 := Covers.trans through8 block9
+
+def steps10 : List Step := [.skip .q [5, 3]]
+
+def cells10 : List Cell := [⟨⟨⟨233, true⟩, ⟨239, false⟩, ⟨237, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨239, false⟩, ⟨235, false⟩, ⟨237, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
+
+theorem block10 : Covers cells9 cells10 :=
+  Covers.ofReplay (code := steps10) (by rfl)
+
+theorem through10 : Covers cells0 cells10 := Covers.trans through9 block10
+
+def steps11 : List Step := [.splitPrime .q []]
+
+def cells11 : List Cell := [⟨⟨⟨233, true⟩, ⟨239, true⟩, ⟨241, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨233, true⟩, ⟨241, false⟩, ⟨241, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨239, false⟩, ⟨235, false⟩, ⟨237, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
+
+theorem block11 : Covers cells10 cells11 :=
+  Covers.ofReplay (code := steps11) (by rfl)
+
+theorem through11 : Covers cells0 cells11 := Covers.trans through10 block11
+
+def steps12 : List Step := [.reject]
+
+def cells12 : List Cell := [⟨⟨⟨233, true⟩, ⟨241, false⟩, ⟨241, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨239, false⟩, ⟨235, false⟩, ⟨237, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
+
+theorem block12 : Covers cells11 cells12 :=
+  Covers.ofReplay (code := steps12) (by rfl)
+
+theorem through12 : Covers cells0 cells12 := Covers.trans through11 block12
+
+def steps13 : List Step := [.splitPrime .q [3, 5, 13, 3]]
+
+def cells13 : List Cell := [⟨⟨⟨233, true⟩, ⟨241, true⟩, ⟨243, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨233, true⟩, ⟨251, false⟩, ⟨243, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨239, false⟩, ⟨235, false⟩, ⟨237, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
+
+theorem block13 : Covers cells12 cells13 :=
+  Covers.ofReplay (code := steps13) (by rfl)
+
+theorem through13 : Covers cells0 cells13 := Covers.trans through12 block13
+
+def steps14 : List Step := [.reject]
+
+def cells14 : List Cell := [⟨⟨⟨233, true⟩, ⟨251, false⟩, ⟨243, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨239, false⟩, ⟨235, false⟩, ⟨237, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
+
+theorem block14 : Covers cells13 cells14 :=
+  Covers.ofReplay (code := steps14) (by rfl)
+
+theorem through14 : Covers cells0 cells14 := Covers.trans through13 block14
+
+def steps15 : List Step := [.splitPrime .q [11, 3]]
+
+def cells15 : List Cell := [⟨⟨⟨233, true⟩, ⟨251, true⟩, ⟨253, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨233, true⟩, ⟨257, false⟩, ⟨253, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨239, false⟩, ⟨235, false⟩, ⟨237, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
+
+theorem block15 : Covers cells14 cells15 :=
+  Covers.ofReplay (code := steps15) (by rfl)
+
+theorem through15 : Covers cells0 cells15 := Covers.trans through14 block15
+
+def steps16 : List Step := [.reject]
+
+def cells16 : List Cell := [⟨⟨⟨233, true⟩, ⟨257, false⟩, ⟨253, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨239, false⟩, ⟨235, false⟩, ⟨237, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
+
+theorem block16 : Covers cells15 cells16 :=
+  Covers.ofReplay (code := steps16) (by rfl)
+
+theorem through16 : Covers cells0 cells16 := Covers.trans through15 block16
+
+def steps17 : List Step := [.splitPrime .q [7, 3]]
+
+def cells17 : List Cell := [⟨⟨⟨233, true⟩, ⟨257, true⟩, ⟨259, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨233, true⟩, ⟨263, false⟩, ⟨259, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨239, false⟩, ⟨235, false⟩, ⟨237, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
+
+theorem block17 : Covers cells16 cells17 :=
+  Covers.ofReplay (code := steps17) (by rfl)
+
+theorem through17 : Covers cells0 cells17 := Covers.trans through16 block17
+
+def steps18 : List Step := [.reject]
+
+def cells18 : List Cell := [⟨⟨⟨233, true⟩, ⟨263, false⟩, ⟨259, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨239, false⟩, ⟨235, false⟩, ⟨237, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
+
+theorem block18 : Covers cells17 cells18 :=
+  Covers.ofReplay (code := steps18) (by rfl)
+
+theorem through18 : Covers cells0 cells18 := Covers.trans through17 block18
+
+def steps19 : List Step := [.splitPrime .q [5, 3]]
+
+def cells19 : List Cell := [⟨⟨⟨233, true⟩, ⟨263, true⟩, ⟨265, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨233, true⟩, ⟨269, false⟩, ⟨265, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨239, false⟩, ⟨235, false⟩, ⟨237, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
+
+theorem block19 : Covers cells18 cells19 :=
+  Covers.ofReplay (code := steps19) (by rfl)
+
+theorem through19 : Covers cells0 cells19 := Covers.trans through18 block19
+
+def steps20 : List Step := [.reject]
+
+def cells20 : List Cell := [⟨⟨⟨233, true⟩, ⟨269, false⟩, ⟨265, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨239, false⟩, ⟨235, false⟩, ⟨237, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
+
+theorem block20 : Covers cells19 cells20 :=
+  Covers.ofReplay (code := steps20) (by rfl)
+
+theorem through20 : Covers cells0 cells20 := Covers.trans through19 block20
+
+def steps21 : List Step := [.splitPrime .q []]
+
+def cells21 : List Cell := [⟨⟨⟨233, true⟩, ⟨269, true⟩, ⟨271, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨233, true⟩, ⟨271, false⟩, ⟨271, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨239, false⟩, ⟨235, false⟩, ⟨237, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
+
+theorem block21 : Covers cells20 cells21 :=
+  Covers.ofReplay (code := steps21) (by rfl)
+
+theorem through21 : Covers cells0 cells21 := Covers.trans through20 block21
+
+def steps22 : List Step := [.split .e]
+
+def cells22 : List Cell := [⟨⟨⟨233, true⟩, ⟨269, true⟩, ⟨271, false⟩, ⟨2, true⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨233, true⟩, ⟨269, true⟩, ⟨271, false⟩, ⟨3, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨233, true⟩, ⟨271, false⟩, ⟨271, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨239, false⟩, ⟨235, false⟩, ⟨237, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
+
+theorem block22 : Covers cells21 cells22 :=
+  Covers.ofReplay (code := steps22) (by rfl)
+
+theorem through22 : Covers cells0 cells22 := Covers.trans through21 block22
+
+def steps23 : List Step := [.split .f]
+
+def cells23 : List Cell := [⟨⟨⟨233, true⟩, ⟨269, true⟩, ⟨271, false⟩, ⟨2, true⟩, ⟨2, true⟩⟩, [65]⟩,
+  ⟨⟨⟨233, true⟩, ⟨269, true⟩, ⟨271, false⟩, ⟨2, true⟩, ⟨3, false⟩⟩, [65]⟩,
+  ⟨⟨⟨233, true⟩, ⟨269, true⟩, ⟨271, false⟩, ⟨3, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨233, true⟩, ⟨271, false⟩, ⟨271, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨239, false⟩, ⟨235, false⟩, ⟨237, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
+
+theorem block23 : Covers cells22 cells23 :=
+  Covers.ofReplay (code := steps23) (by rfl)
+
+theorem through23 : Covers cells0 cells23 := Covers.trans through22 block23
+
+def steps24 : List Step := [.reject]
+
+def cells24 : List Cell := [⟨⟨⟨233, true⟩, ⟨269, true⟩, ⟨271, false⟩, ⟨2, true⟩, ⟨3, false⟩⟩, [65]⟩,
+  ⟨⟨⟨233, true⟩, ⟨269, true⟩, ⟨271, false⟩, ⟨3, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨233, true⟩, ⟨271, false⟩, ⟨271, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨239, false⟩, ⟨235, false⟩, ⟨237, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
+
+theorem block24 : Covers cells23 cells24 :=
+  Covers.ofReplay (code := steps24) (by rfl)
+
+theorem through24 : Covers cells0 cells24 := Covers.trans through23 block24
+
+def steps25 : List Step := [.restrictLastPruned [(65, .interval 4493 4494)]]
+
+def cells25 : List Cell := [⟨⟨⟨233, true⟩, ⟨269, true⟩, ⟨271, false⟩, ⟨3, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨233, true⟩, ⟨271, false⟩, ⟨271, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨239, false⟩, ⟨235, false⟩, ⟨237, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
+
+theorem block25 : Covers cells24 cells25 :=
+  Covers.ofReplay (code := steps25) (by rfl)
+
+theorem through25 : Covers cells0 cells25 := Covers.trans through24 block25
+
+def steps26 : List Step := [.split .f]
+
+def cells26 : List Cell := [⟨⟨⟨233, true⟩, ⟨269, true⟩, ⟨271, false⟩, ⟨3, false⟩, ⟨2, true⟩⟩, [65]⟩,
+  ⟨⟨⟨233, true⟩, ⟨269, true⟩, ⟨271, false⟩, ⟨3, false⟩, ⟨3, false⟩⟩, [65]⟩,
+  ⟨⟨⟨233, true⟩, ⟨271, false⟩, ⟨271, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨239, false⟩, ⟨235, false⟩, ⟨237, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
+
+theorem block26 : Covers cells25 cells26 :=
+  Covers.ofReplay (code := steps26) (by rfl)
+
+theorem through26 : Covers cells0 cells26 := Covers.trans through25 block26
+
+def steps27 : List Step := [.restrictLastPruned [(65, .interval 4401 4403)]]
+
+def cells27 : List Cell := [⟨⟨⟨233, true⟩, ⟨269, true⟩, ⟨271, false⟩, ⟨3, false⟩, ⟨3, false⟩⟩, [65]⟩,
+  ⟨⟨⟨233, true⟩, ⟨271, false⟩, ⟨271, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨239, false⟩, ⟨235, false⟩, ⟨237, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
+
+theorem block27 : Covers cells26 cells27 :=
+  Covers.ofReplay (code := steps27) (by rfl)
+
+theorem through27 : Covers cells0 cells27 := Covers.trans through26 block27
+
+def steps28 : List Step := [.restrictLastPruned [(65, .interval 4147 4150)]]
+
+def cells28 : List Cell := [⟨⟨⟨233, true⟩, ⟨271, false⟩, ⟨271, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨239, false⟩, ⟨235, false⟩, ⟨237, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
+
+theorem block28 : Covers cells27 cells28 :=
+  Covers.ofReplay (code := steps28) (by rfl)
+
+theorem through28 : Covers cells0 cells28 := Covers.trans through27 block28
+
+def steps29 : List Step := [.splitPrime .q [3, 5]]
+
+def cells29 : List Cell := [⟨⟨⟨233, true⟩, ⟨271, true⟩, ⟨273, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨233, true⟩, ⟨277, false⟩, ⟨273, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨239, false⟩, ⟨235, false⟩, ⟨237, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
+
+theorem block29 : Covers cells28 cells29 :=
+  Covers.ofReplay (code := steps29) (by rfl)
+
+theorem through29 : Covers cells0 cells29 := Covers.trans through28 block29
+
+def steps30 : List Step := [.reject]
+
+def cells30 : List Cell := [⟨⟨⟨233, true⟩, ⟨277, false⟩, ⟨273, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨239, false⟩, ⟨235, false⟩, ⟨237, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
+
+theorem block30 : Covers cells29 cells30 :=
+  Covers.ofReplay (code := steps30) (by rfl)
+
+theorem through30 : Covers cells0 cells30 := Covers.trans through29 block30
+
+def steps31 : List Step := [.splitPrime .q [3]]
+
+def cells31 : List Cell := [⟨⟨⟨233, true⟩, ⟨277, true⟩, ⟨279, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨233, true⟩, ⟨281, false⟩, ⟨279, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨239, false⟩, ⟨235, false⟩, ⟨237, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
+
+theorem block31 : Covers cells30 cells31 :=
+  Covers.ofReplay (code := steps31) (by rfl)
+
+theorem through31 : Covers cells0 cells31 := Covers.trans through30 block31
+
+def steps32 : List Step := [.split .e]
+
+def cells32 : List Cell := [⟨⟨⟨233, true⟩, ⟨277, true⟩, ⟨279, false⟩, ⟨2, true⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨233, true⟩, ⟨277, true⟩, ⟨279, false⟩, ⟨3, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨233, true⟩, ⟨281, false⟩, ⟨279, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨239, false⟩, ⟨235, false⟩, ⟨237, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
+
+theorem block32 : Covers cells31 cells32 :=
+  Covers.ofReplay (code := steps32) (by rfl)
+
+theorem through32 : Covers cells0 cells32 := Covers.trans through31 block32
+
+def steps33 : List Step := [.split .f]
+
+def cells33 : List Cell := [⟨⟨⟨233, true⟩, ⟨277, true⟩, ⟨279, false⟩, ⟨2, true⟩, ⟨2, true⟩⟩, [65]⟩,
+  ⟨⟨⟨233, true⟩, ⟨277, true⟩, ⟨279, false⟩, ⟨2, true⟩, ⟨3, false⟩⟩, [65]⟩,
+  ⟨⟨⟨233, true⟩, ⟨277, true⟩, ⟨279, false⟩, ⟨3, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨233, true⟩, ⟨281, false⟩, ⟨279, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨239, false⟩, ⟨235, false⟩, ⟨237, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
+
+theorem block33 : Covers cells32 cells33 :=
+  Covers.ofReplay (code := steps33) (by rfl)
+
+theorem through33 : Covers cells0 cells33 := Covers.trans through32 block33
+
+def steps34 : List Step := [.reject]
+
+def cells34 : List Cell := [⟨⟨⟨233, true⟩, ⟨277, true⟩, ⟨279, false⟩, ⟨2, true⟩, ⟨3, false⟩⟩, [65]⟩,
+  ⟨⟨⟨233, true⟩, ⟨277, true⟩, ⟨279, false⟩, ⟨3, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨233, true⟩, ⟨281, false⟩, ⟨279, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨239, false⟩, ⟨235, false⟩, ⟨237, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
+
+theorem block34 : Covers cells33 cells34 :=
+  Covers.ofReplay (code := steps34) (by rfl)
+
+theorem through34 : Covers cells0 cells34 := Covers.trans through33 block34
+
+def steps35 : List Step := [.restrictLastPruned [(65, .interval 8651 8657)]]
+
+def cells35 : List Cell := [⟨⟨⟨233, true⟩, ⟨277, true⟩, ⟨279, false⟩, ⟨3, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨233, true⟩, ⟨281, false⟩, ⟨279, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨239, false⟩, ⟨235, false⟩, ⟨237, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
+
+theorem block35 : Covers cells34 cells35 :=
+  Covers.ofReplay (code := steps35) (by rfl)
+
+theorem through35 : Covers cells0 cells35 := Covers.trans through34 block35
+
+def steps36 : List Step := [.split .f]
+
+def cells36 : List Cell := [⟨⟨⟨233, true⟩, ⟨277, true⟩, ⟨279, false⟩, ⟨3, false⟩, ⟨2, true⟩⟩, [65]⟩,
+  ⟨⟨⟨233, true⟩, ⟨277, true⟩, ⟨279, false⟩, ⟨3, false⟩, ⟨3, false⟩⟩, [65]⟩,
+  ⟨⟨⟨233, true⟩, ⟨281, false⟩, ⟨279, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨239, false⟩, ⟨235, false⟩, ⟨237, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
+
+theorem block36 : Covers cells35 cells36 :=
+  Covers.ofReplay (code := steps36) (by rfl)
+
+theorem through36 : Covers cells0 cells36 := Covers.trans through35 block36
+
+def steps37 : List Step := [.restrictLastPruned [(65, .interval 8261 8271)]]
+
+def cells37 : List Cell := [⟨⟨⟨233, true⟩, ⟨277, true⟩, ⟨8269, true⟩, ⟨3, false⟩, ⟨2, true⟩⟩, [65]⟩,
+  ⟨⟨⟨233, true⟩, ⟨277, true⟩, ⟨279, false⟩, ⟨3, false⟩, ⟨3, false⟩⟩, [65]⟩,
+  ⟨⟨⟨233, true⟩, ⟨281, false⟩, ⟨279, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨239, false⟩, ⟨235, false⟩, ⟨237, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
+
+theorem block37 : Covers cells36 cells37 :=
+  Covers.ofReplay (code := steps37) (by rfl)
+
+theorem through37 : Covers cells0 cells37 := Covers.trans through36 block37
+
+def steps38 : List Step := [.split .e]
+
+def cells38 : List Cell := [⟨⟨⟨233, true⟩, ⟨277, true⟩, ⟨8269, true⟩, ⟨3, true⟩, ⟨2, true⟩⟩, [65]⟩,
+  ⟨⟨⟨233, true⟩, ⟨277, true⟩, ⟨8269, true⟩, ⟨4, false⟩, ⟨2, true⟩⟩, [65]⟩,
+  ⟨⟨⟨233, true⟩, ⟨277, true⟩, ⟨279, false⟩, ⟨3, false⟩, ⟨3, false⟩⟩, [65]⟩,
+  ⟨⟨⟨233, true⟩, ⟨281, false⟩, ⟨279, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨239, false⟩, ⟨235, false⟩, ⟨237, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
+
+theorem block38 : Covers cells37 cells38 :=
+  Covers.ofReplay (code := steps38) (by rfl)
+
+theorem through38 : Covers cells0 cells38 := Covers.trans through37 block38
+
+def steps39 : List Step := [.reject]
+
+def cells39 : List Cell := [⟨⟨⟨233, true⟩, ⟨277, true⟩, ⟨8269, true⟩, ⟨4, false⟩, ⟨2, true⟩⟩, [65]⟩,
+  ⟨⟨⟨233, true⟩, ⟨277, true⟩, ⟨279, false⟩, ⟨3, false⟩, ⟨3, false⟩⟩, [65]⟩,
+  ⟨⟨⟨233, true⟩, ⟨281, false⟩, ⟨279, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨239, false⟩, ⟨235, false⟩, ⟨237, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
+
+theorem block39 : Covers cells38 cells39 :=
+  Covers.ofReplay (code := steps39) (by rfl)
+
+theorem through39 : Covers cells0 cells39 := Covers.trans through38 block39
+
+def steps40 : List Step := [.reject]
+
+def cells40 : List Cell := [⟨⟨⟨233, true⟩, ⟨277, true⟩, ⟨279, false⟩, ⟨3, false⟩, ⟨3, false⟩⟩, [65]⟩,
+  ⟨⟨⟨233, true⟩, ⟨281, false⟩, ⟨279, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨239, false⟩, ⟨235, false⟩, ⟨237, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
+
+theorem block40 : Covers cells39 cells40 :=
+  Covers.ofReplay (code := steps40) (by rfl)
+
+theorem through40 : Covers cells0 cells40 := Covers.trans through39 block40
+
+def steps41 : List Step := [.restrictLastPruned [(65, .interval 7453 7466)]]
+
+def cells41 : List Cell := [⟨⟨⟨233, true⟩, ⟨277, true⟩, ⟨7457, true⟩, ⟨3, false⟩, ⟨3, false⟩⟩, [65]⟩,
+  ⟨⟨⟨233, true⟩, ⟨281, false⟩, ⟨279, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨239, false⟩, ⟨235, false⟩, ⟨237, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
+
+theorem block41 : Covers cells40 cells41 :=
+  Covers.ofReplay (code := steps41) (by rfl)
+
+theorem through41 : Covers cells0 cells41 := Covers.trans through40 block41
+
+def steps42 : List Step := [.split .e]
+
+def cells42 : List Cell := [⟨⟨⟨233, true⟩, ⟨277, true⟩, ⟨7457, true⟩, ⟨3, true⟩, ⟨3, false⟩⟩, [65]⟩,
+  ⟨⟨⟨233, true⟩, ⟨277, true⟩, ⟨7457, true⟩, ⟨4, false⟩, ⟨3, false⟩⟩, [65]⟩,
+  ⟨⟨⟨233, true⟩, ⟨281, false⟩, ⟨279, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨239, false⟩, ⟨235, false⟩, ⟨237, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
+
+theorem block42 : Covers cells41 cells42 :=
+  Covers.ofReplay (code := steps42) (by rfl)
+
+theorem through42 : Covers cells0 cells42 := Covers.trans through41 block42
+
+def steps43 : List Step := [.reject]
+
+def cells43 : List Cell := [⟨⟨⟨233, true⟩, ⟨277, true⟩, ⟨7457, true⟩, ⟨4, false⟩, ⟨3, false⟩⟩, [65]⟩,
+  ⟨⟨⟨233, true⟩, ⟨281, false⟩, ⟨279, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨239, false⟩, ⟨235, false⟩, ⟨237, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
+
+theorem block43 : Covers cells42 cells43 :=
+  Covers.ofReplay (code := steps43) (by rfl)
+
+theorem through43 : Covers cells0 cells43 := Covers.trans through42 block43
+
+def steps44 : List Step := [.split .f]
+
+def cells44 : List Cell := [⟨⟨⟨233, true⟩, ⟨277, true⟩, ⟨7457, true⟩, ⟨4, false⟩, ⟨3, true⟩⟩, [65]⟩,
+  ⟨⟨⟨233, true⟩, ⟨277, true⟩, ⟨7457, true⟩, ⟨4, false⟩, ⟨4, false⟩⟩, [65]⟩,
+  ⟨⟨⟨233, true⟩, ⟨281, false⟩, ⟨279, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨239, false⟩, ⟨235, false⟩, ⟨237, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
+
+theorem block44 : Covers cells43 cells44 :=
+  Covers.ofReplay (code := steps44) (by rfl)
+
+theorem through44 : Covers cells0 cells44 := Covers.trans through43 block44
+
+def steps45 : List Step := [.reject]
+
+def cells45 : List Cell := [⟨⟨⟨233, true⟩, ⟨277, true⟩, ⟨7457, true⟩, ⟨4, false⟩, ⟨4, false⟩⟩, [65]⟩,
+  ⟨⟨⟨233, true⟩, ⟨281, false⟩, ⟨279, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨239, false⟩, ⟨235, false⟩, ⟨237, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
+
+theorem block45 : Covers cells44 cells45 :=
+  Covers.ofReplay (code := steps45) (by rfl)
+
+theorem through45 : Covers cells0 cells45 := Covers.trans through44 block45
+
+def steps46 : List Step := [.reject]
+
+def cells46 : List Cell := [⟨⟨⟨233, true⟩, ⟨281, false⟩, ⟨279, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨239, false⟩, ⟨235, false⟩, ⟨237, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
+
+theorem block46 : Covers cells45 cells46 :=
+  Covers.ofReplay (code := steps46) (by rfl)
+
+theorem through46 : Covers cells0 cells46 := Covers.trans through45 block46
+
+def steps47 : List Step := [.splitPrime .q []]
+
+def cells47 : List Cell := [⟨⟨⟨233, true⟩, ⟨281, true⟩, ⟨283, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨233, true⟩, ⟨283, false⟩, ⟨283, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨239, false⟩, ⟨235, false⟩, ⟨237, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
+
+theorem block47 : Covers cells46 cells47 :=
+  Covers.ofReplay (code := steps47) (by rfl)
+
+theorem through47 : Covers cells0 cells47 := Covers.trans through46 block47
+
+def steps48 : List Step := [.split .e]
+
+def cells48 : List Cell := [⟨⟨⟨233, true⟩, ⟨281, true⟩, ⟨283, false⟩, ⟨2, true⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨233, true⟩, ⟨281, true⟩, ⟨283, false⟩, ⟨3, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨233, true⟩, ⟨283, false⟩, ⟨283, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨239, false⟩, ⟨235, false⟩, ⟨237, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
+
+theorem block48 : Covers cells47 cells48 :=
+  Covers.ofReplay (code := steps48) (by rfl)
+
+theorem through48 : Covers cells0 cells48 := Covers.trans through47 block48
+
+def steps49 : List Step := [.split .f]
+
+def cells49 : List Cell := [⟨⟨⟨233, true⟩, ⟨281, true⟩, ⟨283, false⟩, ⟨2, true⟩, ⟨2, true⟩⟩, [65]⟩,
+  ⟨⟨⟨233, true⟩, ⟨281, true⟩, ⟨283, false⟩, ⟨2, true⟩, ⟨3, false⟩⟩, [65]⟩,
+  ⟨⟨⟨233, true⟩, ⟨281, true⟩, ⟨283, false⟩, ⟨3, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨233, true⟩, ⟨283, false⟩, ⟨283, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨239, false⟩, ⟨235, false⟩, ⟨237, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
+
+theorem block49 : Covers cells48 cells49 :=
+  Covers.ofReplay (code := steps49) (by rfl)
+
+theorem through49 : Covers cells0 cells49 := Covers.trans through48 block49
+
+def steps50 : List Step := [.reject]
+
+def cells50 : List Cell := [⟨⟨⟨233, true⟩, ⟨281, true⟩, ⟨283, false⟩, ⟨2, true⟩, ⟨3, false⟩⟩, [65]⟩,
+  ⟨⟨⟨233, true⟩, ⟨281, true⟩, ⟨283, false⟩, ⟨3, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨233, true⟩, ⟨283, false⟩, ⟨283, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨239, false⟩, ⟨235, false⟩, ⟨237, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
+
+theorem block50 : Covers cells49 cells50 :=
+  Covers.ofReplay (code := steps50) (by rfl)
+
+theorem through50 : Covers cells0 cells50 := Covers.trans through49 block50
+
+def steps51 : List Step := [.restrictLastPruned [(65, .interval 15530 15551)]]
+
+def cells51 : List Cell := [⟨⟨⟨233, true⟩, ⟨281, true⟩, ⟨15551, true⟩, ⟨2, true⟩, ⟨3, false⟩⟩, [65]⟩,
+  ⟨⟨⟨233, true⟩, ⟨281, true⟩, ⟨283, false⟩, ⟨3, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨233, true⟩, ⟨283, false⟩, ⟨283, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨239, false⟩, ⟨235, false⟩, ⟨237, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
+
+theorem block51 : Covers cells50 cells51 :=
+  Covers.ofReplay (code := steps51) (by rfl)
+
+theorem through51 : Covers cells0 cells51 := Covers.trans through50 block51
+
+def steps52 : List Step := [.split .f]
+
+def cells52 : List Cell := [⟨⟨⟨233, true⟩, ⟨281, true⟩, ⟨15551, true⟩, ⟨2, true⟩, ⟨3, true⟩⟩, [65]⟩,
+  ⟨⟨⟨233, true⟩, ⟨281, true⟩, ⟨15551, true⟩, ⟨2, true⟩, ⟨4, false⟩⟩, [65]⟩,
+  ⟨⟨⟨233, true⟩, ⟨281, true⟩, ⟨283, false⟩, ⟨3, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨233, true⟩, ⟨283, false⟩, ⟨283, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨239, false⟩, ⟨235, false⟩, ⟨237, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
+
+theorem block52 : Covers cells51 cells52 :=
+  Covers.ofReplay (code := steps52) (by rfl)
+
+theorem through52 : Covers cells0 cells52 := Covers.trans through51 block52
+
+def steps53 : List Step := [.reject]
+
+def cells53 : List Cell := [⟨⟨⟨233, true⟩, ⟨281, true⟩, ⟨15551, true⟩, ⟨2, true⟩, ⟨4, false⟩⟩, [65]⟩,
+  ⟨⟨⟨233, true⟩, ⟨281, true⟩, ⟨283, false⟩, ⟨3, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨233, true⟩, ⟨283, false⟩, ⟨283, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨239, false⟩, ⟨235, false⟩, ⟨237, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
+
+theorem block53 : Covers cells52 cells53 :=
+  Covers.ofReplay (code := steps53) (by rfl)
+
+theorem through53 : Covers cells0 cells53 := Covers.trans through52 block53
+
+def steps54 : List Step := [.reject]
+
+def cells54 : List Cell := [⟨⟨⟨233, true⟩, ⟨281, true⟩, ⟨283, false⟩, ⟨3, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨233, true⟩, ⟨283, false⟩, ⟨283, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨239, false⟩, ⟨235, false⟩, ⟨237, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
+
+theorem block54 : Covers cells53 cells54 :=
+  Covers.ofReplay (code := steps54) (by rfl)
+
+theorem through54 : Covers cells0 cells54 := Covers.trans through53 block54
+
+def steps55 : List Step := [.split .f]
+
+def cells55 : List Cell := [⟨⟨⟨233, true⟩, ⟨281, true⟩, ⟨283, false⟩, ⟨3, false⟩, ⟨2, true⟩⟩, [65]⟩,
+  ⟨⟨⟨233, true⟩, ⟨281, true⟩, ⟨283, false⟩, ⟨3, false⟩, ⟨3, false⟩⟩, [65]⟩,
+  ⟨⟨⟨233, true⟩, ⟨283, false⟩, ⟨283, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨239, false⟩, ⟨235, false⟩, ⟨237, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
+
+theorem block55 : Covers cells54 cells55 :=
+  Covers.ofReplay (code := steps55) (by rfl)
+
+theorem through55 : Covers cells0 cells55 := Covers.trans through54 block55
+
+def steps56 : List Step := [.restrictLastPruned [(65, .interval 14242 14273)]]
+
+def cells56 : List Cell := [⟨⟨⟨233, true⟩, ⟨281, true⟩, ⟨14249, true⟩, ⟨3, false⟩, ⟨2, true⟩⟩, [65]⟩,
+  ⟨⟨⟨233, true⟩, ⟨281, true⟩, ⟨283, false⟩, ⟨3, false⟩, ⟨3, false⟩⟩, [65]⟩,
+  ⟨⟨⟨233, true⟩, ⟨283, false⟩, ⟨283, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨239, false⟩, ⟨235, false⟩, ⟨237, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
+
+theorem block56 : Covers cells55 cells56 :=
+  Covers.ofReplay (code := steps56) (by rfl)
+
+theorem through56 : Covers cells0 cells56 := Covers.trans through55 block56
+
+def steps57 : List Step := [.split .e]
+
+def cells57 : List Cell := [⟨⟨⟨233, true⟩, ⟨281, true⟩, ⟨14249, true⟩, ⟨3, true⟩, ⟨2, true⟩⟩, [65]⟩,
+  ⟨⟨⟨233, true⟩, ⟨281, true⟩, ⟨14249, true⟩, ⟨4, false⟩, ⟨2, true⟩⟩, [65]⟩,
+  ⟨⟨⟨233, true⟩, ⟨281, true⟩, ⟨283, false⟩, ⟨3, false⟩, ⟨3, false⟩⟩, [65]⟩,
+  ⟨⟨⟨233, true⟩, ⟨283, false⟩, ⟨283, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨239, false⟩, ⟨235, false⟩, ⟨237, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
+
+theorem block57 : Covers cells56 cells57 :=
+  Covers.ofReplay (code := steps57) (by rfl)
+
+theorem through57 : Covers cells0 cells57 := Covers.trans through56 block57
+
+def steps58 : List Step := [.reject]
+
+def cells58 : List Cell := [⟨⟨⟨233, true⟩, ⟨281, true⟩, ⟨14249, true⟩, ⟨4, false⟩, ⟨2, true⟩⟩, [65]⟩,
+  ⟨⟨⟨233, true⟩, ⟨281, true⟩, ⟨283, false⟩, ⟨3, false⟩, ⟨3, false⟩⟩, [65]⟩,
+  ⟨⟨⟨233, true⟩, ⟨283, false⟩, ⟨283, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨239, false⟩, ⟨235, false⟩, ⟨237, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
+
+theorem block58 : Covers cells57 cells58 :=
+  Covers.ofReplay (code := steps58) (by rfl)
+
+theorem through58 : Covers cells0 cells58 := Covers.trans through57 block58
+
+def steps59 : List Step := [.reject]
+
+def cells59 : List Cell := [⟨⟨⟨233, true⟩, ⟨281, true⟩, ⟨283, false⟩, ⟨3, false⟩, ⟨3, false⟩⟩, [65]⟩,
+  ⟨⟨⟨233, true⟩, ⟨283, false⟩, ⟨283, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨239, false⟩, ⟨235, false⟩, ⟨237, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
+
+theorem block59 : Covers cells58 cells59 :=
+  Covers.ofReplay (code := steps59) (by rfl)
+
+theorem through59 : Covers cells0 cells59 := Covers.trans through58 block59
+
+def steps60 : List Step := [.restrictLastPruned [(65, .interval 12053 12088)]]
+
+def cells60 : List Cell := [⟨⟨⟨233, true⟩, ⟨281, true⟩, ⟨12071, true⟩, ⟨3, false⟩, ⟨3, false⟩⟩, [65]⟩,
+  ⟨⟨⟨233, true⟩, ⟨283, false⟩, ⟨283, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨239, false⟩, ⟨235, false⟩, ⟨237, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
+
+theorem block60 : Covers cells59 cells60 :=
+  Covers.ofReplay (code := steps60) (by rfl)
+
+theorem through60 : Covers cells0 cells60 := Covers.trans through59 block60
+
+def steps61 : List Step := [.split .e]
+
+def cells61 : List Cell := [⟨⟨⟨233, true⟩, ⟨281, true⟩, ⟨12071, true⟩, ⟨3, true⟩, ⟨3, false⟩⟩, [65]⟩,
+  ⟨⟨⟨233, true⟩, ⟨281, true⟩, ⟨12071, true⟩, ⟨4, false⟩, ⟨3, false⟩⟩, [65]⟩,
+  ⟨⟨⟨233, true⟩, ⟨283, false⟩, ⟨283, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨239, false⟩, ⟨235, false⟩, ⟨237, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
+
+theorem block61 : Covers cells60 cells61 :=
+  Covers.ofReplay (code := steps61) (by rfl)
+
+theorem through61 : Covers cells0 cells61 := Covers.trans through60 block61
+
+def steps62 : List Step := [.reject]
+
+def cells62 : List Cell := [⟨⟨⟨233, true⟩, ⟨281, true⟩, ⟨12071, true⟩, ⟨4, false⟩, ⟨3, false⟩⟩, [65]⟩,
+  ⟨⟨⟨233, true⟩, ⟨283, false⟩, ⟨283, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨239, false⟩, ⟨235, false⟩, ⟨237, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
+
+theorem block62 : Covers cells61 cells62 :=
+  Covers.ofReplay (code := steps62) (by rfl)
+
+theorem through62 : Covers cells0 cells62 := Covers.trans through61 block62
+
+def steps63 : List Step := [.reject]
+
+def cells63 : List Cell := [⟨⟨⟨233, true⟩, ⟨283, false⟩, ⟨283, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨239, false⟩, ⟨235, false⟩, ⟨237, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
+
+theorem block63 : Covers cells62 cells63 :=
+  Covers.ofReplay (code := steps63) (by rfl)
+
+theorem through63 : Covers cells0 cells63 := Covers.trans through62 block63
+
+def steps64 : List Step := [.splitPrime .q [3, 7, 17, 3]]
+
+def cells64 : List Cell := [⟨⟨⟨233, true⟩, ⟨283, true⟩, ⟨285, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨233, true⟩, ⟨293, false⟩, ⟨285, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨239, false⟩, ⟨235, false⟩, ⟨237, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
+
+theorem block64 : Covers cells63 cells64 :=
+  Covers.ofReplay (code := steps64) (by rfl)
+
+theorem through64 : Covers cells0 cells64 := Covers.trans through63 block64
+
+def steps65 : List Step := [.reject]
+
+def cells65 : List Cell := [⟨⟨⟨233, true⟩, ⟨293, false⟩, ⟨285, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨239, false⟩, ⟨235, false⟩, ⟨237, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
+
+theorem block65 : Covers cells64 cells65 :=
+  Covers.ofReplay (code := steps65) (by rfl)
+
+theorem through65 : Covers cells0 cells65 := Covers.trans through64 block65
+
+def steps66 : List Step := [.reject]
+
+def cells66 : List Cell := [⟨⟨⟨239, false⟩, ⟨235, false⟩, ⟨237, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
+
+theorem block66 : Covers cells65 cells66 :=
+  Covers.ofReplay (code := steps66) (by rfl)
+
+theorem through66 : Covers cells0 cells66 := Covers.trans through65 block66
+
+def steps67 : List Step := [.splitPrime .p []]
+
+def cells67 : List Cell := [⟨⟨⟨239, true⟩, ⟨241, false⟩, ⟨243, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨241, false⟩, ⟨241, false⟩, ⟨243, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
+
+theorem block67 : Covers cells66 cells67 :=
+  Covers.ofReplay (code := steps67) (by rfl)
+
+theorem through67 : Covers cells0 cells67 := Covers.trans through66 block67
+
+def steps68 : List Step := [.reject]
+
+def cells68 : List Cell := [⟨⟨⟨241, false⟩, ⟨241, false⟩, ⟨243, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
+
+theorem block68 : Covers cells67 cells68 :=
+  Covers.ofReplay (code := steps68) (by rfl)
+
+theorem through68 : Covers cells0 cells68 := Covers.trans through67 block68
+
+def steps69 : List Step := [.splitPrime .p [3, 5, 13, 3]]
+
+def cells69 : List Cell := [⟨⟨⟨241, true⟩, ⟨243, false⟩, ⟨245, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨251, false⟩, ⟨243, false⟩, ⟨245, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
+
+theorem block69 : Covers cells68 cells69 :=
+  Covers.ofReplay (code := steps69) (by rfl)
+
+theorem through69 : Covers cells0 cells69 := Covers.trans through68 block69
+
+def steps70 : List Step := [.reject]
+
+def cells70 : List Cell := [⟨⟨⟨251, false⟩, ⟨243, false⟩, ⟨245, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
+
+theorem block70 : Covers cells69 cells70 :=
+  Covers.ofReplay (code := steps70) (by rfl)
+
+theorem through70 : Covers cells0 cells70 := Covers.trans through69 block70
+
+def steps71 : List Step := [.splitPrime .p [11, 3]]
+
+def cells71 : List Cell := [⟨⟨⟨251, true⟩, ⟨253, false⟩, ⟨255, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩,
+  ⟨⟨⟨257, false⟩, ⟨253, false⟩, ⟨255, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
+
+theorem block71 : Covers cells70 cells71 :=
+  Covers.ofReplay (code := steps71) (by rfl)
+
+theorem through71 : Covers cells0 cells71 := Covers.trans through70 block71
+
+def steps72 : List Step := [.reject]
+
+def cells72 : List Cell := [⟨⟨⟨257, false⟩, ⟨253, false⟩, ⟨255, false⟩, ⟨2, false⟩, ⟨2, false⟩⟩, [65]⟩]
+
+theorem block72 : Covers cells71 cells72 :=
+  Covers.ofReplay (code := steps72) (by rfl)
+
+theorem through72 : Covers cells0 cells72 := Covers.trans through71 block72
+
+def steps73 : List Step := [.reject]
+
+def cells73 : List Cell := []
+
+theorem block73 : Covers cells72 cells73 :=
+  Covers.ofReplay (code := steps73) (by rfl)
+
+theorem through73 : Covers cells0 cells73 := Covers.trans through72 block73
+
+theorem excludes {x : Point} (v : x.Valid) (w : Witness cells0 x) : False :=
+  Covers.excludes through73 v w
+
+theorem smallest_lt {x : Point} (v : x.Valid) : x.p < 211 :=
+  Covers.smallest_lt through73 v
 
 end A224H1Certificate
 
 theorem A224H1Link.h1OnTail {p q r e f k : Nat} (hp : p.Prime) (hq : q.Prime)
     (hr : r.Prime) (hp3 : 3 ≤ p) (hpq : p < q) (hqr : q < r) (hp389 : p < 389)
     (he : 1 < e) (hf : 1 < f) (hhigh : 2 < e ∨ 2 < f)
-    (hk25 : 25 < k) (hk214 : k < 214) (hns : ¬IsSquare k) (tail : 239 ≤ p) :
+    (hk25 : 25 < k) (hk214 : k < 214) (hns : ¬IsSquare k) (tail : 211 ≤ p) :
     let d := 8*(p+1)*(q+1)*(r+1)
     let s := (p*p^e+(if Even e then p+2 else 2*p+1)) *
       (q*q^f+(if Even f then q+2 else 2*q+1)) *
