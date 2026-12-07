@@ -1,0 +1,47 @@
+name: Check the Erdős 60 degree bound in Lean
+on:
+  push:
+    branches: [codex/erdos60-walk-check-20261207]
+permissions:
+  contents: read
+jobs:
+  check:
+    if: github.repository == 'gabrielmontufar/open-math-agents'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: validation/erdos60
+      - name: Set up the pinned Lean and Mathlib versions
+        shell: bash
+        run: |
+          set -euo pipefail
+          work=/mnt/oma-walk-check
+          sudo install -d -o "$(id -u)" -g "$(id -g)" "$work"
+          git init -q "$work/fc"
+          git -C "$work/fc" remote add origin https://github.com/google-deepmind/formal-conjectures.git
+          git -C "$work/fc" fetch -q --depth=1 origin 9097e2f90e66d2f6244209cb1c07f7120d17ec53
+          git -C "$work/fc" checkout -q --detach FETCH_HEAD
+          cd "$work/fc"
+          version="$(<lean-toolchain)"
+          version="${version#leanprover/lean4:}"
+          [[ "$version" == v4.33.1 ]]
+          curl -fsSL --retry 3 --retry-max-time 60 \
+            "https://releases.lean-lang.org/lean4/$version/lean-${version#v}-linux.tar.zst" \
+            -o "$work/lean.tar.zst"
+          mkdir "$work/lean"
+          tar --zstd -xf "$work/lean.tar.zst" --strip-components=1 -C "$work/lean"
+          rm "$work/lean.tar.zst"
+          export PATH="$work/lean/bin:$PATH"
+          printf '%s\n' "$work/lean/bin" >> "$GITHUB_PATH"
+          lean --version
+          lake exe cache get
+      - name: Check the identities and inequalities and report their axioms
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd /mnt/oma-walk-check/fc
+          src="$GITHUB_WORKSPACE/validation/erdos60"
+          lake env lean -j 1 -M 5000 --root="$src" "$src/WalkBalance.lean"
