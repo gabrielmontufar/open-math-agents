@@ -1,5 +1,6 @@
 import OMAStatements.S_arxiv_2310_19404
 import Mathlib
+open Real
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_2310_19404.main := by
   intro k
@@ -7,21 +8,21 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2310_19404.main := by
   intro c hc
   have key : ∀ x : ℝ, ∑ j : Fin (k + 1), c j * x ^ (j : ℕ) = 0 := by
     intro x
-    have h := congrFun hc (Real.arctan x)
+    have h := congrFun hc (arctan x)
     simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at h
-    have hcpos : 0 < Real.cos (Real.arctan x) := Real.cos_arctan_pos x
-    have hs : Real.sin (Real.arctan x) = x * Real.cos (Real.arctan x) := by
-      rw [Real.sin_arctan, Real.cos_arctan]; ring
-    have hterm : ∀ j : Fin (k + 1), c j * (Real.sin (Real.arctan x) ^ (j : ℕ) *
-        Real.cos (Real.arctan x) ^ (k - (j : ℕ))) =
-        (c j * x ^ (j : ℕ)) * Real.cos (Real.arctan x) ^ k := by
+    have hcpos : 0 < cos (arctan x) := cos_arctan_pos x
+    have hs : sin (arctan x) = x * cos (arctan x) := by
+      rw [sin_arctan, cos_arctan]; ring
+    have hterm : ∀ j : Fin (k + 1), c j * (sin (arctan x) ^ (j : ℕ) *
+        cos (arctan x) ^ (k - (j : ℕ))) =
+        (c j * x ^ (j : ℕ)) * cos (arctan x) ^ k := by
       intro j
       have hj : (j : ℕ) ≤ k := Nat.lt_succ_iff.mp j.isLt
       rw [hs, mul_pow]
-      calc c j * (x ^ (j : ℕ) * Real.cos (Real.arctan x) ^ (j : ℕ) *
-            Real.cos (Real.arctan x) ^ (k - (j : ℕ)))
-          = c j * x ^ (j : ℕ) * (Real.cos (Real.arctan x) ^ (j : ℕ) *
-            Real.cos (Real.arctan x) ^ (k - (j : ℕ))) := by ring
+      calc c j * (x ^ (j : ℕ) * cos (arctan x) ^ (j : ℕ) *
+            cos (arctan x) ^ (k - (j : ℕ)))
+          = c j * x ^ (j : ℕ) * (cos (arctan x) ^ (j : ℕ) *
+            cos (arctan x) ^ (k - (j : ℕ))) := by ring
         _ = _ := by rw [← pow_add, Nat.add_sub_cancel' hj]
     simp only [hterm] at h
     rw [← Finset.sum_mul] at h
