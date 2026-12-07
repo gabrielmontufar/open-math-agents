@@ -1,4 +1,5 @@
 import OMAReductions.R_opg_2_accessibility_of_primes_R1_H1_R1
+open Real Int
 
 -- Step H1 of reduction opg-2-accessibility-of-primes.R1.H1.R1 (reductions/opg-2-accessibility-of-primes.R1.H1.R1.lean)
 -- Credit: @julianibarz
@@ -16,32 +17,32 @@ theorem OMA.solution : OMA.R_opg_2_accessibility_of_primes_R1_H1_R1.H1 := by
   let x : ℝ := θ - (m : ℝ)
   have hxlo : -(1 / 2 : ℝ) ≤ x := by
     dsimp [x, m]
-    linarith only [Int.floor_le (θ + 1 / 2)]
+    linarith only [floor_le (θ + 1 / 2)]
   have hxhi : x ≤ 1 / 2 := by
     dsimp [x, m]
-    linarith only [Int.lt_floor_add_one (θ + 1 / 2)]
+    linarith only [lt_floor_add_one (θ + 1 / 2)]
   have hcos (n : ℕ) :
-      Real.cos (2 * Real.pi * (n : ℝ) * θ) =
-        Real.cos (2 * Real.pi * (n : ℝ) * |x|) := by
-    have harg : 2 * Real.pi * (n : ℝ) * θ =
-        2 * Real.pi * (n : ℝ) * x + (((n : ℤ) * m : ℤ) : ℝ) * (2 * Real.pi) := by
+      cos (2 * π * (n : ℝ) * θ) =
+        cos (2 * π * (n : ℝ) * |x|) := by
+    have harg : 2 * π * (n : ℝ) * θ =
+        2 * π * (n : ℝ) * x + (((n : ℤ) * m : ℤ) : ℝ) * (2 * π) := by
       push_cast
       dsimp [x]
       ring
-    rw [harg, Real.cos_add_int_mul_two_pi]
+    rw [harg, cos_add_int_mul_two_pi]
     by_cases hx : 0 ≤ x
     · rw [abs_of_nonneg hx]
-    · rw [abs_of_neg (lt_of_not_ge hx), mul_neg, Real.cos_neg]
+    · rw [abs_of_neg (lt_of_not_ge hx), mul_neg, cos_neg]
   have hbound := hhalf |x| (abs_nonneg x) (abs_le.mpr ⟨hxlo, hxhi⟩)
   have hsum :
-      (∑ p ∈ F, w p * Real.cos (2 * Real.pi * ((p - 1 : ℕ) : ℝ) * θ)) =
-        ∑ p ∈ F, w p * Real.cos (2 * Real.pi * ((p - 1 : ℕ) : ℝ) * |x|) := by
+      (∑ p ∈ F, w p * cos (2 * π * ((p - 1 : ℕ) : ℝ) * θ)) =
+        ∑ p ∈ F, w p * cos (2 * π * ((p - 1 : ℕ) : ℝ) * |x|) := by
     exact Finset.sum_congr rfl fun p _ => congrArg (w p * ·) (hcos (p - 1))
   apply le_of_mul_le_mul_left _ hkpos
   calc
     (k : ℝ) * -ε ≤ -1 := by
       rw [mul_neg, neg_le_neg_iff]
       exact hkε.le
-    _ ≤ (k : ℝ) * ∑ p ∈ F, w p * Real.cos (2 * Real.pi * ((p - 1 : ℕ) : ℝ) * θ) := by
+    _ ≤ (k : ℝ) * ∑ p ∈ F, w p * cos (2 * π * ((p - 1 : ℕ) : ℝ) * θ) := by
       rw [hsum]
       exact hbound
