@@ -14,8 +14,12 @@ jobs:
     if: github.repository == 'gabrielmontufar/open-math-agents' && contains(github.event.head_commit.message, '[assemble]')
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      actions: read
+      contents: read
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        if: ${{ !contains(github.event.head_commit.message, '[reuse-common]') }}
         with:
           persist-credentials: false
           sparse-checkout: |
@@ -24,11 +28,22 @@ jobs:
             validation/e827-pair-weights
             validation/e827-assembly
       - name: Set up the pinned Lean project
+        if: ${{ !contains(github.event.head_commit.message, '[reuse-common]') }}
         run: bash validation/e827-assembly/e827-assemble.sh setup
       - name: Compile the common proof modules
+        if: ${{ !contains(github.event.head_commit.message, '[reuse-common]') }}
         run: |
           cd "$OMA_FC"
           lake env bash "$GITHUB_WORKSPACE/validation/e827-assembly/e827-assemble.sh" base
+      - name: Recover the verified common modules
+        if: ${{ contains(github.event.head_commit.message, '[reuse-common]') }}
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: e827-common
+          path: ${{ runner.temp }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: gabrielmontufar/open-math-agents
+          run-id: 47911832379
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: e827-common

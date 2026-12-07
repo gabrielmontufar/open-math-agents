@@ -136,14 +136,28 @@ def formulas(source, record, system, coordinates):
         recorded = {exponents(power): int(coefficient) for power, coefficient in fields(TERM, body)}
         if recorded != expression.coefficients:
             raise ValueError(f"Normalized gap polynomial differs in pattern {record['pattern']} row {i} ({label})")
-        result.append((i, label, expression.lean))
+        result.append((i, label, expression.lean, len(recorded)))
     return result
+
+
+def row_groups(rows):
+    group = []
+    terms = 0
+    for row in rows:
+        if group and (len(group) == 6 or terms + row[3] > 900):
+            yield group
+            group = []
+            terms = 0
+        group.append(row)
+        terms += row[3]
+    if group:
+        yield group
 
 
 def lean_module(namespace, rows):
     result = [f"import {namespace}Rows", "import SixPointShapeRowSigns", "import Mathlib.Tactic.Ring",
               "", "open Erdos827Shape", "", f"namespace {namespace}", ""]
-    for i, label, expression in rows:
+    for i, label, expression, _ in rows:
         result.extend([f"-- {label}", "set_option maxRecDepth 80000 in", "set_option maxHeartbeats 8000000 in",
                        f"theorem normalized_row_{i} (z : Fin 5 → ℝ) :",
                        f"    eval z row{i} = {expression} := by",
@@ -178,7 +192,13 @@ def main():
             raise ValueError(f"The data for {namespace} differs from its manifest")
         rows = formulas(raw.decode("utf-8"), json.loads(certificate), by_index[item["pattern"]], bounds[item["pattern"]])
         count += len(rows)
-        (args.directory / f"{namespace}RowIdentities.lean").write_text(lean_module(namespace, rows),
+        parts = []
+        for number, group in enumerate(row_groups(rows), start=1):
+            module = f"{namespace}RowIdentitiesPart{number:02d}"
+            parts.append(f"import {module}")
+            (args.directory / f"{module}.lean").write_text(lean_module(namespace, group),
+                                                           encoding="utf-8", newline="\n")
+        (args.directory / f"{namespace}RowIdentities.lean").write_text("\n".join(parts) + "\n",
                                                                      encoding="utf-8", newline="\n")
     print(f"Matched {count} normalized row formulas across {len(selected)} audited certificates.")
 

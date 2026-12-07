@@ -100,7 +100,11 @@ case "$phase" in
         "$WORK/$shape.lean" --modules "$WORK"
       python3 -B -S "$data/export_shape_row_identities.py" "$WORK" --module "$shape"
       python3 -B -S "$data/export_shape_feasibility.py" "$WORK" --module "$shape"
-      compile "${shape}Rows" "${shape}RowIdentities" "${shape}Geometry"
+      compile "${shape}Rows"
+      for part in "${shape}"RowIdentitiesPart*.lean; do
+        compile "${part%.lean}"
+      done
+      compile "${shape}RowIdentities" "${shape}Geometry"
       for step in "${shape}"Step*.lean; do
         sum="${step/Step/Sum}"
         compile "${sum%.lean}" "${step%.lean}"
