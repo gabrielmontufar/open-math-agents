@@ -92,6 +92,7 @@ jobs:
           ulimit -c 0
           cp "$GITHUB_WORKSPACE/validation/e827/RectangularHyperbolaRadius.lean" "$WORK/"
           cp "$GITHUB_WORKSPACE/validation/e827-polynomial/SixPointShapeBounds.lean" "$WORK/"
+          cp "$GITHUB_WORKSPACE/validation/e827-polynomial/SixPointCubicSign.lean" "$WORK/"
           cd "$OMA_FC"
           lake env bash -euo pipefail <<'LEAN_CHECK'
           export LEAN_PATH="$WORK:$LEAN_PATH"
@@ -99,4 +100,6 @@ jobs:
           lean -j 1 -M 5800 --root="$WORK" -o RectangularHyperbolaRadius.olean RectangularHyperbolaRadius.lean
           printf '\n#print axioms RichHyperbola.tie_shape_ratio_and_difference\n' >> SixPointShapeBounds.lean
           lean -j 1 -M 5800 --root="$WORK" SixPointShapeBounds.lean
+          printf '\n#print axioms Erdos827Shape.cubic_sign_across_positive_root\n' >> SixPointCubicSign.lean
+          lean -j 1 -M 5800 --root="$WORK" SixPointCubicSign.lean
           LEAN_CHECK
