@@ -1798,19 +1798,36 @@ theorem Box.residueAt_of_valid {b : Box} {x : Point} (h : b.Contains x) (v : x.V
     exact v.residue i hc.2
   · rfl
 
+def Box.residueAfter (b : Box) (parent : Option Box) (i : Axis) (k : Nat) : Bool :=
+  match parent with
+  | none => b.residueAt i k
+  | some old =>
+    if (old.get i).fixed && (old.get i).lower == (b.get i).lower then true else b.residueAt i k
+
+theorem Box.residueAfter_of_valid {b : Box} {x : Point} (h : b.Contains x) (v : x.Valid)
+    (parent : Option Box) (i : Axis) : b.residueAfter parent i x.k = true := by
+  cases parent with
+  | none => exact Box.residueAt_of_valid h v i
+  | some old =>
+    simp only [Box.residueAfter]
+    split
+    · rfl
+    · exact Box.residueAt_of_valid h v i
+
 structure Cell where
   box : Box
   quotients : List Nat
 
 def Cell.Contains (s : Cell) (x : Point) : Prop := s.box.Contains x ∧ x.k ∈ s.quotients
 
-def Cell.reduce (s : Cell) : Cell :=
+def Cell.reduce (s : Cell) (parent : Option Box) : Cell :=
   let b := s.box.tighten
   let ks := s.quotients.filter (fun k =>
-    (if b.Ready then b.bounds.permits k else true) && b.residueAt .p k && b.residueAt .q k && b.residueAt .r k)
+    (if b.Ready then b.bounds.permits k else true) && b.residueAfter parent .p k && b.residueAfter parent .q k && b.residueAfter parent .r k)
   ⟨b,ks⟩
 
-theorem Cell.Contains.reduce {s : Cell} {x : Point} (h : s.Contains x) (v : x.Valid) : s.reduce.Contains x := by
+theorem Cell.Contains.reduce {s : Cell} {x : Point} (h : s.Contains x) (v : x.Valid)
+    (parent : Option Box) : (s.reduce parent).Contains x := by
   have hb := h.1.tighten v
   refine ⟨hb,List.mem_filter.mpr ⟨h.2,?_⟩⟩
   have hk : (if s.box.tighten.Ready then s.box.tighten.bounds.permits x.k else true) = true := by
@@ -1818,7 +1835,8 @@ theorem Cell.Contains.reduce {s : Cell} {x : Point} (h : s.Contains x) (v : x.Va
     · rw [if_pos hReady]
       exact Box.permits_of_valid hb v hReady
     · rw [if_neg hReady]
-  simp only [hk,Box.residueAt_of_valid hb v .p,Box.residueAt_of_valid hb v .q,Box.residueAt_of_valid hb v .r,Bool.true_and]
+  simp only [hk,Box.residueAfter_of_valid hb v parent .p,Box.residueAfter_of_valid hb v parent .q,
+    Box.residueAfter_of_valid hb v parent .r,Bool.true_and]
 
 def SmallFixed (r : Range) : Prop := r.fixed = true ∧ r.lower ≤ 2
 
@@ -1845,23 +1863,23 @@ theorem Cell.no_solution_of_closed {s : Cell} {x : Point} (h : s.Contains x) (v 
     have hG : x.g ≤ 2 := by rw [hgq]; exact hg.2
     exact v.high.elim (Nat.not_lt_of_ge hE) (fun hfg => hfg.elim (Nat.not_lt_of_ge hF) (Nat.not_lt_of_ge hG))
 
-def Cell.normalize (s : Cell) : Option Cell :=
-  let t := s.reduce
+def Cell.normalize (s : Cell) (parent : Option Box) : Option Cell :=
+  let t := s.reduce parent
   if t.Closed then none else some t
 
-theorem Cell.normalize_preserves {s : Cell} {x : Point} (h : s.Contains x) (v : x.Valid) :
-    ∃ t, s.normalize = some t ∧ t.Contains x := by
-  have ht := h.reduce v
-  refine ⟨s.reduce,?_,ht⟩
+theorem Cell.normalize_preserves {s : Cell} {x : Point} (h : s.Contains x) (v : x.Valid) (parent : Option Box) :
+    ∃ t, s.normalize parent = some t ∧ t.Contains x := by
+  have ht := h.reduce v parent
+  refine ⟨s.reduce parent,?_,ht⟩
   unfold Cell.normalize
   rw [if_neg (Cell.no_solution_of_closed ht v)]
 
 def Witness (cells : List Cell) (x : Point) : Prop := ∃ s ∈ cells, s.Contains x
 
-theorem Witness.normalized {cells : List Cell} {x : Point} (h : Witness cells x) (v : x.Valid) :
-    Witness (cells.filterMap Cell.normalize) x := by
+theorem Witness.normalized {cells : List Cell} {x : Point} (h : Witness cells x) (v : x.Valid)
+    (parent : Option Box) : Witness (cells.filterMap fun s => s.normalize parent) x := by
   obtain ⟨s,hs,hw⟩ := h
-  obtain ⟨t,ht,hx⟩ := s.normalize_preserves hw v
+  obtain ⟨t,ht,hx⟩ := s.normalize_preserves hw v parent
   exact ⟨t,List.mem_filterMap.mpr ⟨s,hs,ht⟩,hx⟩
 
 def Cell.split (s : Cell) (i : Axis) (first rest : Range) : List Cell :=
@@ -2143,7 +2161,7 @@ theorem Step.children_preserve {op : Step} {s : Cell} {children : List Cell} {x 
     · contradiction
 
 def Step.successors (op : Step) (s : Cell) : Option (List Cell) :=
-  (op.children s).map (List.filterMap Cell.normalize)
+  (op.children s).map (List.filterMap fun t => t.normalize (some s.box))
 
 theorem Step.preserves {op : Step} {s : Cell} {children : List Cell} {x : Point}
     (h : s.Contains x) (v : x.Valid) (hs : op.successors s = some children) : Witness children x := by
@@ -2152,7 +2170,7 @@ theorem Step.preserves {op : Step} {s : Cell} {children : List Cell} {x : Point}
   | some raw =>
     simp only [Step.successors,hc,Option.map_some,Option.some.injEq] at hs
     rw [← hs]
-    exact (op.children_preserve h v hc).normalized v
+    exact (op.children_preserve h v hc).normalized v (some s.box)
 
 def replay : List Step → List Cell → Option (List Cell)
   | [], cells => some cells
@@ -2196,7 +2214,7 @@ def root (e f : Range) : Cell :=
 
 def roots : List Cell := [root ⟨1,true⟩ ⟨2,false⟩,root ⟨2,false⟩ ⟨1,true⟩,root ⟨2,false⟩ ⟨2,false⟩]
 
-def initial : List Cell := roots.filterMap Cell.normalize
+def initial : List Cell := roots.filterMap fun s => s.normalize none
 
 private theorem root_contains {x : Point} {e f : Range} (v : x.Valid)
     (he : e.Contains x.e) (hf : f.Contains x.f) : (root e f).Contains x := by
@@ -2221,7 +2239,7 @@ private theorem root_contains {x : Point} {e f : Range} (v : x.Valid)
     exact fun h => v.nonsquare ⟨t,h⟩
 
 theorem initial_witness {x : Point} (v : x.Valid) : Witness initial x := by
-  apply Witness.normalized _ v
+  apply Witness.normalized _ v none
   have hE := v.ePos
   have hF := v.fPos
   have pinOne {n : Nat} (hn : n = 1) : (Range.mk 1 true).Contains n := ⟨Nat.le_of_eq hn.symm,fun _ => hn⟩
