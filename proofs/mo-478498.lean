@@ -1,5 +1,6 @@
 import OMAStatements.S_mo_478498
 import Mathlib
+open Metric Real
 
 open MvPolynomial in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_478498.main) := fun h => by
@@ -16,23 +17,23 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_478498.main) := fun h => by
   have hne : (P ∩ Q).Nonempty := ⟨0, by simp [hP, hQ]⟩
   obtain ⟨C, hC, θ, hθ, hx⟩ := h 2 P Q hPs hQs hne
   set M : ℝ := (C + 1) ^ θ⁻¹ with hM
-  have hM0 : 0 ≤ M := Real.rpow_nonneg (by linarith) _
-  have hMθ : M ^ θ = C + 1 := Real.rpow_inv_rpow (by linarith) hθ.ne'
+  have hM0 : 0 ≤ M := rpow_nonneg (by linarith) _
+  have hMθ : M ^ θ = C + 1 := rpow_inv_rpow (by linarith) hθ.ne'
   set x : EuclideanSpace ℝ (Fin 2) := !₂[1 / 2, M + 2] with hxdef
-  have h1 : Metric.infDist x P ≤ 1 := by
-    refine (Metric.infDist_le_dist_of_mem (y := !₂[0, M + 2]) ?_).trans ?_
+  have h1 : infDist x P ≤ 1 := by
+    refine (infDist_le_dist_of_mem (y := !₂[0, M + 2]) ?_).trans ?_
     · simp [hP]
     · rw [EuclideanSpace.dist_eq]
       simp [hxdef, Fin.sum_univ_two]
       norm_num
-  have h2 : Metric.infDist x Q ≤ 1 := by
-    refine (Metric.infDist_le_dist_of_mem (y := !₂[1, M + 2]) ?_).trans ?_
+  have h2 : infDist x Q ≤ 1 := by
+    refine (infDist_le_dist_of_mem (y := !₂[1, M + 2]) ?_).trans ?_
     · simp [hQ]
     · rw [EuclideanSpace.dist_eq]
       simp [hxdef, Fin.sum_univ_two]
-      norm_num [Real.dist_eq]
-  have h3 : M ≤ Metric.infDist x (P ∩ Q) := by
-    rw [Metric.le_infDist hne]
+      norm_num [dist_eq]
+  have h3 : M ≤ infDist x (P ∩ Q) := by
+    rw [le_infDist hne]
     intro y hy
     have hy1 : y 1 < 2 := by
       obtain ⟨hyP, hyQ⟩ := hy
@@ -40,12 +41,12 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_478498.main) := fun h => by
       have hyQ' : (1 - y 0) * y 1 < 1 := hyQ
       nlinarith
     have hd := PiLp.dist_apply_le x y 1
-    rw [Real.dist_eq] at hd
+    rw [dist_eq] at hd
     have hx1 : x 1 = M + 2 := by simp [hxdef]
     rw [hx1] at hd
     have := le_abs_self (M + 2 - y 1)
     linarith
-  have h5 : M ^ θ ≤ Metric.infDist x (P ∩ Q) ^ θ := Real.rpow_le_rpow hM0 h3 hθ.le
-  have h6 : max (Metric.infDist x P) (Metric.infDist x Q) ≤ 1 := max_le h1 h2
+  have h5 : M ^ θ ≤ infDist x (P ∩ Q) ^ θ := rpow_le_rpow hM0 h3 hθ.le
+  have h6 : max (infDist x P) (infDist x Q) ≤ 1 := max_le h1 h2
   have h7 := mul_le_of_le_one_right hC.le h6
   linarith [hx x]
