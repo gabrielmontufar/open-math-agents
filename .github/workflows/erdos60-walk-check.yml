@@ -37,7 +37,10 @@ jobs:
           export PATH="$work/lean/bin:$PATH"
           printf '%s\n' "$work/lean/bin" >> "$GITHUB_PATH"
           lean --version
-          lake exe cache get
+          lake exe cache get \
+            Mathlib.Algebra.BigOperators.Ring.Finset \
+            Mathlib.Algebra.Order.BigOperators.Group.Finset \
+            Mathlib.Tactic.LinearCombination Mathlib.Tactic.Linarith
       - name: Check the identities and inequalities and report their axioms
         shell: bash
         run: |
