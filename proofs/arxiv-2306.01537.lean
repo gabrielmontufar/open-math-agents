@@ -1,4 +1,5 @@
 import OMAStatements.S_arxiv_2306_01537
+open Finset Real
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_2306_01537.main := by
   intro n p α hp0 hp1 hpα hα1
@@ -14,21 +15,21 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2306_01537.main := by
     nlinarith
   have hinv : (1 - α) * p / (α * (1 - p)) = L⁻¹ := by
     rw [hL, inv_div]
-  rw [hinv, Real.inv_rpow hLpos.le, ← Real.rpow_neg hLpos.le, add_comm (1 - p) (p * L),
-    add_pow, Finset.mul_sum]
-  refine le_trans ?_ (Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset (fun k : ℕ => α * (n : ℝ) < (k : ℝ)) (Finset.range (n + 1))) ?_)
-  · refine Finset.sum_le_sum ?_
+  rw [hinv, inv_rpow hLpos.le, ← rpow_neg hLpos.le, add_comm (1 - p) (p * L),
+    add_pow, mul_sum]
+  refine le_trans ?_ (sum_le_sum_of_subset_of_nonneg (filter_subset (fun k : ℕ => α * (n : ℝ) < (k : ℝ)) (range (n + 1))) ?_)
+  · refine sum_le_sum ?_
     intro k hk
-    have hk' : α * (n : ℝ) < (k : ℝ) := (Finset.mem_filter.mp hk).2
+    have hk' : α * (n : ℝ) < (k : ℝ) := (mem_filter.mp hk).2
     have hc : (0 : ℝ) ≤ (n.choose k : ℝ) * p ^ k * (1 - p) ^ (n - k) := by positivity
     have hpow : (1 : ℝ) ≤ L ^ (-(α * (n : ℝ))) * L ^ k := by
-      rw [← Real.rpow_natCast L k, ← Real.rpow_add hLpos]
-      exact Real.one_le_rpow hL1 (by linarith)
+      rw [← rpow_natCast L k, ← rpow_add hLpos]
+      exact one_le_rpow hL1 (by linarith)
     have e : L ^ (-(α * (n : ℝ))) * ((p * L) ^ k * (1 - p) ^ (n - k) * (n.choose k : ℝ)) =
         (L ^ (-(α * (n : ℝ))) * L ^ k) * ((n.choose k : ℝ) * p ^ k * (1 - p) ^ (n - k)) := by
       rw [mul_pow]; ring
     rw [e]
     exact le_mul_of_one_le_left hc hpow
   · intro k _ _
-    have : 0 < L ^ (-(α * (n : ℝ))) := Real.rpow_pos_of_pos hLpos _
+    have : 0 < L ^ (-(α * (n : ℝ))) := rpow_pos_of_pos hLpos _
     positivity
