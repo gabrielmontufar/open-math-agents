@@ -140,41 +140,41 @@ end Erdos827Cycles
 namespace Erdos827Cycles
 
 private theorem opposite_side_squared_norm
-    (ax ay bx by cx cy wx wy radiusSq : ℝ)
+    (ax ay bx bY cx cy wx wy radiusSq : ℝ)
     (ha : (ax-cx)^2 + (ay-cy)^2 = radiusSq)
-    (hb : (bx-cx)^2 + (by-cy)^2 = radiusSq)
-    (hb' : (-bx-cx)^2 + (-by-cy)^2 = radiusSq)
-    (hw : (wx-(ax+bx-cx))^2 + (wy-(ay+by-cy))^2 = radiusSq)
-    (hw' : (wx+(ax+bx-cx))^2 + (wy+(ay+by-cy))^2 = radiusSq) :
-    wx^2 + wy^2 = -(bx^2+by^2) - 2*(ax*bx+ay*by) := by
+    (hb : (bx-cx)^2 + (bY-cy)^2 = radiusSq)
+    (hb' : (-bx-cx)^2 + (-bY-cy)^2 = radiusSq)
+    (hw : (wx-(ax+bx-cx))^2 + (wy-(ay+bY-cy))^2 = radiusSq)
+    (hw' : (wx+(ax+bx-cx))^2 + (wy+(ay+bY-cy))^2 = radiusSq) :
+    wx^2 + wy^2 = -(bx^2+bY^2) - 2*(ax*bx+ay*bY) := by
   linear_combination (1/2:ℝ)*hw + (1/2:ℝ)*hw' - ha - (1/4:ℝ)*hb + (1/4:ℝ)*hb'
 
 /-- A point cannot lie on the unoccupied circles for both opposite-side pairs
 of a parallelogram when the two prescribed radii are its triangle radii. -/
-theorem no_two_color_star (ax ay bx by ux uy vx vy wx wy ra rb : ℝ)
+theorem no_two_color_star (ax ay bx bY ux uy vx vy wx wy ra rb : ℝ)
     (hua : (ax-ux)^2 + (ay-uy)^2 = ra)
-    (hub : (bx-ux)^2 + (by-uy)^2 = ra)
-    (hub' : (-bx-ux)^2 + (-by-uy)^2 = ra)
+    (hub : (bx-ux)^2 + (bY-uy)^2 = ra)
+    (hub' : (-bx-ux)^2 + (-bY-uy)^2 = ra)
     (hva : (ax-vx)^2 + (ay-vy)^2 = rb)
     (hva' : (-ax-vx)^2 + (-ay-vy)^2 = rb)
-    (hvb' : (-bx-vx)^2 + (-by-vy)^2 = rb)
-    (hwa : (wx-(ax+bx-ux))^2 + (wy-(ay+by-uy))^2 = ra)
-    (hwa' : (wx+(ax+bx-ux))^2 + (wy+(ay+by-uy))^2 = ra)
-    (hwb : (wx-(-bx+ax-vx))^2 + (wy-(-by+ay-vy))^2 = rb)
-    (hwb' : (wx+(-bx+ax-vx))^2 + (wy+(-by+ay-vy))^2 = rb)
-    (hIndependent : ax * by - ay * bx ≠ 0) : False := by
-  have hA := opposite_side_squared_norm ax ay bx by ux uy wx wy ra hua hub hub' hwa hwa'
-  have hB := opposite_side_squared_norm (-bx) (-by) ax ay vx vy wx wy rb hvb' hva hva' hwb hwb'
+    (hvb' : (-bx-vx)^2 + (-bY-vy)^2 = rb)
+    (hwa : (wx-(ax+bx-ux))^2 + (wy-(ay+bY-uy))^2 = ra)
+    (hwa' : (wx+(ax+bx-ux))^2 + (wy+(ay+bY-uy))^2 = ra)
+    (hwb : (wx-(-bx+ax-vx))^2 + (wy-(-bY+ay-vy))^2 = rb)
+    (hwb' : (wx+(-bx+ax-vx))^2 + (wy+(-bY+ay-vy))^2 = rb)
+    (hIndependent : ax * bY - ay * bx ≠ 0) : False := by
+  have hA := opposite_side_squared_norm ax ay bx bY ux uy wx wy ra hua hub hub' hwa hwa'
+  have hB := opposite_side_squared_norm (-bx) (-bY) ax ay vx vy wx wy rb hvb' hva hva' hwb hwb'
   have hx2 : ax^2 = 0 := by nlinarith only [hA, hB, sq_nonneg wx, sq_nonneg wy,
-    sq_nonneg ax, sq_nonneg ay, sq_nonneg bx, sq_nonneg by]
+    sq_nonneg ax, sq_nonneg ay, sq_nonneg bx, sq_nonneg bY]
   have hy2 : ay^2 = 0 := by nlinarith only [hA, hB, sq_nonneg wx, sq_nonneg wy,
-    sq_nonneg ax, sq_nonneg ay, sq_nonneg bx, sq_nonneg by]
+    sq_nonneg ax, sq_nonneg ay, sq_nonneg bx, sq_nonneg bY]
   have hx : ax = 0 := by simpa using hx2
   have hy : ay = 0 := by simpa using hy2
   exact hIndependent (by simp [hx, hy])
 
-private theorem norm_positive_of_determinant (ax ay bx by : ℝ)
-    (hDet : ax*by-ay*bx ≠ 0) : 0 < ax^2+ay^2 := by
+private theorem norm_positive_of_determinant (ax ay bx bY : ℝ)
+    (hDet : ax*bY-ay*bx ≠ 0) : 0 < ax^2+ay^2 := by
   by_contra! h
   have hx2 : ax^2 = 0 := by nlinarith only [h, sq_nonneg ax, sq_nonneg ay]
   have hy2 : ay^2 = 0 := by nlinarith only [h, sq_nonneg ax, sq_nonneg ay]
@@ -184,51 +184,51 @@ private theorem norm_positive_of_determinant (ax ay bx by : ℝ)
 
 /-- Algebraic form of the two-color spanning middle-edge path.
 All centers use coordinates with the parallelogram centered at the origin. -/
-theorem no_two_color_path (ax ay bx by wx wy ux uy vx vy : ℝ)
-    (hDet : ax*by-ay*bx ≠ 0) (hNorm : ax^2+ay^2 ≠ bx^2+by^2)
-    (hAb : bx*ux+by*uy = 0)
-    (hAa : 2*(ax*ux+ay*uy) = (ax^2+ay^2)-(bx^2+by^2))
+theorem no_two_color_path (ax ay bx bY wx wy ux uy vx vy : ℝ)
+    (hDet : ax*bY-ay*bx ≠ 0) (hNorm : ax^2+ay^2 ≠ bx^2+bY^2)
+    (hAb : bx*ux+bY*uy = 0)
+    (hAa : 2*(ax*ux+ay*uy) = (ax^2+ay^2)-(bx^2+bY^2))
     (hBa : ax*vx+ay*vy = 0)
-    (hBb : 2*(bx*vx+by*vy) = (bx^2+by^2)-(ax^2+ay^2))
-    (hDa : ax*(wx+bx-ux)+ay*(wy+by-uy) = 0)
-    (hDb : bx*(wx-ax+vx)+by*(wy-ay+vy) = 0)
-    (hRa : (wx+bx-ux)^2+(wy+by-uy)^2+(ax^2+ay^2) = ux^2+uy^2+(bx^2+by^2))
-    (hRb : (wx-ax+vx)^2+(wy-ay+vy)^2+(bx^2+by^2) = vx^2+vy^2+(ax^2+ay^2)) :
+    (hBb : 2*(bx*vx+bY*vy) = (bx^2+bY^2)-(ax^2+ay^2))
+    (hDa : ax*(wx+bx-ux)+ay*(wy+bY-uy) = 0)
+    (hDb : bx*(wx-ax+vx)+bY*(wy-ay+vy) = 0)
+    (hRa : (wx+bx-ux)^2+(wy+bY-uy)^2+(ax^2+ay^2) = ux^2+uy^2+(bx^2+bY^2))
+    (hRb : (wx-ax+vx)^2+(wy-ay+vy)^2+(bx^2+bY^2) = vx^2+vy^2+(ax^2+ay^2)) :
     False := by
   let p := ax^2+ay^2
-  let q := bx^2+by^2
-  let s := ax*bx+ay*by
+  let q := bx^2+bY^2
+  let s := ax*bx+ay*bY
   let t := (p-q)/2
   let f := (p+q)/2
-  let g := (ax*by-ay*bx)^2
+  let g := (ax*bY-ay*bx)^2
   have hau : ax*ux+ay*uy = t := by
     dsimp [t,p,q]
     linear_combination (1/2:ℝ)*hAa
-  have hbv : bx*vx+by*vy = -t := by
+  have hbv : bx*vx+bY*vy = -t := by
     dsimp [t,p,q]
     linear_combination (1/2:ℝ)*hBb
-  have hda : bx*(wx+bx-ux)+by*(wy+by-uy) = f+s := by
+  have hda : bx*(wx+bx-ux)+bY*(wy+bY-uy) = f+s := by
     dsimp [f,p,q,s]
     linear_combination hDb - (1/2:ℝ)*hBb - hAb
   have hdb : ax*(wx-ax+vx)+ay*(wy-ay+vy) = -(f+s) := by
     dsimp [f,p,q,s]
     linear_combination hDa + (1/2:ℝ)*hAa + hBa
-  have gsym : (bx*ay-by*ax)^2 = g := by
+  have gsym : (bx*ay-bY*ax)^2 = g := by
     dsimp [g]
     ring
-  have hdaNorm := determinant_norm ax ay bx by (wx+bx-ux) (wy+by-uy) hDa
-  have hdbNorm := determinant_norm bx by ax ay (wx-ax+vx) (wy-ay+vy) hDb
-  have huNorm := determinant_norm bx by ax ay ux uy hAb
-  have hvNorm := determinant_norm ax ay bx by vx vy hBa
+  have hdaNorm := determinant_norm ax ay bx bY (wx+bx-ux) (wy+bY-uy) hDa
+  have hdbNorm := determinant_norm bx bY ax ay (wx-ax+vx) (wy-ay+vy) hDb
+  have huNorm := determinant_norm bx bY ax ay ux uy hAb
+  have hvNorm := determinant_norm ax ay bx bY vx vy hBa
   rw [hda] at hdaNorm
   rw [gsym, hdb, neg_sq] at hdbNorm
   rw [gsym, hau] at huNorm
   rw [hbv, neg_sq] at hvNorm
-  change g*((wx+bx-ux)^2+(wy+by-uy)^2) = p*(f+s)^2 at hdaNorm
+  change g*((wx+bx-ux)^2+(wy+bY-uy)^2) = p*(f+s)^2 at hdaNorm
   change g*((wx-ax+vx)^2+(wy-ay+vy)^2) = q*(f+s)^2 at hdbNorm
   change g*(ux^2+uy^2) = q*t^2 at huNorm
   change g*(vx^2+vy^2) = p*t^2 at hvNorm
-  change (wx+bx-ux)^2+(wy+by-uy)^2+p = ux^2+uy^2+q at hRa
+  change (wx+bx-ux)^2+(wy+bY-uy)^2+p = ux^2+uy^2+q at hRa
   change (wx-ax+vx)^2+(wy-ay+vy)^2+q = vx^2+vy^2+p at hRb
   have hEqA : p*(f+s)^2-q*t^2+(p-q)*g = 0 := by
     linear_combination g*hRa-hdaNorm+huNorm
@@ -236,7 +236,7 @@ theorem no_two_color_path (ax ay bx by wx wy ux uy vx vy : ℝ)
     linear_combination g*hRb-hdbNorm+hvNorm
   have hEq : (p-q)*(p+q)*(t^2+g) = 0 := by
     linear_combination q*hEqA-p*hEqB
-  have hp : 0 < p := norm_positive_of_determinant ax ay bx by hDet
+  have hp : 0 < p := norm_positive_of_determinant ax ay bx bY hDet
   have hq : 0 ≤ q := by dsimp [q]; positivity
   have hg : 0 < g := sq_pos_of_ne_zero hDet
   exact (mul_ne_zero (mul_ne_zero (sub_ne_zero.mpr hNorm) (ne_of_gt (add_pos_of_pos_of_nonneg hp hq)))
@@ -255,8 +255,24 @@ theorem strengthened_clean_count (pairs badFour parallelograms orthocentric defi
     402930+52*deficit+80*parallelograms+536*orthocentric ≤ 4*clean := by
   omega
 
+/-- The supporting line at degree two strengthens the high-parallelogram branch. -/
+theorem optimized_deficit_bound (pairs badFour parallelograms orthocentric deficit clean
+    energy repeatedPairs overlap : Nat)
+    (hMultiplicity : badFour+parallelograms+5*orthocentric = pairs)
+    (hDeficit : 2*pairs+deficit = 22644)
+    (hPairOverlap : 8*badFour ≤ repeatedPairs+23310)
+    (hOverlap : 2*repeatedPairs ≤ 5*overlap)
+    (hClean : clean+33*badFour = 435897+overlap)
+    (hEnergy : 4*pairs+2*clean ≤ energy)
+    (hFan : energy+18*deficit ≤ 803862) :
+    2236428+278*deficit+596*parallelograms+2980*orthocentric ≤ 10*energy ∧
+    458*deficit+596*parallelograms+2980*orthocentric ≤ 5802192 ∧
+    (154 ≤ parallelograms → deficit ≤ 12468) := by
+  omega
+
 end Erdos827Cycles
 
 #print axioms Erdos827Cycles.no_two_color_star
 #print axioms Erdos827Cycles.no_two_color_path
 #print axioms Erdos827Cycles.strengthened_clean_count
+#print axioms Erdos827Cycles.optimized_deficit_bound

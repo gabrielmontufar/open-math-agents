@@ -14,6 +14,8 @@ jobs:
         with:
           persist-credentials: false
           sparse-checkout: validation/e827-tight-colors
+      - name: Check the finite coloring enumeration
+        run: python3 validation/e827-tight-colors/five-set-tight-patterns.py
       - name: Set up the pinned Lean environment
         shell: bash
         run: |
@@ -46,7 +48,7 @@ jobs:
           cd /mnt/oma-e827-tight-colors/fc
           src="$GITHUB_WORKSPACE/validation/e827-tight-colors"
           lake env lean -j 1 -M 4000 --root="$src" "$src/Erdos827CycleGeometry.lean" | tee "$RUNNER_TEMP/axioms.txt"
-          for name in no_two_color_star no_two_color_path strengthened_clean_count; do
+          for name in no_two_color_star no_two_color_path strengthened_clean_count optimized_deficit_bound; do
             line="$(grep -F "'Erdos827Cycles.$name'" "$RUNNER_TEMP/axioms.txt")"
             remainder="$(printf '%s\n' "$line" | sed -E "s/^'[^']+' depends on axioms: \[//; s/\]$//; s/(propext|Classical\.choice|Quot\.sound|,| )//g")"
             [[ -z "$remainder" || "$line" == *"does not depend on any axioms" ]]

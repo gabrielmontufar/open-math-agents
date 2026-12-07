@@ -61,18 +61,25 @@ def audit():
         if parallelograms > 1:
             continue
         cycles = [cycle for entry in local for cycle in entry[3]]
-        if any(not (bad - cycle) for cycle in cycles):
+        if any(profiles[next(iter(set(VERTICES) - cycle))] != [2, 2] for cycle in cycles):
             continue
         paths = sum(entry[2] for entry in local)
+        assert paths <= max(0, len(bad) - 1)
         middle_degrees = [0] * 5
         for entry in local:
             for i, j in entry[1]:
                 middle_degrees[i] += 1
                 middle_degrees[j] += 1
-        if paths == 4 and len(bad) == 5:
-            key = (len(cycles), tuple(sorted(middle_degrees, reverse=True)), parallelograms)
+        if len(bad) >= 4 and paths >= 3:
+            key = (len(bad), paths, len(cycles),
+                   tuple(sorted(middle_degrees, reverse=True)), parallelograms)
             counts[key] += 1
             examples.setdefault(key, (blocks, profiles))
+    assert {key for key in counts if key[:2] == (5, 4)} == {
+        (5, 4, 0, (2, 2, 2, 1, 1), 1),
+        (5, 4, 0, (4, 1, 1, 1, 1), 1),
+        (5, 4, 1, (2, 2, 2, 2, 0), 1),
+    }
     for key, count in sorted(counts.items()):
         blocks, profiles = examples[key]
         colors = [[(i,j) for i,j in EDGES if b & bit(i,j)] for b in blocks]
