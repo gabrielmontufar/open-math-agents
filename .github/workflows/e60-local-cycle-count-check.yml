@@ -1,0 +1,54 @@
+name: Check the Erdős 60 cycle count
+on:
+  push:
+    branches: [codex/e60-local-cycle-count-20261208]
+permissions:
+  contents: read
+jobs:
+  check:
+    if: github.repository == 'gabrielmontufar/open-math-agents'
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: validation/e60-local-cycle-count
+      - name: Set up the pinned Lean and Mathlib versions
+        shell: bash
+        run: |
+          set -euo pipefail
+          work=/mnt/oma-e60-local
+          sudo install -d -o "$(id -u)" -g "$(id -g)" "$work"
+          git init -q "$work/fc"
+          git -C "$work/fc" remote add origin https://github.com/google-deepmind/formal-conjectures.git
+          git -C "$work/fc" fetch -q --depth=1 origin 9097e2f90e66d2f6244209cb1c07f7120d17ec53
+          git -C "$work/fc" checkout -q --detach FETCH_HEAD
+          cd "$work/fc"
+          [[ "$(<lean-toolchain)" == leanprover/lean4:v4.33.1 ]]
+          mathlib="$(python3 -c 'import json; print(next(p["rev"] for p in json.load(open("lake-manifest.json"))["packages"] if p["name"] == "mathlib"))')"
+          [[ "$mathlib" == 0df444a360eaa60ab8c11dca51a86af692955474 ]]
+          curl -fsSL --retry 3 --retry-max-time 60 \
+            'https://releases.lean-lang.org/lean4/v4.33.1/lean-4.33.1-linux.tar.zst' \
+            -o "$work/lean.tar.zst"
+          mkdir "$work/lean"
+          tar --zstd -xf "$work/lean.tar.zst" --strip-components=1 -C "$work/lean"
+          rm "$work/lean.tar.zst"
+          export PATH="$work/lean/bin:$PATH"
+          printf '%s\n' "$work/lean/bin" >> "$GITHUB_PATH"
+          lean --version
+          lake exe cache get Mathlib
+      - name: Check the four lemmas and their axioms
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -c 0
+          cd /mnt/oma-e60-local/fc
+          src="$GITHUB_WORKSPACE/validation/e60-local-cycle-count"
+          log="$RUNNER_TEMP/e60-local-axioms.txt"
+          lake env lean -DautoImplicit=false -j 1 -M 11000 --root="$src" "$src/Erdos60LocalCycles.lean" | tee "$log"
+          for name in eligible_neighbors_le_new_cycles common_neighbors_unique_of_no_squares degree_le_new_cycles_add_one two_cycles_of_diameter_two; do
+            line="$(grep -F "'Erdos60Local.$name'" "$log")"
+            remainder="$(printf '%s\n' "$line" | sed -E "s/^'[^']+' depends on axioms: \[//; s/\]$//; s/(propext|Classical\.choice|Quot\.sound|,| )//g")"
+            [[ -z "$remainder" || "$line" == *"does not depend on any axioms" ]]
+          done
