@@ -1,4 +1,5 @@
 import OMAStatements.S_mo_224710
+open Finset
 
 open OMA.S_mo_224710
 
@@ -6,12 +7,12 @@ theorem OMA.solution : type_of% @OMA.S_mo_224710.main := by
   classical
   intro a b m ha hb hcop _ _ hbound
   let h := min a b
-  let D := (Finset.range (min h (m/a) + 1)).sigma
-    fun x => Finset.range (min h ((m-a*x)/b) + 1)
+  let D := (range (min h (m/a) + 1)).sigma
+    fun x => range (min h ((m-a*x)/b) + 1)
   let f : (Σ _ : ℕ, ℕ) → ℕ := fun p => a*p.1+b*p.2
   have memD (x y : ℕ) : (⟨x,y⟩ : Σ _ : ℕ, ℕ) ∈ D ↔
       x ≤ h ∧ y ≤ h ∧ a*x+b*y ≤ m := by
-    simp only [D, Finset.mem_sigma, Finset.mem_range, Nat.lt_succ_iff, le_min_iff,
+    simp only [D, mem_sigma, mem_range, Nat.lt_succ_iff, le_min_iff,
       Nat.le_div_iff_mul_le ha, Nat.le_div_iff_mul_le hb, Nat.mul_comm x a, Nat.mul_comm y b]
     omega
   have small (x y : ℕ) (hp : (⟨x,y⟩ : Σ _ : ℕ, ℕ) ∈ D) : x < b := by
@@ -35,24 +36,24 @@ theorem OMA.solution : type_of% @OMA.S_mo_224710.main := by
     ext t
     constructor
     · intro ht
-      rcases Finset.mem_insert.mp ht with rfl | ht
-      · exact Finset.mem_image.mpr ⟨⟨0,0⟩,(memD 0 0).mpr (by simp),by simp [f]⟩
-      · simp only [represented, Finset.mem_filter, Finset.mem_Icc] at ht
+      rcases mem_insert.mp ht with rfl | ht
+      · exact mem_image.mpr ⟨⟨0,0⟩,(memD 0 0).mpr (by simp),by simp [f]⟩
+      · simp only [represented, mem_filter, mem_Icc] at ht
         obtain ⟨⟨_,hm⟩,x,y,hx,hy,rfl⟩ := ht
-        exact Finset.mem_image.mpr ⟨⟨x,y⟩,(memD x y).mpr ⟨hx,hy,hm⟩,rfl⟩
+        exact mem_image.mpr ⟨⟨x,y⟩,(memD x y).mpr ⟨hx,hy,hm⟩,rfl⟩
     · rintro ht
-      obtain ⟨⟨x,y⟩,hxy,rfl⟩ := Finset.mem_image.mp ht
+      obtain ⟨⟨x,y⟩,hxy,rfl⟩ := mem_image.mp ht
       obtain ⟨hx,hy,hm⟩ := (memD x y).mp hxy
       change a*x+b*y ∈ insert 0 (represented a b m)
       by_cases hzero : a*x+b*y = 0
       · simp [hzero]
-      · apply Finset.mem_insert_of_mem
-        simp only [represented, Finset.mem_filter, Finset.mem_Icc]
+      · apply mem_insert_of_mem
+        simp only [represented, mem_filter, mem_Icc]
         exact ⟨⟨by omega,hm⟩,x,y,hx,hy,rfl⟩
   have h0 : 0 ∉ represented a b m := by simp [represented]
   calc
     (represented a b m).card + 1 = (insert 0 (represented a b m)).card :=
-      (Finset.card_insert_of_notMem h0).symm
-    _ = (D.image f).card := congrArg Finset.card hEq
-    _ = D.card := Finset.card_image_of_injOn inj
-    _ = _ := by simp [D, Finset.card_sigma, h]
+      (card_insert_of_notMem h0).symm
+    _ = (D.image f).card := congrArg card hEq
+    _ = D.card := card_image_of_injOn inj
+    _ = _ := by simp [D, card_sigma, h]
