@@ -50,7 +50,7 @@ private theorem prime_not_dvd_solution {p c n : ℕ} (hp : p.Prime) (hlarge : 2 
   obtain ⟨r, z, hpz, hfact⟩ := Nat.exists_eq_pow_mul_and_not_dvd (ne_of_gt hnpos) p hp.ne_one
   have hzpos : 0 < z := by
     have hpos : 0 < p ^ r * z := hfact ▸ hnpos
-    exact Nat.pos_of_ne_zero (fun h => by simpa [h] using hpos)
+    exact Nat.pos_of_ne_zero (fun h => by simp [h] at hpos)
   have heq : p ^ r * z = c * (1 + r) * z.divisors.card := by
     calc
       p ^ r * z = n := hfact.symm
@@ -74,12 +74,12 @@ theorem solutions_mul_prime_pow {a p e : ℕ} (hp : p.Prime) (hlarge : 2 * (a * 
         _ = p ^ e * (a * n.divisors.card) := by ring⟩
     have hm : m ≠ 0 := by
       intro h
-      simpa [hnm, h] using hnpos
+      simp [hnm, h] at hnpos
     obtain ⟨r, z, hpz, hmz⟩ := Nat.exists_eq_pow_mul_and_not_dvd hm p hp.ne_one
     have hnz : n = p ^ (e + r) * z := by rw [hnm, hmz, pow_add, mul_assoc]
     have hzpos : 0 < z := by
       have hpos : 0 < p ^ (e + r) * z := hnz ▸ hnpos
-      exact Nat.pos_of_ne_zero (fun h => by simpa [h] using hpos)
+      exact Nat.pos_of_ne_zero (fun h => by simp [h] at hpos)
     have heq : p ^ r * z = a * (e + 1 + r) * z.divisors.card := by
       apply mul_left_cancel₀ (pow_ne_zero e hp.ne_zero)
       calc
@@ -176,7 +176,7 @@ private theorem prime_pow_divisor_weight_bound {p : ℕ} (hp : p.Prime) (e : ℕ
   have h8 : 8 ≤ p := by
     by_contra! h
     have hp2 := hp.two_le
-    interval_cases p <;> first | contradiction | norm_num at hp
+    interval_cases p <;> contradiction
   have hpow : (e + 1) ^ 3 ≤ p ^ e := calc
     (e + 1) ^ 3 ≤ ((2 : ℕ) ^ e) ^ 3 := Nat.pow_le_pow_left (succ_le_pow (by decide) e) 3
     _ = ((2 : ℕ) ^ 3) ^ e := by rw [← pow_mul, ← pow_mul, Nat.mul_comm e 3]
@@ -224,7 +224,7 @@ theorem divisor_count_cube_bound {n : ℕ} (hn : n ≠ 0) :
         (Finset.prod_subset (Finset.subset_union_left : n.primeFactors ⊆ s) (by
           intro p _ hp
           simp [factorization_eq_zero_of_not_mem hp])).symm
-      _ = n := Nat.prod_primeFactors_pow_factorization hn
+      _ = n := (Nat.prod_primeFactors_pow_factorization hn).symm
   have hcard := card_divisors_on_superset hn (Finset.subset_union_left : n.primeFactors ⊆ s)
   have hprime (p : ℕ) (hp : p ∈ s) : p.Prime := by
     rcases Finset.mem_union.mp hp with hp | hp
@@ -234,7 +234,10 @@ theorem divisor_count_cube_bound {n : ℕ} (hn : n ≠ 0) :
   have hle : (∏ p ∈ s, lowerDivisorWeight p * (n.factorization p + 1) ^ 3) ≤
       ∏ p ∈ s, upperDivisorWeight p * p ^ n.factorization p :=
     Finset.prod_le_prod' (fun p hp => prime_pow_divisor_weight_bound (hprime p hp) _)
-  simpa only [Finset.prod_mul_distrib, Finset.prod_pow, hlower, hupper, hcard, hfactor] using hle
+  calc
+    35 * n.divisors.card ^ 3 = 35 * (∏ p ∈ s, (n.factorization p + 1)) ^ 3 := by rw [hcard]
+    _ ≤ 1536 * n := by
+      simpa only [Finset.prod_mul_distrib, Finset.prod_pow, hlower, hupper, hfactor] using hle
 
 theorem divisor_count_mul_le {a b : ℕ} (ha : a ≠ 0) (hb : b ≠ 0) :
     (a * b).divisors.card ≤ a.divisors.card * b.divisors.card := by
@@ -260,11 +263,11 @@ theorem solution_index_bound {c n : ℕ} (hn : n ∈ solutions c) :
   let d := n.divisors.card
   have heq : n = c * d := hnrel
   have hcd : 0 < c * d := heq ▸ hnpos
-  have hc : c ≠ 0 := by intro h; simpa [h] using hcd
+  have hc : c ≠ 0 := by intro h; simp [h] at hcd
   have hd : 0 < d := by
     apply Nat.pos_of_ne_zero
     intro h
-    simpa [h] using hcd
+    simp [h] at hcd
   change 35 * d ^ 2 ≤ 1536 * min c (c.divisors.card ^ 3)
   have hcube : 35 * d ^ 3 ≤ 1536 * n := divisor_count_cube_bound (ne_of_gt hnpos)
   have hfirst : 35 * d ^ 2 ≤ 1536 * c := by

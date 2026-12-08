@@ -58,18 +58,20 @@ def main():
     for witness in witnesses:
         c = int(witness["c"])
         factors = dict(witness["factors"])
-        assert len(factors) == len(witness["factors"])
+        if c <= 0 or len(factors) != len(witness["factors"]):
+            raise ValueError(f"Invalid factorization input for c={c}")
         for prime, exponent in factors.items():
-            assert prime >= 2 and exponent > 0
-            assert all(prime % divisor for divisor in range(2, isqrt(prime) + 1))
-        assert prod(prime**exponent for prime, exponent in factors.items()) == c
+            if prime < 2 or exponent <= 0 or any(prime % d == 0 for d in range(2, isqrt(prime) + 1)):
+                raise ValueError(f"Invalid prime power {prime}^{exponent} for c={c}")
+        if prod(prime**exponent for prime, exponent in factors.items()) != c:
+            raise ValueError(f"Factorization does not multiply to c={c}")
         parsed.append((witness, c, factors, upper_index(c, factors)))
     smallest = smallest_factors(max(limit for _, _, _, limit in parsed))
     for witness, c, factors, limit in parsed:
         actual = exact_indices(factors, limit, smallest)
-        assert actual == witness["indices"]
-        assert len(actual) == witness["multiplicity"]
-        print(f'{len(actual)} solutions for c={c}; 1 <= d <= {limit}; d={actual}')
+        if actual != witness["indices"] or len(actual) != witness["multiplicity"]:
+            raise ValueError(f"Incorrect witness count or list for c={c}, computed indices {actual}")
+        print(f"{len(actual)} solutions for c={c} with 1 <= d <= {limit} and solution indices {actual}")
 
 
 if __name__ == "__main__":
