@@ -1,5 +1,6 @@
 import OMAStatements.S_oeis_a228791
 import Mathlib
+open Real
 
 namespace A228791Aux
 open OMA.S_oeis_a228791
@@ -26,25 +27,25 @@ lemma part1 : ∀ n : ℕ, productCoeff n = numeratorCoeff n
 
 lemma cf_rec (n : ℕ) :
     closedForm (n + 2) = 5 * closedForm (n + 1) - 3 * closedForm n := by
-  have h13 : Real.sqrt 13 ^ 2 = 13 := Real.sq_sqrt (by norm_num)
+  have h13 : √ 13 ^ 2 = 13 := sq_sqrt (by norm_num)
   unfold closedForm
   linear_combination
-    (-2 / (9 * Real.sqrt 13 * 2 ^ n) / 4 *
-      ((-11 + Real.sqrt 13) * (5 + Real.sqrt 13) ^ n +
-        (11 + Real.sqrt 13) * (5 - Real.sqrt 13) ^ n)) * h13
+    (-2 / (9 * √ 13 * 2 ^ n) / 4 *
+      ((-11 + √ 13) * (5 + √ 13) ^ n +
+        (11 + √ 13) * (5 - √ 13) ^ n)) * h13
 
 lemma part2 : ∀ n : ℕ, (a (n + 2) : ℝ) = closedForm (n + 2) ∧
     (a (n + 3) : ℝ) = closedForm (n + 3) := by
   intro n
   induction n with
   | zero =>
-    have h13 : Real.sqrt 13 ^ 2 = 13 := Real.sq_sqrt (by norm_num)
-    have hpos : (0 : ℝ) < 9 * Real.sqrt 13 := by positivity
+    have h13 : √ 13 ^ 2 = 13 := sq_sqrt (by norm_num)
+    have hpos : (0 : ℝ) < 9 * √ 13 := by positivity
     have e2 : a 2 = 8 := by decide
     have e3 : a 3 = 36 := by decide
     constructor <;> simp only [e2, e3, closedForm, Nat.cast_ofNat] <;> rw [eq_div_iff hpos.ne']
-    · linear_combination Real.sqrt 13 * h13
-    · linear_combination 2 * Real.sqrt 13 * h13
+    · linear_combination √ 13 * h13
+    · linear_combination 2 * √ 13 * h13
   | succ k ih =>
     refine ⟨ih.2, ?_⟩
     rw [a_rec]

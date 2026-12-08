@@ -1,4 +1,5 @@
 import OMAStatements.S_arxiv_2201_04225
+open SimpleGraph
 
 namespace OMA.P_arxiv_2201_04225
 
@@ -10,7 +11,7 @@ theorem compl_close {V : Type*} (G : SimpleGraph V) (v x : V) (hx : 3 ≤ G.edis
   have hxv : x ≠ v := by
     rintro rfl; simp at hx
   have hnadj : ¬ G.Adj x v := by
-    intro h; rw [SimpleGraph.edist_eq_one_iff_adj.mpr h] at hx; norm_num at hx
+    intro h; rw [edist_eq_one_iff_adj.mpr h] at hx; norm_num at hx
   by_cases hyv : y = v
   · subst hyv; simp
   by_cases hadj : G.Adj y v
@@ -20,19 +21,19 @@ theorem compl_close {V : Type*} (G : SimpleGraph V) (v x : V) (hx : 3 ≤ G.edis
       intro h
       have : G.edist x v ≤ 2 := by
         have := G.edist_triangle (u := x) (v := y) (w := v)
-        rw [SimpleGraph.edist_eq_one_iff_adj.mpr h.symm,
-          SimpleGraph.edist_eq_one_iff_adj.mpr hadj] at this
+        rw [edist_eq_one_iff_adj.mpr h.symm,
+          edist_eq_one_iff_adj.mpr hadj] at this
         simpa [one_add_one_eq_two] using this
       exact absurd (hx.trans this) (by norm_num)
     have a1 : Gᶜ.Adj y x := by
-      rw [SimpleGraph.compl_adj]; exact ⟨hyx, h1⟩
+      rw [compl_adj]; exact ⟨hyx, h1⟩
     have a2 : Gᶜ.Adj x v := by
-      rw [SimpleGraph.compl_adj]; exact ⟨hxv, hnadj⟩
+      rw [compl_adj]; exact ⟨hxv, hnadj⟩
     have := Gᶜ.edist_triangle (u := y) (v := x) (w := v)
-    rw [SimpleGraph.edist_eq_one_iff_adj.mpr a1, SimpleGraph.edist_eq_one_iff_adj.mpr a2] at this
+    rw [edist_eq_one_iff_adj.mpr a1, edist_eq_one_iff_adj.mpr a2] at this
     simpa [one_add_one_eq_two] using this
-  · have a : Gᶜ.Adj y v := by rw [SimpleGraph.compl_adj]; exact ⟨hyv, hadj⟩
-    rw [SimpleGraph.edist_eq_one_iff_adj.mpr a]; norm_num
+  · have a : Gᶜ.Adj y v := by rw [compl_adj]; exact ⟨hyv, hadj⟩
+    rw [edist_eq_one_iff_adj.mpr a]; norm_num
 
 theorem disj {V : Type*} (G : SimpleGraph V) : Disjoint (farSet G) (farSet Gᶜ) := by
   rw [Set.disjoint_left]
