@@ -1,23 +1,24 @@
 import OMAStatements.S_mo_384114
 import Mathlib
+open Finset Nat
 open OMA.S_mo_384114
 private theorem growing {n} (r : Finset (F n)) : Monotone (stage r) := by
  apply monotone_nat_of_le_succ
  intro k x hx
- simp only [stage, Finset.mem_union]
+ simp only [stage, mem_union]
  exact Or.inl (Or.inl (Or.inl hx))
 private def covered {n} (r : Finset (F n)) : Subgroup (F n) where
  carrier := {x | ∃ k, x ∈ stage r k}
  one_mem' := ⟨0, by simp [stage]⟩
  inv_mem' := by
   rintro x ⟨k,h⟩
-  exact ⟨k+1, Finset.mem_union_left _ (Finset.mem_union_left _ (Finset.mem_union_right _ (Finset.mem_image_of_mem _ h)))⟩
+  exact ⟨k+1, mem_union_left _ (mem_union_left _ (mem_union_right _ (mem_image_of_mem _ h)))⟩
  mul_mem' := by
   rintro x y ⟨i,hi⟩ ⟨j,hj⟩
   let k := max i j
   have hx := growing r (le_max_left i j) hi
   have hy := growing r (le_max_right i j) hj
-  exact ⟨k+1, Finset.mem_union_left _ (Finset.mem_union_right _ (Finset.mem_image_of_mem _ (Finset.mk_mem_product hx hy)))⟩
+  exact ⟨k+1, mem_union_left _ (mem_union_right _ (mem_image_of_mem _ (mk_mem_product hx hy)))⟩
 private instance {n} (r : Finset (F n)) : (covered r).Normal where
  conj_mem := by
   rintro x ⟨i,hi⟩ g
@@ -25,19 +26,19 @@ private instance {n} (r : Finset (F n)) : (covered r).Normal where
   let k := max i j
   have hg : conjugator n j = g := by simp [conjugator,j,Encodable.encodek,FreeGroup.mk_toWord]
   rw [←hg]
-  exact ⟨k+1, Finset.mem_union_right _ (Finset.mem_image_of_mem _ (Finset.mk_mem_product (Finset.mem_range.mpr (Nat.lt_succ_of_le (le_max_right i j))) (growing r (le_max_left i j) hi)))⟩
+  exact ⟨k+1, mem_union_right _ (mem_image_of_mem _ (mk_mem_product (mem_range.mpr (lt_succ_of_le (le_max_right i j))) (growing r (le_max_left i j) hi)))⟩
 private theorem sound {n} (r : Finset (F n)) (k : ℕ) : ∀ {x}, x ∈ stage r k → x ∈ Subgroup.normalClosure (r : Set (F n)) := by
  let N := Subgroup.normalClosure (r : Set (F n))
  induction k with
  | zero =>
   intro x hx
-  simp only [stage,Finset.mem_insert] at hx
+  simp only [stage,mem_insert] at hx
   rcases hx with rfl|h
   · exact N.one_mem
   · exact Subgroup.subset_normalClosure h
  | succ k ih =>
   intro x hx
-  simp only [stage,Finset.mem_union,Finset.mem_image,Prod.exists,Finset.mem_product] at hx
+  simp only [stage,mem_union,mem_image,Prod.exists,mem_product] at hx
   rcases hx with ((h|⟨y,hy,rfl⟩)|⟨u,v,⟨hu,hv⟩,rfl⟩)|⟨j,y,⟨_,hy⟩,rfl⟩
   · exact ih h
   · exact N.inv_mem (ih hy)
@@ -53,11 +54,11 @@ theorem OMA.solution : type_of% @OMA.S_mo_384114.main := by
  rw [he, valIn, PresentedGroup.mk_eq_one_iff]
  constructor
  · rintro ⟨k,hk⟩
-   obtain ⟨_,hp,hs⟩ := Finset.mem_filter.mp hk
+   obtain ⟨_,hp,hs⟩ := mem_filter.mp hk
    exact ⟨sound _ k hs,hp⟩
  · rintro ⟨hm,hp⟩
-   have inc : (↑(r ∪ e) : Set (F n)) ⊆ covered (r ∪ e) := fun x hx => ⟨0,Finset.mem_insert_of_mem hx⟩
+   have inc : (↑(r ∪ e) : Set (F n)) ⊆ covered (r ∪ e) := fun x hx => ⟨0,mem_insert_of_mem hx⟩
    obtain ⟨i,hi⟩ := (Subgroup.normalClosure_le_normal inc hm : _ ∈ covered (r ∪ e))
    let k := max i (Encodable.encode p)
-   refine ⟨k, Finset.mem_filter.mpr ⟨Finset.mem_image.mpr ⟨Encodable.encode p,Finset.mem_range.mpr (Nat.lt_succ_of_le (le_max_right _ _)), ?_⟩, hp, growing _ (le_max_left _ _) hi⟩⟩
+   refine ⟨k, mem_filter.mpr ⟨mem_image.mpr ⟨Encodable.encode p,mem_range.mpr (lt_succ_of_le (le_max_right _ _)), ?_⟩, hp, growing _ (le_max_left _ _) hi⟩⟩
    exact congrArg (fun t : Option (ℤ × ℤ) => t.getD (0,0)) (Encodable.encodek p)
