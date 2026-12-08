@@ -90,9 +90,11 @@ theorem ordinary_six_charge {shared occurrences : ℕ} (weight : ℚ) (high : Bo
   cases high with
   | false =>
     have hl := low_weight rfl
-    norm_num <;> linarith
+    norm_num
+    linarith
   | true =>
-    norm_num <;> linarith
+    norm_num
+    linarith
 
 theorem orthocentric_charge {vertices edges leaves occurrences excess : ℕ}
     (few_vertices : vertices ≤ 2 → occurrences ≤ 20)
@@ -142,7 +144,7 @@ theorem joint_budget (D P H Q T E S Delta W X F K : ℕ)
     (radii : 4 * T + 2 * E + 2 * K ≤ S)
     (packing : S + 18 * D ≤ 803862)
     (excess : W + 23310 = 8 * Q + X)
-    (partial : 2 * W + 3 * F ≤ 5 * Delta) :
+    (partial_cost : 2 * W + 3 * F ≤ 5 * Delta) :
     8 * X + 12 * F + 20 * K + 458 * D + 596 * P + 2980 * H ≤ 5802192 := by
   omega
 
