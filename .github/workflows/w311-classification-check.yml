@@ -96,7 +96,7 @@ jobs:
             tail -n 25 drat-trim.log
             exit 1
           }
-          grep -Fx 's VERIFIED' drat-trim.log
+          tr '\r' '\n' < drat-trim.log | grep -Fx 's VERIFIED'
           test -s proof.lrat
           wc -l proof.lrat
           cake='https://raw.githubusercontent.com/tanyongkiam/cake_lpr/033aad53d1733bd4b8ca41cf6f1b5fb5d84f8de2'
