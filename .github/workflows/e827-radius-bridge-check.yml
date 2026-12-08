@@ -1,0 +1,72 @@
+name: Check the Erdős 827 coordinate bridge
+on:
+  push:
+    branches: [codex/e827-coordinate-radius-bridge-20261208]
+permissions:
+  contents: read
+jobs:
+  check:
+    if: github.repository == 'gabrielmontufar/open-math-agents'
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: validation/e827-radius-bridge
+      - name: Set up the pinned Lean and Mathlib versions
+        shell: bash
+        run: |
+          set -euo pipefail
+          work=/mnt/oma-e827-radius
+          sudo install -d -o "$(id -u)" -g "$(id -g)" "$work"
+          git init -q "$work/fc"
+          git -C "$work/fc" remote add origin https://github.com/google-deepmind/formal-conjectures.git
+          git -C "$work/fc" fetch -q --depth=1 origin 9097e2f90e66d2f6244209cb1c07f7120d17ec53
+          git -C "$work/fc" checkout -q --detach FETCH_HEAD
+          cd "$work/fc"
+          [[ "$(<lean-toolchain)" == leanprover/lean4:v4.33.1 ]]
+          curl -fsSL --retry 3 --retry-max-time 60 \
+            'https://releases.lean-lang.org/lean4/v4.33.1/lean-4.33.1-linux.tar.zst' \
+            -o "$work/lean.tar.zst"
+          mkdir "$work/lean"
+          tar --zstd -xf "$work/lean.tar.zst" --strip-components=1 -C "$work/lean"
+          rm "$work/lean.tar.zst"
+          export PATH="$work/lean/bin:$PATH"
+          printf '%s\n' "$work/lean/bin" >> "$GITHUB_PATH"
+          lean --version
+          lake exe cache get Mathlib
+      - name: Recover the pinned metric and coordinate definitions
+        shell: bash
+        run: |
+          set -euo pipefail
+          src="$GITHUB_WORKSPACE/validation/e827-radius-bridge"
+          archive="$RUNNER_TEMP/principia-src.tar.gz"
+          pinned=/mnt/oma-e827-radius/fc/FormalConjectures/ErdosProblems/827.lean
+          test "$(git hash-object --no-filters "$pinned")" = d584be1ac4aba727d5bca08c2136e30c3f60a3ef
+          curl -fsSL --retry 3 --retry-max-time 60 \
+            'https://computoergosum.com/en/principia/lean/principia-src.tar.gz' -o "$archive"
+          printf '%s  %s\n' '131d8da3426838ca717991bf642551ee8fa5e2656c4952fb1babf050bd175c1b' "$archive" | sha256sum -c -
+          python3 "$src/extract_radius_definitions.py" "$pinned" "$archive" "$src"
+      - name: Check the coordinate bridge and its axioms
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd /mnt/oma-e827-radius/fc
+          src="$GITHUB_WORKSPACE/validation/e827-radius-bridge"
+          lake env bash -c '
+            set -euo pipefail
+            ulimit -c 0
+            src="$1"
+            export LEAN_PATH="$src:$LEAN_PATH"
+            for module in RadiusProblemDefinitions RadiusPrincipiaDefinitions; do
+              lean -DautoImplicit=false -j 1 -M 11000 --root="$src" \
+                -o "$src/$module.olean" "$src/$module.lean"
+            done
+            lean -DautoImplicit=false -j 1 -M 11000 --root="$src" "$src/Erdos827RadiusBridge.lean"
+          ' -- "$src" | tee "$RUNNER_TEMP/e827-radius-axioms.txt"
+          for name in on_circle_triangle_iff common_circle_of_common_squared_radius four_distinct_iff collinear_of_cross_zero det4_zero_iff_four_on_circle general_position_coords every_quadruple_repeats_coords metric_octahedral_families metric_central_six classify_metric_complete_six; do
+            line="$(grep -F "'Erdos827RadiusBridge.$name'" "$RUNNER_TEMP/e827-radius-axioms.txt")"
+            remainder="$(printf '%s\n' "$line" | sed -E "s/^'[^']+' depends on axioms: \[//; s/\]$//; s/(propext|Classical\.choice|Quot\.sound|,| )//g")"
+            [[ -z "$remainder" || "$line" == *"does not depend on any axioms" ]]
+          done
