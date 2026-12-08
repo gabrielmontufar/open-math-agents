@@ -1,5 +1,6 @@
 import OMAReductions.R_Green39_green_39_R1
 import Mathlib
+open Finset
 
 open Filter Topology
 open scoped Pointwise
@@ -19,25 +20,25 @@ theorem OMA.solution : OMA.R_Green39_green_39_R1.H1 := by
   dsimp only
   have hkp : Nat.sqrt p ≤ p := Nat.sqrt_le_self p
   have hprop : Green39.proportionCoverable p (Nat.sqrt p) (100 * Nat.sqrt p) =
-      (((Finset.powersetCard (Nat.sqrt p) (Finset.univ : Finset (ZMod p))).filter
-        (fun A => ∃ T : Finset (ZMod p), T.card ≤ 100 * Nat.sqrt p ∧ A + T = Finset.univ)).card : ℚ)
-        / ((Finset.powersetCard (Nat.sqrt p) (Finset.univ : Finset (ZMod p))).card : ℚ) := by
+      (((powersetCard (Nat.sqrt p) (univ : Finset (ZMod p))).filter
+        (fun A => ∃ T : Finset (ZMod p), T.card ≤ 100 * Nat.sqrt p ∧ A + T = univ)).card : ℚ)
+        / ((powersetCard (Nat.sqrt p) (univ : Finset (ZMod p))).card : ℚ) := by
     unfold Green39.proportionCoverable
     rw [dif_neg hp.ne_zero, if_neg (not_lt.mpr hkp)]
   rw [hprop]
-  have hsum := Finset.card_filter_add_card_filter_not
-    (s := Finset.powersetCard (Nat.sqrt p) (Finset.univ : Finset (ZMod p)))
-    (fun A => ∃ T : Finset (ZMod p), T.card ≤ 100 * Nat.sqrt p ∧ A + T = Finset.univ)
-  have hS : (Finset.powersetCard (Nat.sqrt p) (Finset.univ : Finset (ZMod p))).card =
+  have hsum := card_filter_add_card_filter_not
+    (s := powersetCard (Nat.sqrt p) (univ : Finset (ZMod p)))
+    (fun A => ∃ T : Finset (ZMod p), T.card ≤ 100 * Nat.sqrt p ∧ A + T = univ)
+  have hS : (powersetCard (Nat.sqrt p) (univ : Finset (ZMod p))).card =
       p.choose (Nat.sqrt p) := by
-    rw [Finset.card_powersetCard, Finset.card_univ, ZMod.card]
+    rw [card_powersetCard, card_univ, ZMod.card]
   rw [hS] at hsum
   rw [hS]
-  generalize ((Finset.powersetCard (Nat.sqrt p) (Finset.univ : Finset (ZMod p))).filter
-        (fun A => ∃ T : Finset (ZMod p), T.card ≤ 100 * Nat.sqrt p ∧ A + T = Finset.univ)).card = g
+  generalize ((powersetCard (Nat.sqrt p) (univ : Finset (ZMod p))).filter
+        (fun A => ∃ T : Finset (ZMod p), T.card ≤ 100 * Nat.sqrt p ∧ A + T = univ)).card = g
     at hsum ⊢
-  generalize ((Finset.powersetCard (Nat.sqrt p) (Finset.univ : Finset (ZMod p))).filter
-        (fun A => ¬ ∃ T : Finset (ZMod p), T.card ≤ 100 * Nat.sqrt p ∧ A + T = Finset.univ)).card = b
+  generalize ((powersetCard (Nat.sqrt p) (univ : Finset (ZMod p))).filter
+        (fun A => ¬ ∃ T : Finset (ZMod p), T.card ≤ 100 * Nat.sqrt p ∧ A + T = univ)).card = b
     at hsum hb
   have hC : 0 < p.choose (Nat.sqrt p) := Nat.choose_pos hkp
   have hCR : (0 : ℝ) < (p.choose (Nat.sqrt p) : ℝ) := by exact_mod_cast hC
