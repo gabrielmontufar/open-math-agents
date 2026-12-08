@@ -1,0 +1,56 @@
+name: Check the Erdős 827 octahedral incidence bound
+on:
+  push:
+    branches: [codex/e827-octahedral-incidence-20261208]
+permissions:
+  contents: read
+jobs:
+  check:
+    if: github.repository == 'gabrielmontufar/open-math-agents'
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: validation/e827-octahedral-incidence
+      - name: Set up the pinned Lean and Mathlib versions
+        shell: bash
+        run: |
+          set -euo pipefail
+          work=/mnt/oma-e827-octahedral
+          sudo install -d -o "$(id -u)" -g "$(id -g)" "$work"
+          git init -q "$work/fc"
+          git -C "$work/fc" remote add origin https://github.com/google-deepmind/formal-conjectures.git
+          git -C "$work/fc" fetch -q --depth=1 origin 9097e2f90e66d2f6244209cb1c07f7120d17ec53
+          git -C "$work/fc" checkout -q --detach FETCH_HEAD
+          cd "$work/fc"
+          [[ "$(<lean-toolchain)" == leanprover/lean4:v4.33.1 ]]
+          curl -fsSL --retry 3 --retry-max-time 60 \
+            'https://releases.lean-lang.org/lean4/v4.33.1/lean-4.33.1-linux.tar.zst' \
+            -o "$work/lean.tar.zst"
+          mkdir "$work/lean"
+          tar --zstd -xf "$work/lean.tar.zst" --strip-components=1 -C "$work/lean"
+          rm "$work/lean.tar.zst"
+          export PATH="$work/lean/bin:$PATH"
+          printf '%s\n' "$work/lean/bin" >> "$GITHUB_PATH"
+          lean --version
+          lake exe cache get Mathlib
+      - name: Check octahedral packing and its axioms
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd /mnt/oma-e827-octahedral/fc
+          src="$GITHUB_WORKSPACE/validation/e827-octahedral-incidence"
+          lake env bash -c '
+            set -euo pipefail
+            ulimit -c 0
+            src="$1"
+            export LEAN_PATH="$src:$LEAN_PATH"
+            lean -DautoImplicit=false -j 1 -M 11000 --root="$src" "$src/Erdos827OctahedralIncidence.lean"
+          ' -- "$src" | tee "$RUNNER_TEMP/e827-octahedral-axioms.txt"
+          for name in midpoint_free_of_noncollinear unique_symmetric_extension witnesses_card witnesses_spec complete_witness_budget deficit_with_octahedral_sets complete_sets_at_boundary repeated_neighborhood_charge partial_face_charge strengthened_deficit strengthened_boundary; do
+            line="$(grep -F "'Erdos827OctahedralIncidence.$name'" "$RUNNER_TEMP/e827-octahedral-axioms.txt")"
+            remainder="$(printf '%s\n' "$line" | sed -E "s/^'[^']+' depends on axioms: \[//; s/\]$//; s/(propext|Classical\.choice|Quot\.sound|,| )//g")"
+            [[ -z "$remainder" || "$line" == *"does not depend on any axioms" ]]
+          done
