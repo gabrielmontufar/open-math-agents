@@ -46,9 +46,27 @@ jobs:
           cd /mnt/oma-erdos402-pivot/fc
           src="$GITHUB_WORKSPACE/validation/erdos402-comparable-pivot"
           log="$RUNNER_TEMP/erdos402-axioms.txt"
-          lake env lean -DautoImplicit=false -Dpp.width=240 -j 1 -M 11000 --root="$src" "$src/GrahamDivisibilityPivot.lean" | tee "$log"
-          for name in exists_quotient_ge_divisor_multiple_product graham_bound_of_comparable_pivot comparable_pivot_extreme_at_equality normalized_equality_of_comparable_pivot; do
-            line="$(grep -F "'Erdos402.$name'" "$log")"
-            remainder="$(printf '%s\n' "$line" | sed -E "s/^'[^']+' depends on axioms: \[//; s/\]$//; s/(propext|Classical\.choice|Quot\.sound|,| )//g")"
-            [[ "$line" == *"does not depend on any axioms" || ( "$line" == *"]" && -z "$remainder" ) ]]
-          done
+          lake env lean -DautoImplicit=false -j 1 -M 11000 --root="$src" "$src/GrahamDivisibilityPivot.lean" | tee "$log"
+          python3 - "$log" <<'PY'
+          import pathlib
+          import re
+          import sys
+
+          log = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
+          pattern = r"^'Erdos402\.([^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)$"
+          reports = dict(re.findall(pattern, log, re.MULTILINE))
+          expected = {
+              "exists_quotient_ge_divisor_multiple_product",
+              "graham_bound_of_comparable_pivot",
+              "comparable_pivot_extreme_at_equality",
+              "normalized_equality_of_comparable_pivot",
+          }
+          if reports.keys() != expected:
+              sys.exit("Missing or unexpected Lean axiom reports.")
+          allowed = {"propext", "Classical.choice", "Quot.sound"}
+          for name, report in sorted(reports.items()):
+              axioms = {item.strip() for item in report.split(",")} - {""}
+              if unknown := axioms - allowed:
+                  sys.exit(f"{name} uses unsupported axioms: {sorted(unknown)}")
+          print(f"Checked permitted axioms for {len(reports)} theorems.")
+          PY
