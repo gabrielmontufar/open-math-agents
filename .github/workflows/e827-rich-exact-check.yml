@@ -1,0 +1,88 @@
+name: Check the exact Erdős 827 rich conic step
+on:
+  push:
+    branches: [codex/e827-exact-rich-conic-20261208]
+permissions:
+  contents: read
+jobs:
+  check:
+    if: github.repository == 'gabrielmontufar/open-math-agents'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      OMA_FC: /mnt/oma-e827-rich/fc
+      OMA_CHECK_GIT_SOURCE: "0"
+      PROOF: proofs/Erdos827.erdos_827.variants.n_five_le.R1.H3.R3.H1.R1.H2.R1.H3.R2.H1.lean
+      PENDING_REDUCTION: reductions/Erdos827.erdos_827.variants.n_five_le.R1.H3.R3.H1.R1.H2.R1.H3.R2.lean
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: validation/e827-rich-exact
+      - name: Recover the pinned Left to Solve checker
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: lefttosolve2/open-math-agents
+          ref: 09049ea426ab73757b6f671b77c9f3984d90e162
+          path: checker
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/
+            /data/catalog.json
+            /reductions/Erdos827.erdos_827.variants.n_five_le.R1.lean
+            /reductions/Erdos827.erdos_827.variants.n_five_le.R1.H3.R3.lean
+            /reductions/Erdos827.erdos_827.variants.n_five_le.R1.H3.R3.H1.R1.lean
+            /reductions/Erdos827.erdos_827.variants.n_five_le.R1.H3.R3.H1.R1.H2.R1.lean
+      - name: Stage the exact prerequisite and lint the proof
+        shell: bash
+        working-directory: checker
+        run: |
+          set -euo pipefail
+          mkdir -p reductions proofs
+          curl -fsSL --retry 3 --retry-max-time 60 \
+            'https://raw.githubusercontent.com/dennisjtaylor/open-math-agents/0e505a5e67f441356b5d4f097e13c61333fe3bcf/reductions/Erdos827.erdos_827.variants.n_five_le.R1.H3.R3.H1.R1.H2.R1.H3.R2.lean' \
+            -o "$PENDING_REDUCTION"
+          test "$(git hash-object --no-filters "$PENDING_REDUCTION")" = 932f968ff3945ad5cc6489af16f80f6478421a69
+          cp "$GITHUB_WORKSPACE/validation/e827-rich-exact/H1.lean" "$PROOF"
+          python3 -I tools/lint.py "$PROOF" data/catalog.json | tee "$RUNNER_TEMP/e827-rich-lint.json"
+      - name: Set up the upstream Lean and Mathlib versions
+        shell: bash
+        working-directory: checker
+        run: |
+          set -euo pipefail
+          work=/mnt/oma-e827-rich
+          sudo install -d -o "$(id -u)" -g "$(id -g)" "$work"
+          pin="$(python3 -I -c 'import json; print(json.load(open("data/catalog.json"))["meta"]["upstreamCommit"])')"
+          test "$pin" = 9097e2f90e66d2f6244209cb1c07f7120d17ec53
+          git init -q "$OMA_FC"
+          git -C "$OMA_FC" remote add origin https://github.com/google-deepmind/formal-conjectures.git
+          git -C "$OMA_FC" fetch -q --depth=1 origin "$pin"
+          git -C "$OMA_FC" checkout -q --detach FETCH_HEAD
+          cd "$OMA_FC"
+          test "$(<lean-toolchain)" = leanprover/lean4:v4.33.1
+          curl -fsSL --retry 3 --retry-max-time 60 \
+            'https://releases.lean-lang.org/lean4/v4.33.1/lean-4.33.1-linux.tar.zst' \
+            -o "$work/lean.tar.zst"
+          mkdir "$work/lean"
+          tar --zstd -xf "$work/lean.tar.zst" --strip-components=1 -C "$work/lean"
+          rm "$work/lean.tar.zst"
+          export PATH="$work/lean/bin:$PATH"
+          printf '%s\n' "$work/lean/bin" >> "$GITHUB_PATH"
+          lean --version
+          lake exe cache get Mathlib
+      - name: Run the official checker against the exact staged statement
+        shell: bash
+        working-directory: checker
+        run: |
+          set -euo pipefail
+          ulimit -c 0
+          verdict="$RUNNER_TEMP/e827-rich-verdict.json"
+          if bash tools/check.sh "$PROOF" "$verdict"; then
+            result=0
+          else
+            result=$?
+          fi
+          cat "$verdict"
+          test "$result" = 0
+          python3 -I -c 'import json, sys; v = json.load(open(sys.argv[1])); assert v["verdict"] == "accepted", v' "$verdict"
