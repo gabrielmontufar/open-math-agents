@@ -1,5 +1,6 @@
 import OMAReductions.R_Erdos101_erdos_101_R1_H2_R1_H2_R3_H2_R2_H3_R3
 import Mathlib
+open Finset
 
 -- Step Erdos101.erdos_101.R1.H2.R1.H2.R3.H2.R2.H3.R3.H1
 -- Credit: @dogaozden
@@ -30,28 +31,28 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H2_R1_H2_R3_H2_R2_H3_R3.H1 :=
     simp [and_comm]
   have hsub : (A.filter (fun L => p ∈ L)).biUnion (fun L => (S.filter (fun q => q ∈ L)).erase p) ⊆ S.erase p := by
     intro x hx
-    simp only [Finset.mem_biUnion, Finset.mem_erase, Finset.mem_filter] at hx ⊢
+    simp only [mem_biUnion, mem_erase, mem_filter] at hx ⊢
     obtain ⟨L, -, hxp, hxS, -⟩ := hx
     exact ⟨hxp, hxS⟩
-  have hc := Finset.card_le_card hsub
-  rw [Finset.card_biUnion (by
+  have hc := card_le_card hsub
+  rw [card_biUnion (by
       intro L₁ h1 L₂ h2 hne
       show Disjoint ((S.filter (fun q => q ∈ L₁)).erase p) ((S.filter (fun q => q ∈ L₂)).erase p)
-      rw [Finset.disjoint_left]
+      rw [disjoint_left]
       intro x hx hy
-      simp only [Finset.mem_erase, Finset.mem_filter] at hx hy
-      simp only [Finset.mem_coe, Finset.mem_filter] at h1 h2
+      simp only [mem_erase, mem_filter] at hx hy
+      simp only [mem_coe, mem_filter] at h1 h2
       exact hne ((key p x (Ne.symm hx.1) L₁ (hA L₁ h1.1) h1.2 hx.2.2).symm.trans
         (key p x (Ne.symm hx.1) L₂ (hA L₂ h2.1) h2.2 hy.2.2))),
-    Finset.card_erase_of_mem hp] at hc
+    card_erase_of_mem hp] at hc
   have hs : ∑ L ∈ A.filter (fun L => p ∈ L), ((S.filter (fun q => q ∈ L)).erase p).card =
       ∑ _L ∈ A.filter (fun L => p ∈ L), 3 :=
-    Finset.sum_congr rfl (fun L hL => by
-      rw [Finset.mem_filter] at hL
+    sum_congr rfl (fun L hL => by
+      rw [mem_filter] at hL
       have e1 : ((S.filter (fun q => q ∈ L)).erase p).card = (S.filter (fun q => q ∈ L)).card - 1 :=
-        Finset.card_erase_of_mem (Finset.mem_filter.mpr ⟨hp, hL.2⟩)
+        card_erase_of_mem (mem_filter.mpr ⟨hp, hL.2⟩)
       have e2 : (S.filter (fun q => q ∈ L)).card = 4 := c4 L hL.1
       omega)
-  rw [hs, Finset.sum_const, smul_eq_mul] at hc
-  have := Finset.card_pos.mpr ⟨p, hp⟩
+  rw [hs, sum_const, smul_eq_mul] at hc
+  have := card_pos.mpr ⟨p, hp⟩
   omega
