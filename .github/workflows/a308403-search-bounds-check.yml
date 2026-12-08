@@ -1,0 +1,63 @@
+name: Check the A308403 search bounds
+on:
+  push:
+    branches: [codex/a308403-search-bounds-check-20261208]
+permissions:
+  contents: read
+jobs:
+  check:
+    if: github.repository == 'gabrielmontufar/open-math-agents'
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: validation/a308403-search
+      - name: Check the pinned statement
+        shell: bash
+        run: |
+          src="$GITHUB_WORKSPACE/validation/a308403-search"
+          test "$(git hash-object --no-filters "$src/OMAStatements/S_oeis_a308403.lean")" = dea6f242948beee8e1e88e8fb93aed2f31d5f6cf
+      - name: Set up the pinned Lean and Mathlib versions
+        shell: bash
+        run: |
+          set -euo pipefail
+          work=/mnt/oma-a308403
+          sudo install -d -o "$(id -u)" -g "$(id -g)" "$work"
+          git init -q "$work/fc"
+          git -C "$work/fc" remote add origin https://github.com/google-deepmind/formal-conjectures.git
+          git -C "$work/fc" fetch -q --depth=1 origin 9097e2f90e66d2f6244209cb1c07f7120d17ec53
+          git -C "$work/fc" checkout -q --detach FETCH_HEAD
+          cd "$work/fc"
+          [[ "$(<lean-toolchain)" == leanprover/lean4:v4.33.1 ]]
+          curl -fsSL --retry 3 --retry-max-time 60 \
+            'https://releases.lean-lang.org/lean4/v4.33.1/lean-4.33.1-linux.tar.zst' \
+            -o "$work/lean.tar.zst"
+          mkdir "$work/lean"
+          tar --zstd -xf "$work/lean.tar.zst" --strip-components=1 -C "$work/lean"
+          rm "$work/lean.tar.zst"
+          export PATH="$work/lean/bin:$PATH"
+          printf '%s\n' "$work/lean/bin" >> "$GITHUB_PATH"
+          lean --version
+          lake exe cache get Mathlib
+      - name: Check the search bounds against the merged definition
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd /mnt/oma-a308403/fc
+          src="$GITHUB_WORKSPACE/validation/a308403-search"
+          lake env bash -c '
+            set -euo pipefail
+            ulimit -c 0
+            src="$1"
+            export LEAN_PATH="$src:$LEAN_PATH"
+            lean -j 1 -M 11000 --root="$src" \
+              -o "$src/OMAStatements/S_oeis_a308403.olean" "$src/OMAStatements/S_oeis_a308403.lean"
+            lean -DautoImplicit=false -j 1 -M 11000 --root="$src" "$src/A308403Search.lean"
+          ' -- "$src" | tee "$RUNNER_TEMP/a308403-axioms.txt"
+          for name in alternating_add_two index_lower_bound search_domain cutoff_from_consecutive; do
+            line="$(grep -F "'A308403Search.$name'" "$RUNNER_TEMP/a308403-axioms.txt")"
+            remainder="$(printf '%s\n' "$line" | sed -E "s/^'[^']+' depends on axioms: \[//; s/\]$//; s/(propext|Classical\.choice|Quot\.sound|,| )//g")"
+            [[ -z "$remainder" || "$line" == *"does not depend on any axioms" ]]
+          done
