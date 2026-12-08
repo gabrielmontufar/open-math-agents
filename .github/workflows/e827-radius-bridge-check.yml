@@ -45,10 +45,10 @@ jobs:
           fc=/mnt/oma-e827-radius/fc
           pinned="$fc/FormalConjectures/ErdosProblems/827.lean"
           triplewise="$fc/FormalConjecturesForMathlib/Data/Set/Triplewise.lean"
-          plane="$fc/FormalConjecturesForMathlib/Geometry/Euclidean.lean"
+          plane="$fc/FormalConjecturesForMathlib/Geometry/2d.lean"
           test "$(git hash-object --no-filters "$pinned")" = d584be1ac4aba727d5bca08c2136e30c3f60a3ef
           test "$(git hash-object --no-filters "$triplewise")" = 2740d1811fd8942bde932526c39172322336da75
-          test "$(git hash-object --no-filters "$plane")" = 928880b71b4fee557a0833ec35e08990cc734bb8
+          test "$(git hash-object --no-filters "$plane")" = c419229856cef006020300d936296a86942bb9c9
           curl -fsSL --retry 3 --retry-max-time 60 \
             'https://computoergosum.com/en/principia/lean/principia-src.tar.gz' -o "$archive"
           printf '%s  %s\n' '131d8da3426838ca717991bf642551ee8fa5e2656c4952fb1babf050bd175c1b' "$archive" | sha256sum -c -

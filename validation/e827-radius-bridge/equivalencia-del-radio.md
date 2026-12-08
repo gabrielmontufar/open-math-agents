@@ -29,6 +29,6 @@ El teorema `metric_octahedral_witnesses` toma esa partición y aplica el conteo 
 La comprobación extrae las definiciones de ambas fuentes fijadas. El objeto Git del enunciado métrico es `d584be1ac4aba727d5bca08c2136e30c3f60a3ef` y el SHA-256 del archivo de Principia es `131d8da3426838ca717991bf642551ee8fa5e2656c4952fb1babf050bd175c1b`. El certificado verifica la equivalencia y usa la clasificación externa como hipótesis. La demostración Lean completa de \(n(5)\le37\) sigue pendiente.
 
 - [Definición métrica fijada de Formal Conjectures](https://github.com/google-deepmind/formal-conjectures/blob/9097e2f90e66d2f6244209cb1c07f7120d17ec53/FormalConjectures/ErdosProblems/827.lean)
-- [Definiciones fijadas de posición general](https://github.com/google-deepmind/formal-conjectures/blob/9097e2f90e66d2f6244209cb1c07f7120d17ec53/FormalConjecturesForMathlib/Geometry/Euclidean.lean)
+- [Definiciones fijadas de posición general](https://github.com/google-deepmind/formal-conjectures/blob/9097e2f90e66d2f6244209cb1c07f7120d17ec53/FormalConjecturesForMathlib/Geometry/2d.lean)
 - [Código de la clasificación de Principia](https://computoergosum.com/en/principia/lean/principia-src.tar.gz)
 - [Auditoría de axiomas publicada por Principia](https://computoergosum.com/en/principia/lean/axioms-principia.txt)
