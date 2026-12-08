@@ -1,5 +1,6 @@
 import OMAStatements.S_mo_143308
 import Mathlib
+open Finset
 
 /-!
 Write c = (2 - m)/2 for x_0. Every index occurring in the last four conditions is nonzero mod m,
@@ -28,12 +29,12 @@ theorem OMA.solution : type_of% @OMA.S_mo_143308.main := by
   unfold OMA.S_mo_143308.IsSolution
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro k hk
-    rw [Finset.mem_Icc] at hk
-    have hterm : ∀ j ∈ Finset.range m,
+    rw [mem_Icc] at hk
+    have hterm : ∀ j ∈ range m,
         (if j = 0 then c else 1) * (if (2 * k + m - j) % m = 0 then c else 1) =
           1 + (if j = 0 then c - 1 else 0) + (if j = 2 * k then c - 1 else 0) := by
       intro j hj
-      rw [Finset.mem_range] at hj
+      rw [mem_range] at hj
       by_cases h0 : j = 0
       · subst h0
         have e : (2 * k + m - 0) % m = 2 * k := by
@@ -49,21 +50,21 @@ theorem OMA.solution : type_of% @OMA.S_mo_143308.main := by
         · rw [if_neg h0, if_neg (OMA.Q143308.idx_ne m k j hj (by omega) h2), if_neg h0,
             if_neg h2]
           ring
-    rw [Finset.sum_congr rfl hterm, Finset.sum_add_distrib, Finset.sum_add_distrib,
-      Finset.sum_ite_eq' (Finset.range m) 0, Finset.sum_ite_eq' (Finset.range m) (2 * k),
-      if_pos (Finset.mem_range.mpr (by omega)), if_pos (Finset.mem_range.mpr (by omega))]
-    simp only [Finset.sum_const, Finset.card_range, nsmul_eq_mul, mul_one]
+    rw [sum_congr rfl hterm, sum_add_distrib, sum_add_distrib,
+      sum_ite_eq' (range m) 0, sum_ite_eq' (range m) (2 * k),
+      if_pos (mem_range.mpr (by omega)), if_pos (mem_range.mpr (by omega))]
+    simp only [sum_const, card_range, nsmul_eq_mul, mul_one]
     rw [hc]
     ring
   · intro k hk
-    rw [Finset.mem_Icc] at hk
+    rw [mem_Icc] at hk
     beta_reduce
     rw [Nat.mod_eq_of_lt (show k < m by omega), Nat.mod_eq_of_lt (show m - k < m by omega)]
     rw [if_neg (show k ≠ 0 by omega), if_neg (show m - k ≠ 0 by omega), mul_one]
   · beta_reduce
     rw [Nat.mod_eq_of_lt (show m / 2 < m by omega), if_neg (show m / 2 ≠ 0 by omega)]
   · intro k hk
-    rw [Finset.mem_Icc] at hk
+    rw [mem_Icc] at hk
     beta_reduce
     rw [Nat.mod_eq_of_lt (show k < m by omega), Nat.mod_eq_of_lt (show m / 2 + k < m by omega),
       Nat.mod_eq_of_lt (show 2 * k < m by omega)]

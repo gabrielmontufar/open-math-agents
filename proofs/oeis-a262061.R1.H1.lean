@@ -1,4 +1,5 @@
 import OMAReductions.R_oeis_a262061_R1
+open Real
 
 -- Step oeis-a262061.R1.H1: hypothesis H1 of reduction oeis-a262061.R1
 
@@ -22,31 +23,31 @@ lemma OMA.A262061H1.nth_eq (i : ℕ) (hi : i < 51) :
 
 lemma OMA.A262061H1.key (a b m : ℕ) (ha : 2 ≤ a) (hb : 2 ≤ b) (hm : 0 < m)
     (h : b ^ m < a ^ (m + 1)) :
-    (Real.log b / Real.log a) ^ m < Real.exp 1 := by
-  have hla : 0 < Real.log a := Real.log_pos (by exact_mod_cast (by omega : 1 < a))
-  have hlb : 0 < Real.log b := Real.log_pos (by exact_mod_cast (by omega : 1 < b))
+    (log b / log a) ^ m < exp 1 := by
+  have hla : 0 < log a := log_pos (by exact_mod_cast (by omega : 1 < a))
+  have hlb : 0 < log b := log_pos (by exact_mod_cast (by omega : 1 < b))
   have hm' : (0 : ℝ) < m := by exact_mod_cast hm
-  have hlog : (m : ℝ) * Real.log b < ((m : ℝ) + 1) * Real.log a := by
+  have hlog : (m : ℝ) * log b < ((m : ℝ) + 1) * log a := by
     have h' : ((b : ℝ)) ^ m < (a : ℝ) ^ (m + 1) := by exact_mod_cast h
-    have := Real.log_lt_log (by positivity) h'
-    rw [Real.log_pow, Real.log_pow] at this
+    have := log_lt_log (by positivity) h'
+    rw [log_pow, log_pow] at this
     push_cast at this
     exact this
-  have hx : Real.log b / Real.log a < 1 + 1 / (m : ℝ) := by
+  have hx : log b / log a < 1 + 1 / (m : ℝ) := by
     rw [div_lt_iff₀ hla]
-    have : (1 + 1 / (m : ℝ)) * Real.log a = (((m : ℝ) + 1) * Real.log a) / m := by
+    have : (1 + 1 / (m : ℝ)) * log a = (((m : ℝ) + 1) * log a) / m := by
       field_simp
     rw [this, lt_div_iff₀ hm']
     linarith
-  have hx0 : 0 ≤ Real.log b / Real.log a := (div_pos hlb hla).le
-  calc (Real.log b / Real.log a) ^ m < (1 + 1 / (m : ℝ)) ^ m :=
+  have hx0 : 0 ≤ log b / log a := (div_pos hlb hla).le
+  calc (log b / log a) ^ m < (1 + 1 / (m : ℝ)) ^ m :=
         pow_lt_pow_left₀ hx hx0 hm.ne'
-    _ < (Real.exp (1 / (m : ℝ))) ^ m := by
+    _ < (exp (1 / (m : ℝ))) ^ m := by
         apply pow_lt_pow_left₀ _ (by positivity) hm.ne'
-        have := Real.add_one_lt_exp (x := 1 / (m : ℝ)) (by positivity)
+        have := add_one_lt_exp (x := 1 / (m : ℝ)) (by positivity)
         linarith
-    _ = Real.exp 1 := by
-        rw [← Real.exp_nat_mul]
+    _ = exp 1 := by
+        rw [← exp_nat_mul]
         congr 1
         field_simp
 

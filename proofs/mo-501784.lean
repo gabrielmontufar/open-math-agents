@@ -1,4 +1,5 @@
 import OMAStatements.S_mo_501784
+open Finset
 
 private noncomputable def pt (x y : ℤ) : ℂ := ⟨x - y / 2, y * Real.sqrt 3 / 2⟩
 private def X : Fin 5 → ℤ | 0 => 0 | 1 => 0 | 2 => 1 | 3 => 2 | 4 => 2
@@ -16,28 +17,28 @@ private lemma deq (k i j : Fin 5) : dist (f k) (f i) = dist (f k) (f j) ↔ D k 
   rw [← pow_left_inj₀ dist_nonneg dist_nonneg two_ne_zero, f, f, f, dsq, dsq, Int.cast_inj]; rfl
 
 private lemma comb : ∀ i j : Fin 5, i ≠ j →
-    (Finset.univ.filter fun k => D k i = D k j).card = 1 := by decide +kernel
+    (univ.filter fun k => D k i = D k j).card = 1 := by decide +kernel
 
 private lemma finj : Function.Injective f := fun i j h =>
   (by decide +kernel : ∀ i j : Fin 5, D i i = D i j → i = j) i j ((deq i i j).mp (by rw [h]))
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_501784.main) := by
   intro h
-  let S := Finset.univ.image f
-  have hcard : S.card = 5 := Finset.card_image_of_injective _ finj
+  let S := univ.image f
+  have hcard : S.card = 5 := card_image_of_injective _ finj
   obtain ⟨-, c, r, hr, θ, hS⟩ := h S (by rw [hcard]; decide) fun A hA B hB hAB => by
-    obtain ⟨i, -, rfl⟩ := Finset.mem_image.mp hA
-    obtain ⟨j, -, rfl⟩ := Finset.mem_image.mp hB
-    obtain ⟨k, hk⟩ := Finset.card_eq_one.mp (comb i j fun e => hAB (e ▸ rfl))
-    have hkm : k ∈ Finset.univ.filter fun k => D k i = D k j := hk ▸ Finset.mem_singleton_self k
-    refine ⟨f k, ⟨Finset.mem_image_of_mem _ (Finset.mem_univ k), (deq k i j).mpr (Finset.mem_filter.mp hkm).2⟩, ?_⟩
-    rintro _ ⟨hy, hd⟩; obtain ⟨k', -, rfl⟩ := Finset.mem_image.mp hy
-    have hk' : k' ∈ ({k} : Finset (Fin 5)) := hk ▸ Finset.mem_filter.mpr ⟨Finset.mem_univ _, (deq k' i j).mp hd⟩
-    rw [Finset.mem_singleton.mp hk']
+    obtain ⟨i, -, rfl⟩ := mem_image.mp hA
+    obtain ⟨j, -, rfl⟩ := mem_image.mp hB
+    obtain ⟨k, hk⟩ := card_eq_one.mp (comb i j fun e => hAB (e ▸ rfl))
+    have hkm : k ∈ univ.filter fun k => D k i = D k j := hk ▸ mem_singleton_self k
+    refine ⟨f k, ⟨mem_image_of_mem _ (mem_univ k), (deq k i j).mpr (mem_filter.mp hkm).2⟩, ?_⟩
+    rintro _ ⟨hy, hd⟩; obtain ⟨k', -, rfl⟩ := mem_image.mp hy
+    have hk' : k' ∈ ({k} : Finset (Fin 5)) := hk ▸ mem_filter.mpr ⟨mem_univ _, (deq k' i j).mp hd⟩
+    rw [mem_singleton.mp hk']
   have hsq (m : Fin 5) : ((f m).re - c.re) ^ 2 + ((f m).im - c.im) ^ 2 = r ^ 2 := by
-    have hm : f m ∈ S := Finset.mem_image_of_mem _ (Finset.mem_univ m)
+    have hm : f m ∈ S := mem_image_of_mem _ (mem_univ m)
     rw [hS] at hm
-    obtain ⟨k, -, hk⟩ := Finset.mem_image.mp hm
+    obtain ⟨k, -, hk⟩ := mem_image.mp hm
     have hd : ‖f m - c‖ = r := by
       rw [← hk, add_sub_cancel_left, norm_mul, Complex.norm_exp_ofReal_mul_I, mul_one,
         Complex.norm_real, Real.norm_eq_abs, abs_of_pos hr]

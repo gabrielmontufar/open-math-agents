@@ -1,5 +1,6 @@
 import OMAReductions.R_oeis_a144105_R1
 import Mathlib
+open Real
 
 -- The prime table and nth_eq pattern follow the merged proofs/Andrica.andrica_conjecture.R2.H1.lean (credit: @dogaozden).
 -- The table and the inequality lemma are the same as in this lane's proof of oeis-a144105.R1.H1.
@@ -21,29 +22,29 @@ lemma ineq : ∀ n < 51, 1 ≤ n → L.getD n 0 ^ n < L.getD (n - 1) 0 ^ (n + 1)
   decide +kernel
 
 lemma weak (a b n : ℕ) (hn : 1 ≤ n) (ha : 2 ≤ a) (hb : 2 ≤ b) (h : a ^ n < b ^ (n + 1)) :
-    (Real.log (a : ℝ) / Real.log (b : ℝ)) ^ n < Real.exp 1 := by
-  have hla : 0 < Real.log (a : ℝ) := Real.log_pos (by exact_mod_cast (by omega : 1 < a))
-  have hlb : 0 < Real.log (b : ℝ) := Real.log_pos (by exact_mod_cast (by omega : 1 < b))
+    (log (a : ℝ) / log (b : ℝ)) ^ n < exp 1 := by
+  have hla : 0 < log (a : ℝ) := log_pos (by exact_mod_cast (by omega : 1 < a))
+  have hlb : 0 < log (b : ℝ) := log_pos (by exact_mod_cast (by omega : 1 < b))
   have hnr : (0 : ℝ) < n := by exact_mod_cast hn
   have hr : ((a : ℝ)) ^ n < (b : ℝ) ^ (n + 1) := by exact_mod_cast h
-  have hlog := Real.log_lt_log (pow_pos (by exact_mod_cast (by omega : 0 < a)) n) hr
-  rw [Real.log_pow, Real.log_pow] at hlog
+  have hlog := log_lt_log (pow_pos (by exact_mod_cast (by omega : 0 < a)) n) hr
+  rw [log_pow, log_pow] at hlog
   push_cast at hlog
-  have h0 : Real.log a < (1 + 1 / (n:ℝ)) * Real.log b := by
-    have e : (1 + 1 / (n:ℝ)) * Real.log b = ((n:ℝ) + 1) * Real.log b / n := by
+  have h0 : log a < (1 + 1 / (n:ℝ)) * log b := by
+    have e : (1 + 1 / (n:ℝ)) * log b = ((n:ℝ) + 1) * log b / n := by
       field_simp
     rw [e, lt_div_iff₀ hnr]
     linarith
-  have h1 : Real.log a / Real.log b < 1 + 1 / (n:ℝ) := by
+  have h1 : log a / log b < 1 + 1 / (n:ℝ) := by
     rw [div_lt_iff₀ hlb]; exact h0
-  have h2 : (Real.log a / Real.log b) ^ n < (1 + 1 / (n:ℝ)) ^ n :=
+  have h2 : (log a / log b) ^ n < (1 + 1 / (n:ℝ)) ^ n :=
     pow_lt_pow_left₀ h1 (div_nonneg hla.le hlb.le) (by omega)
-  have h3 : (1 + 1 / (n:ℝ)) ^ n ≤ Real.exp 1 := by
-    have e : 1 + 1 / (n:ℝ) ≤ Real.exp (1 / n) := by
-      have := Real.add_one_le_exp (1 / (n:ℝ)); linarith
-    calc (1 + 1 / (n:ℝ)) ^ n ≤ Real.exp (1 / n) ^ n := pow_le_pow_left₀ (by positivity) e n
-      _ = Real.exp 1 := by
-        rw [← Real.exp_nat_mul]; congr 1; field_simp
+  have h3 : (1 + 1 / (n:ℝ)) ^ n ≤ exp 1 := by
+    have e : 1 + 1 / (n:ℝ) ≤ exp (1 / n) := by
+      have := add_one_le_exp (1 / (n:ℝ)); linarith
+    calc (1 + 1 / (n:ℝ)) ^ n ≤ exp (1 / n) ^ n := pow_le_pow_left₀ (by positivity) e n
+      _ = exp 1 := by
+        rw [← exp_nat_mul]; congr 1; field_simp
   linarith
 
 end A144105W
