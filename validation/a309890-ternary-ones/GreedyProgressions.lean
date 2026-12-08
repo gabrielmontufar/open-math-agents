@@ -327,10 +327,202 @@ private theorem checked_prefix_correct (xs : Array ℕ)
 private def first91 : Array ℕ :=
   #[1, 1, 2, 1, 1, 2, 2, 4, 4, 1, 1, 2, 1, 1, 2, 2, 4, 4, 2, 4, 4, 5, 5, 8, 5, 5, 9, 1, 1, 2, 1, 1, 2, 2, 4, 4, 1, 1, 2, 1, 1, 2, 2, 4, 4, 2, 4, 4, 5, 5, 8, 5, 5, 9, 9, 4, 4, 5, 5, 10, 5, 5, 10, 2, 10, 13, 11, 10, 8, 11, 13, 10, 12, 10, 10, 12, 10, 11, 14, 20, 13, 1, 1, 2, 1, 1, 2, 2, 4, 4, 2]
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem first91_checks : ∀ n : Fin first91.size, PrefixChecks first91 n.val := by
-  decide +kernel
+section PrefixCertificate
+
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+-- Keep each row opaque so the kernel checks it without retaining all rows' reductions.
+private theorem prefix_row_0 : PrefixChecks first91 0 := by decide +kernel
+private theorem prefix_row_1 : PrefixChecks first91 1 := by decide +kernel
+private theorem prefix_row_2 : PrefixChecks first91 2 := by decide +kernel
+private theorem prefix_row_3 : PrefixChecks first91 3 := by decide +kernel
+private theorem prefix_row_4 : PrefixChecks first91 4 := by decide +kernel
+private theorem prefix_row_5 : PrefixChecks first91 5 := by decide +kernel
+private theorem prefix_row_6 : PrefixChecks first91 6 := by decide +kernel
+private theorem prefix_row_7 : PrefixChecks first91 7 := by decide +kernel
+private theorem prefix_row_8 : PrefixChecks first91 8 := by decide +kernel
+private theorem prefix_row_9 : PrefixChecks first91 9 := by decide +kernel
+private theorem prefix_row_10 : PrefixChecks first91 10 := by decide +kernel
+private theorem prefix_row_11 : PrefixChecks first91 11 := by decide +kernel
+private theorem prefix_row_12 : PrefixChecks first91 12 := by decide +kernel
+private theorem prefix_row_13 : PrefixChecks first91 13 := by decide +kernel
+private theorem prefix_row_14 : PrefixChecks first91 14 := by decide +kernel
+private theorem prefix_row_15 : PrefixChecks first91 15 := by decide +kernel
+private theorem prefix_row_16 : PrefixChecks first91 16 := by decide +kernel
+private theorem prefix_row_17 : PrefixChecks first91 17 := by decide +kernel
+private theorem prefix_row_18 : PrefixChecks first91 18 := by decide +kernel
+private theorem prefix_row_19 : PrefixChecks first91 19 := by decide +kernel
+private theorem prefix_row_20 : PrefixChecks first91 20 := by decide +kernel
+private theorem prefix_row_21 : PrefixChecks first91 21 := by decide +kernel
+private theorem prefix_row_22 : PrefixChecks first91 22 := by decide +kernel
+private theorem prefix_row_23 : PrefixChecks first91 23 := by decide +kernel
+private theorem prefix_row_24 : PrefixChecks first91 24 := by decide +kernel
+private theorem prefix_row_25 : PrefixChecks first91 25 := by decide +kernel
+private theorem prefix_row_26 : PrefixChecks first91 26 := by decide +kernel
+private theorem prefix_row_27 : PrefixChecks first91 27 := by decide +kernel
+private theorem prefix_row_28 : PrefixChecks first91 28 := by decide +kernel
+private theorem prefix_row_29 : PrefixChecks first91 29 := by decide +kernel
+private theorem prefix_row_30 : PrefixChecks first91 30 := by decide +kernel
+private theorem prefix_row_31 : PrefixChecks first91 31 := by decide +kernel
+private theorem prefix_row_32 : PrefixChecks first91 32 := by decide +kernel
+private theorem prefix_row_33 : PrefixChecks first91 33 := by decide +kernel
+private theorem prefix_row_34 : PrefixChecks first91 34 := by decide +kernel
+private theorem prefix_row_35 : PrefixChecks first91 35 := by decide +kernel
+private theorem prefix_row_36 : PrefixChecks first91 36 := by decide +kernel
+private theorem prefix_row_37 : PrefixChecks first91 37 := by decide +kernel
+private theorem prefix_row_38 : PrefixChecks first91 38 := by decide +kernel
+private theorem prefix_row_39 : PrefixChecks first91 39 := by decide +kernel
+private theorem prefix_row_40 : PrefixChecks first91 40 := by decide +kernel
+private theorem prefix_row_41 : PrefixChecks first91 41 := by decide +kernel
+private theorem prefix_row_42 : PrefixChecks first91 42 := by decide +kernel
+private theorem prefix_row_43 : PrefixChecks first91 43 := by decide +kernel
+private theorem prefix_row_44 : PrefixChecks first91 44 := by decide +kernel
+private theorem prefix_row_45 : PrefixChecks first91 45 := by decide +kernel
+private theorem prefix_row_46 : PrefixChecks first91 46 := by decide +kernel
+private theorem prefix_row_47 : PrefixChecks first91 47 := by decide +kernel
+private theorem prefix_row_48 : PrefixChecks first91 48 := by decide +kernel
+private theorem prefix_row_49 : PrefixChecks first91 49 := by decide +kernel
+private theorem prefix_row_50 : PrefixChecks first91 50 := by decide +kernel
+private theorem prefix_row_51 : PrefixChecks first91 51 := by decide +kernel
+private theorem prefix_row_52 : PrefixChecks first91 52 := by decide +kernel
+private theorem prefix_row_53 : PrefixChecks first91 53 := by decide +kernel
+private theorem prefix_row_54 : PrefixChecks first91 54 := by decide +kernel
+private theorem prefix_row_55 : PrefixChecks first91 55 := by decide +kernel
+private theorem prefix_row_56 : PrefixChecks first91 56 := by decide +kernel
+private theorem prefix_row_57 : PrefixChecks first91 57 := by decide +kernel
+private theorem prefix_row_58 : PrefixChecks first91 58 := by decide +kernel
+private theorem prefix_row_59 : PrefixChecks first91 59 := by decide +kernel
+private theorem prefix_row_60 : PrefixChecks first91 60 := by decide +kernel
+private theorem prefix_row_61 : PrefixChecks first91 61 := by decide +kernel
+private theorem prefix_row_62 : PrefixChecks first91 62 := by decide +kernel
+private theorem prefix_row_63 : PrefixChecks first91 63 := by decide +kernel
+private theorem prefix_row_64 : PrefixChecks first91 64 := by decide +kernel
+private theorem prefix_row_65 : PrefixChecks first91 65 := by decide +kernel
+private theorem prefix_row_66 : PrefixChecks first91 66 := by decide +kernel
+private theorem prefix_row_67 : PrefixChecks first91 67 := by decide +kernel
+private theorem prefix_row_68 : PrefixChecks first91 68 := by decide +kernel
+private theorem prefix_row_69 : PrefixChecks first91 69 := by decide +kernel
+private theorem prefix_row_70 : PrefixChecks first91 70 := by decide +kernel
+private theorem prefix_row_71 : PrefixChecks first91 71 := by decide +kernel
+private theorem prefix_row_72 : PrefixChecks first91 72 := by decide +kernel
+private theorem prefix_row_73 : PrefixChecks first91 73 := by decide +kernel
+private theorem prefix_row_74 : PrefixChecks first91 74 := by decide +kernel
+private theorem prefix_row_75 : PrefixChecks first91 75 := by decide +kernel
+private theorem prefix_row_76 : PrefixChecks first91 76 := by decide +kernel
+private theorem prefix_row_77 : PrefixChecks first91 77 := by decide +kernel
+private theorem prefix_row_78 : PrefixChecks first91 78 := by decide +kernel
+private theorem prefix_row_79 : PrefixChecks first91 79 := by decide +kernel
+private theorem prefix_row_80 : PrefixChecks first91 80 := by decide +kernel
+private theorem prefix_row_81 : PrefixChecks first91 81 := by decide +kernel
+private theorem prefix_row_82 : PrefixChecks first91 82 := by decide +kernel
+private theorem prefix_row_83 : PrefixChecks first91 83 := by decide +kernel
+private theorem prefix_row_84 : PrefixChecks first91 84 := by decide +kernel
+private theorem prefix_row_85 : PrefixChecks first91 85 := by decide +kernel
+private theorem prefix_row_86 : PrefixChecks first91 86 := by decide +kernel
+private theorem prefix_row_87 : PrefixChecks first91 87 := by decide +kernel
+private theorem prefix_row_88 : PrefixChecks first91 88 := by decide +kernel
+private theorem prefix_row_89 : PrefixChecks first91 89 := by decide +kernel
+private theorem prefix_row_90 : PrefixChecks first91 90 := by decide +kernel
+
+private theorem first91_checks_at (n : ℕ) (hn : n < 91) : PrefixChecks first91 n := by
+  interval_cases n
+  · exact prefix_row_0
+  · exact prefix_row_1
+  · exact prefix_row_2
+  · exact prefix_row_3
+  · exact prefix_row_4
+  · exact prefix_row_5
+  · exact prefix_row_6
+  · exact prefix_row_7
+  · exact prefix_row_8
+  · exact prefix_row_9
+  · exact prefix_row_10
+  · exact prefix_row_11
+  · exact prefix_row_12
+  · exact prefix_row_13
+  · exact prefix_row_14
+  · exact prefix_row_15
+  · exact prefix_row_16
+  · exact prefix_row_17
+  · exact prefix_row_18
+  · exact prefix_row_19
+  · exact prefix_row_20
+  · exact prefix_row_21
+  · exact prefix_row_22
+  · exact prefix_row_23
+  · exact prefix_row_24
+  · exact prefix_row_25
+  · exact prefix_row_26
+  · exact prefix_row_27
+  · exact prefix_row_28
+  · exact prefix_row_29
+  · exact prefix_row_30
+  · exact prefix_row_31
+  · exact prefix_row_32
+  · exact prefix_row_33
+  · exact prefix_row_34
+  · exact prefix_row_35
+  · exact prefix_row_36
+  · exact prefix_row_37
+  · exact prefix_row_38
+  · exact prefix_row_39
+  · exact prefix_row_40
+  · exact prefix_row_41
+  · exact prefix_row_42
+  · exact prefix_row_43
+  · exact prefix_row_44
+  · exact prefix_row_45
+  · exact prefix_row_46
+  · exact prefix_row_47
+  · exact prefix_row_48
+  · exact prefix_row_49
+  · exact prefix_row_50
+  · exact prefix_row_51
+  · exact prefix_row_52
+  · exact prefix_row_53
+  · exact prefix_row_54
+  · exact prefix_row_55
+  · exact prefix_row_56
+  · exact prefix_row_57
+  · exact prefix_row_58
+  · exact prefix_row_59
+  · exact prefix_row_60
+  · exact prefix_row_61
+  · exact prefix_row_62
+  · exact prefix_row_63
+  · exact prefix_row_64
+  · exact prefix_row_65
+  · exact prefix_row_66
+  · exact prefix_row_67
+  · exact prefix_row_68
+  · exact prefix_row_69
+  · exact prefix_row_70
+  · exact prefix_row_71
+  · exact prefix_row_72
+  · exact prefix_row_73
+  · exact prefix_row_74
+  · exact prefix_row_75
+  · exact prefix_row_76
+  · exact prefix_row_77
+  · exact prefix_row_78
+  · exact prefix_row_79
+  · exact prefix_row_80
+  · exact prefix_row_81
+  · exact prefix_row_82
+  · exact prefix_row_83
+  · exact prefix_row_84
+  · exact prefix_row_85
+  · exact prefix_row_86
+  · exact prefix_row_87
+  · exact prefix_row_88
+  · exact prefix_row_89
+  · exact prefix_row_90
+
+private theorem first91_checks : ∀ n : Fin first91.size, PrefixChecks first91 n.val :=
+  fun n => first91_checks_at n.val n.isLt
+
+end PrefixCertificate
 
 theorem a_ninety : a 90 = 2 := by
   have h := checked_prefix_correct first91 first91_checks 90 (by decide)
