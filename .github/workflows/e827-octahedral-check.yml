@@ -49,7 +49,7 @@ jobs:
             export LEAN_PATH="$src:$LEAN_PATH"
             lean -DautoImplicit=false -j 1 -M 11000 --root="$src" "$src/Erdos827OctahedralIncidence.lean"
           ' -- "$src" | tee "$RUNNER_TEMP/e827-octahedral-axioms.txt"
-          for name in midpoint_free_of_noncollinear unique_symmetric_extension witnesses_card witnesses_spec complete_witness_budget deficit_with_octahedral_sets complete_sets_at_boundary repeated_neighborhood_charge partial_face_charge strengthened_deficit strengthened_boundary; do
+          for name in midpoint_free_of_noncollinear unique_symmetric_extension witnesses_card witnesses_spec complete_witness_budget deficit_with_octahedral_sets complete_sets_at_boundary repeated_neighborhood_charge partial_face_charge strengthened_deficit strengthened_boundary ordinary_partial_face_charge near_complete_surplus near_complete_deficit final_boundary_caps; do
             line="$(grep -F "'Erdos827OctahedralIncidence.$name'" "$RUNNER_TEMP/e827-octahedral-axioms.txt")"
             remainder="$(printf '%s\n' "$line" | sed -E "s/^'[^']+' depends on axioms: \[//; s/\]$//; s/(propext|Classical\.choice|Quot\.sound|,| )//g")"
             [[ -z "$remainder" || "$line" == *"does not depend on any axioms" ]]

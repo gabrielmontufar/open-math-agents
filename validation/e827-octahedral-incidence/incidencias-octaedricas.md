@@ -1,6 +1,6 @@
 # Erdős 827. Incidencias de los conjuntos octaédricos
 
-Un conjunto es completo si todos sus subconjuntos de cuatro puntos contienen dos triángulos con el mismo radio circunscrito. La clasificación de los conjuntos completos de seis puntos da, en la reducción de 37 puntos, una cota que conserva parte del presupuesto de incidencias:
+Un conjunto es completo si todos sus subconjuntos de cuatro puntos contienen dos triángulos con el mismo radio circunscrito. El conteo de los conjuntos completos de seis puntos y de los que tienen un único cuádruple bueno da \(D\le12450\) en la rama con al menos 154 paralelogramos. Una de las cotas intermedias conserva costos del presupuesto de incidencias.
 \[
 1820D+2360P+11800H+17X+70K\le23\,030\,280.
 \]
@@ -71,7 +71,38 @@ Al combinarla con \(3N\le5K\), el presupuesto conjunto y las identidades para \(
 - Con \(P\ge155\), se tiene \(D\le12452\).
 - Con \(P\ge154\) y \(H\ge1\), se tiene \(D\le12446\).
 
-El archivo Lean comprueba la unicidad de la extensión, los doce pares y su conteo global. También verifica las desigualdades locales usadas para cargar las caras parciales y las cotas de déficit derivadas de los conteos de incidencia. La formalización completa del caso de 37 puntos sigue pendiente.
+## Conjuntos de seis puntos con un único cuádruple bueno
+
+Sea \(L\) el número de conjuntos de seis puntos con un único cuádruple bueno. Una cara parcial de cinco puntos con cuatro cuádruples malos tiene carga a lo sumo \(13/2\) más la mitad del exceso de candidatos, salvo si pertenece a uno de esos conjuntos. En efecto, si un solo punto exterior \(x\) produce dos pares distintos \(B=\{g,b\}\), cada triple de \(Y\setminus\{g\}\) contiene al menos uno de esos dos puntos \(b\). Al añadir \(x\), forma un cuádruple malo, pues está dentro de una de las caras completas del triple \(\{g,b,x\}\). Los cuádruples con \(g,x\) también son malos. El único cuádruple bueno de \(Y\cup\{x\}\) es entonces \(Y\setminus\{g\}\). Sin esa clase de extensión, un solo punto exterior aporta a lo sumo \(1/2\), y con dos o más puntos exteriores desaparece la carga del primer caso.
+
+Cada conjunto contado por \(L\) tiene exactamente dos caras parciales. Su cuádruple bueno pertenece a ambas. Como cada una conserva la cota de ocho, la carga total extra es a lo sumo \(3L\). Se obtiene \(8Q\le2N+31080+5X+13F+6L\).
+
+Supongamos \(H=0\). Cada conjunto contado por \(L\) tiene un grafo sin triángulos sobre sus veinte triángulos, uniendo los del mismo radio que comparten una arista. Sus catorce cuádruples malos dan al menos catorce aristas. La cota de vértices a distancia dos da al menos cuatro pares del mismo radio que comparten un punto. La unión de cada par es una cara de cinco puntos que cuenta en \(K\). Sea \(m\) la mayor multiplicidad de una cara en estos conjuntos, con \(m=0\) si \(L=0\). Entonces \(m\le32\) y \(4L\le mK\).
+
+Una cara que alcanza \(m\) es completa o tiene cuatro cuádruples malos. Si tiene cuatro, los seis triples que contienen \(g\) tienen dos vecinos en la cara y reciben un vecino nuevo de cada extensión. Dan al menos \(6\binom m2\) a \(X\). Si la cara es completa, cada extensión aporta un vecino a nueve de sus diez triples. Si \(r_U\) cuenta las extensiones que omiten un triple \(U\), entonces \(\sum_Ur_U=m\) y la contribución a \(X\) es al menos
+\[
+\sum_U\binom{m-r_U}{2}\ge10\binom m2-m(m-1)=4m(m-1).
+\]
+En ambos casos \(3m(m-1)\le X\).
+
+Si \(B\le14800\), de \(8X+20K\le B\) y \(3m(m-1)\le X\) se sigue
+\[
+(40+18m)K\le260K+44X.
+\]
+Para \(m\le12\) basta comparar coeficientes. Para \(13\le m\le32\), se usa \((9m-110)14800\le3(72m-440)m(m-1)\), comprobada en ese intervalo.
+
+Multiplicar por doce la cota de \(8Q\) y usar \(3N\le5K\), \(4L\le mK\) y esta reasignación da \(12(8Q-31080)\le13B\). Al eliminar \(Q\) y \(B\),
+\[
+5906D+7652P\le74\,714\,544 \qquad (H=0,\ B\le14800).
+\]
+La cota con término \(11800H\) fuerza \(H=0\) y \(B\le14800\) en los valores límite que quedan al comprobar las siguientes cotas pares.
+
+- En general, \(D\le12650\).
+- Con \(P\ge154\), \(D\le12450\).
+- Con \(P\ge155\), \(D\le12448\).
+- Con \(P\ge157\), \(D\le12446\).
+
+El certificado Lean cubre la unicidad de la extensión, los doce pares y su conteo global. Comprueba las desigualdades locales de carga y la derivación aritmética a partir de los conteos geométricos descritos. La formalización completa del caso de 37 puntos sigue pendiente.
 
 - [Clasificación de los conjuntos de seis puntos y código publicado](https://computoergosum.com/en/principia/lean/principia-src.tar.gz)
 - [Auditoría publicada de los teoremas de clasificación](https://computoergosum.com/en/principia/lean/axioms-principia.txt)

@@ -57,7 +57,7 @@ private theorem reflection_injective {V : Type} [AddCommGroup V] (s : V) :
   intro x y h
   calc
     x = s - (s - x) := by abel
-    _ = s - (s - y) := by rw [h]
+    _ = s - (s - y) := congrArg (fun v => s - v) h
     _ = y := by abel
 
 theorem unique_symmetric_extension {V : Type} [AddCommGroup V] [DecidableEq V]
@@ -385,8 +385,10 @@ theorem partial_face_charge {badQuads firstCount outside extras : ℕ} (twiceWei
   · norm_num [Nat.choose] at first_bound second_bound
     have bound : (firstCount : ℚ) ≤ 6 := by exact_mod_cast first_bound
     rcases (show outside = 0 ∨ outside = 1 ∨ 2 ≤ outside by omega) with h | h | h
-    · linarith [no_outside h]
-    · linarith [one_outside h]
+    · have hWeight := no_outside h
+      linarith
+    · have hWeight := one_outside h
+      linarith
     · have hzero : firstCount = 0 := two_outside rfl h
       simp [hzero]
       linarith
@@ -412,6 +414,92 @@ theorem strengthened_boundary {D P H T X K complete : ℕ}
     (12454 ≤ D → 154 ≤ P → complete = 0) := by
   omega
 
+theorem ordinary_partial_face_charge {badQuads firstCount outside extras : ℕ}
+    (twiceWeight : ℚ)
+    (lower : 2 ≤ badQuads) (upper : badQuads ≤ 4)
+    (first_bound : firstCount ≤ badQuads.choose 2)
+    (second_bound : twiceWeight ≤ (badQuads.choose 3 : ℚ) + extras)
+    (no_outside : outside = 0 → twiceWeight = 0)
+    (one_outside : outside = 1 → twiceWeight ≤ 1)
+    (two_outside : badQuads = 4 → 2 ≤ outside → firstCount = 0) :
+    2 * (firstCount : ℚ) + twiceWeight ≤ 13 + extras := by
+  have extras_nonneg : 0 ≤ (extras : ℚ) := by positivity
+  rcases (show badQuads = 2 ∨ badQuads = 3 ∨ badQuads = 4 by omega) with rfl | rfl | rfl
+  · norm_num [Nat.choose] at first_bound second_bound
+    have bound : (firstCount : ℚ) ≤ 1 := by exact_mod_cast first_bound
+    linarith
+  · norm_num [Nat.choose] at first_bound second_bound
+    have bound : (firstCount : ℚ) ≤ 3 := by exact_mod_cast first_bound
+    linarith
+  · norm_num [Nat.choose] at first_bound second_bound
+    have bound : (firstCount : ℚ) ≤ 6 := by exact_mod_cast first_bound
+    rcases (show outside = 0 ∨ outside = 1 ∨ 2 ≤ outside by omega) with h | h | h
+    · have hWeight := no_outside h
+      linarith
+    · have hWeight := one_outside h
+      linarith
+    · have hzero : firstCount = 0 := two_outside rfl h
+      simp [hzero]
+      linarith
+
+theorem near_complete_surplus {m X K : ℕ}
+    (low_slack : 8 * X + 20 * K ≤ 14800)
+    (multiplicity : m ≤ 32)
+    (excess : 3 * m * (m - 1) ≤ X) :
+    (40 + 18 * m) * K ≤ 260 * K + 44 * X := by
+  by_cases small : m ≤ 12
+  · have factor : 40 + 18 * m ≤ 260 := by omega
+    have term := Nat.mul_le_mul_right K factor
+    omega
+  have large : 13 ≤ m := by omega
+  interval_cases m <;> norm_num at * <;> omega
+
+theorem near_complete_deficit (D P Q T X F K B complete incidences nearly m : ℕ)
+    (triangles : T = Q + P)
+    (deficit : 2 * T + D = 22644)
+    (slack : B + 458 * D + 596 * P = 5802192)
+    (budget : 8 * X + 12 * F + 20 * K ≤ B)
+    (low_slack : B ≤ 14800)
+    (degree_three : 8 * Q ≤ 2 * incidences + 31080 + 5 * X + 13 * F + 6 * nearly)
+    (complete_charge : incidences ≤ 20 * complete)
+    (distinct_pairs : 12 * complete ≤ K)
+    (nearly_pairs : 4 * nearly ≤ m * K)
+    (multiplicity : m ≤ 32)
+    (excess : 3 * m * (m - 1) ≤ X) :
+    5906 * D + 7652 * P ≤ 74714544 := by
+  have reallocate := near_complete_surplus (by omega : 8 * X + 20 * K ≤ 14800)
+    multiplicity excess
+  rw [show (40 + 18 * m) * K = 40 * K + 18 * (m * K) by ring] at reallocate
+  omega
+
+theorem final_boundary_caps {D P H T B : ℕ}
+    (parity : 2 * T + D = 22644)
+    (slack : B + 458 * D + 596 * P + 2980 * H = 5802192)
+    (octahedral : 1820 * D + 2360 * P + 11800 * H ≤ 23030280)
+    (nearly : H = 0 → B ≤ 14800 → 5906 * D + 7652 * P ≤ 74714544) :
+    D ≤ 12650 ∧
+    (154 ≤ P → D ≤ 12450) ∧
+    (155 ≤ P → D ≤ 12448) ∧
+    (157 ≤ P → D ≤ 12446) ∧
+    (154 ≤ P → 1 ≤ H → D ≤ 12446) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · by_contra! h
+    have better := nearly (by omega) (by omega)
+    omega
+  · intro many
+    by_contra! h
+    have better := nearly (by omega) (by omega)
+    omega
+  · intro many
+    by_contra! h
+    have better := nearly (by omega) (by omega)
+    omega
+  · intro many
+    by_contra! h
+    have better := nearly (by omega) (by omega)
+    omega
+  · omega
+
 end Erdos827OctahedralIncidence
 
 #print axioms Erdos827OctahedralIncidence.midpoint_free_of_noncollinear
@@ -425,3 +513,7 @@ end Erdos827OctahedralIncidence
 #print axioms Erdos827OctahedralIncidence.partial_face_charge
 #print axioms Erdos827OctahedralIncidence.strengthened_deficit
 #print axioms Erdos827OctahedralIncidence.strengthened_boundary
+#print axioms Erdos827OctahedralIncidence.ordinary_partial_face_charge
+#print axioms Erdos827OctahedralIncidence.near_complete_surplus
+#print axioms Erdos827OctahedralIncidence.near_complete_deficit
+#print axioms Erdos827OctahedralIncidence.final_boundary_caps
