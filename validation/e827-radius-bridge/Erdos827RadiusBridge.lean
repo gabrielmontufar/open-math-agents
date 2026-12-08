@@ -1,5 +1,6 @@
 import RadiusProblemDefinitions
 import RadiusPrincipiaDefinitions
+import Erdos827OctahedralIncidence
 
 open DistinctCircumradii
 open EuclideanGeometry
@@ -83,11 +84,11 @@ theorem fourPoints_card {p : Fin 4 → Plane} (inj : Function.Injective p) :
     _ = (Finset.univ : Finset (Fin 4)).card := Finset.card_image_of_injective _ inj
     _ = 4 := by simp
 
-noncomputable def omit (p : Fin 4 → Plane) (i : Fin 4) : Finset Plane :=
+noncomputable def omittedTriangle (p : Fin 4 → Plane) (i : Fin 4) : Finset Plane :=
   (Finset.univ.erase i).image p
 
 private theorem omit_eq_erase {p : Fin 4 → Plane} (inj : Function.Injective p) (i : Fin 4) :
-    omit p i = (fourPoints p).erase (p i) := by
+    omittedTriangle p i = (fourPoints p).erase (p i) := by
   classical
   ext a
   constructor
@@ -102,31 +103,31 @@ private theorem omit_eq_erase {p : Fin 4 → Plane} (inj : Function.Injective p)
     exact Finset.mem_image.mpr
       ⟨j, Finset.mem_erase.mpr ⟨fun eq => neq (congrArg p eq), Finset.mem_univ _⟩, rfl⟩
 
-private theorem omit_subset (p : Fin 4 → Plane) (i : Fin 4) : omit p i ⊆ fourPoints p := by
+private theorem omit_subset (p : Fin 4 → Plane) (i : Fin 4) : omittedTriangle p i ⊆ fourPoints p := by
   classical
   intro x hx
   obtain ⟨j, _, rfl⟩ := Finset.mem_image.mp hx
   exact Finset.mem_image.mpr ⟨j, Finset.mem_univ _, rfl⟩
 
 private theorem omit_card {p : Fin 4 → Plane} (inj : Function.Injective p) (i : Fin 4) :
-    (omit p i).card = 3 := by
+    (omittedTriangle p i).card = 3 := by
   classical
-  rw [omit, Finset.card_image_of_injective _ inj]
+  rw [omittedTriangle, Finset.card_image_of_injective _ inj]
   simp
 
 private theorem omit_injective {p : Fin 4 → Plane} (inj : Function.Injective p) :
-    Function.Injective (omit p) := by
+    Function.Injective (omittedTriangle p) := by
   classical
   intro i j h
   by_contra neq
-  have mem_j : p i ∈ omit p j :=
+  have mem_j : p i ∈ omittedTriangle p j :=
     Finset.mem_image.mpr ⟨i, Finset.mem_erase.mpr ⟨neq, Finset.mem_univ _⟩, rfl⟩
   rw [← h, omit_eq_erase inj] at mem_j
   exact (Finset.mem_erase.mp mem_j).1 rfl
 
 private theorem every_triple_is_omit {p : Fin 4 → Plane} (inj : Function.Injective p)
     (S : Finset Plane) (sub : S ⊆ fourPoints p) (card : S.card = 3) :
-    ∃ i, S = omit p i := by
+    ∃ i, S = omittedTriangle p i := by
   classical
   have whole_card := fourPoints_card inj
   have diff_card : (fourPoints p \ S).card = 1 := by
@@ -151,18 +152,18 @@ private theorem every_triple_is_omit {p : Fin 4 → Plane} (inj : Function.Injec
     exact neq (Finset.mem_singleton.mp in_difference)
 
 theorem omitted_face_iff (p : Fin 4 → Plane) (i : Fin 4) (r : ℝ) (hr : 0 ≤ r) :
-    Erdos827.OnCircleOfRadius (omit p i) r ↔
+    Erdos827.OnCircleOfRadius (omittedTriangle p i) r ↔
       face (coords (p 0)) (coords (p 1)) (coords (p 2)) (coords (p 3)) i (r ^ 2) := by
   classical
   fin_cases i
   · have erase_zero : (Finset.univ : Finset (Fin 4)).erase 0 = {1, 2, 3} := by decide
-    simpa [omit, erase_zero, face] using on_circle_triangle_iff (p 1) (p 2) (p 3) r hr
+    simpa [omittedTriangle, erase_zero, face] using on_circle_triangle_iff (p 1) (p 2) (p 3) r hr
   · have erase_one : (Finset.univ : Finset (Fin 4)).erase 1 = {0, 2, 3} := by decide
-    simpa [omit, erase_one, face] using on_circle_triangle_iff (p 0) (p 2) (p 3) r hr
+    simpa [omittedTriangle, erase_one, face] using on_circle_triangle_iff (p 0) (p 2) (p 3) r hr
   · have erase_two : (Finset.univ : Finset (Fin 4)).erase 2 = {0, 1, 3} := by decide
-    simpa [omit, erase_two, face] using on_circle_triangle_iff (p 0) (p 1) (p 3) r hr
+    simpa [omittedTriangle, erase_two, face] using on_circle_triangle_iff (p 0) (p 1) (p 3) r hr
   · have erase_three : (Finset.univ : Finset (Fin 4)).erase 3 = {0, 1, 2} := by decide
-    simpa [omit, erase_three, face] using on_circle_triangle_iff (p 0) (p 1) (p 2) r hr
+    simpa [omittedTriangle, erase_three, face] using on_circle_triangle_iff (p 0) (p 1) (p 2) r hr
 
 private theorem squared_radius_nonneg {a b c : Pt} {r : ℝ}
     (h : CircumRadiusSq a b c r) : 0 ≤ r := by
@@ -186,9 +187,9 @@ theorem four_distinct_iff (p : Fin 4 → Plane) (inj : Function.Injective p) :
     let radius := Real.sqrt r
     have squared : radius ^ 2 = r := Real.sq_sqrt nonneg
     have hrad : 0 ≤ radius := Real.sqrt_nonneg _
-    have ci : Erdos827.OnCircleOfRadius (omit p i) radius :=
+    have ci : Erdos827.OnCircleOfRadius (omittedTriangle p i) radius :=
       (omitted_face_iff p i radius hrad).mpr (by rwa [squared])
-    have cj : Erdos827.OnCircleOfRadius (omit p j) radius :=
+    have cj : Erdos827.OnCircleOfRadius (omittedTriangle p j) radius :=
       (omitted_face_iff p j radius hrad).mpr (by rwa [squared])
     exact metric _ (omit_subset p i) _ (omit_subset p j) (omit_card inj i) (omit_card inj j)
       (fun e => neq (omit_injective inj e)) radius ci cj
@@ -197,10 +198,10 @@ theorem four_distinct_iff (p : Fin 4 → Plane) (inj : Function.Injective p) :
     obtain ⟨j, rfl⟩ := every_triple_is_omit inj B hB hcardB
     have hrad : 0 ≤ r := by
       obtain ⟨o, ho⟩ := ha
-      obtain ⟨a, hm⟩ := Finset.card_pos.mp (by omega : 0 < (omit p i).card)
+      obtain ⟨a, hm⟩ := Finset.card_pos.mp (by omega : 0 < (omittedTriangle p i).card)
       rw [← ho a hm]
       exact dist_nonneg
-    have hne : i ≠ j := fun h => neq (congrArg (omit p) h)
+    have hne : i ≠ j := fun h => neq (congrArg (omittedTriangle p) h)
     exact coordinate i j hne _ _
       ((omitted_face_iff p i r hrad).mp ha) ((omitted_face_iff p j r hrad).mp hb) rfl
 
@@ -214,7 +215,7 @@ theorem collinear_of_cross_zero {a b c : Plane} (different : a ≠ b)
       ∃ t : ℝ, c 0 - a 0 = t * (b 0 - a 0) ∧ c 1 - a 1 = t * (b 1 - a 1) := by
     by_cases nonzero : b 0 - a 0 ≠ 0
     · refine ⟨(c 0 - a 0) / (b 0 - a 0), ?_, ?_⟩
-      · field_simp <;> ring
+      · field_simp
       · field_simp <;> nlinarith only [determinant]
     · have zero_x : b 0 - a 0 = 0 := not_ne_iff.mp nonzero
       have nonzero_y : b 1 - a 1 ≠ 0 := by
@@ -226,7 +227,7 @@ theorem collinear_of_cross_zero {a b c : Plane} (different : a ≠ b)
       have cx : c 0 - a 0 = 0 := (mul_eq_zero.mp determinant.symm).resolve_left nonzero_y
       refine ⟨(c 1 - a 1) / (b 1 - a 1), ?_, ?_⟩
       · rw [zero_x, cx, mul_zero]
-      · field_simp <;> ring
+      · field_simp
   obtain ⟨t, ht₀, ht₁⟩ := exists_scale
   have hc : c = t • (b - a) + a := by
     apply coords_injective
@@ -247,9 +248,23 @@ theorem collinear_of_cross_zero {a b c : Plane} (different : a ≠ b)
 private theorem solve_two_equations {u v x y : ℝ} (p q : ℝ)
     (nonsingular : u * y - v * x ≠ 0) :
     ∃ s t : ℝ, u * s + v * t = p ∧ x * s + y * t = q := by
-  refine ⟨(p * y - v * q) / (u * y - v * x),
-    (u * q - p * x) / (u * y - v * x), ?_, ?_⟩ <;>
-    field_simp <;> ring
+  let det := u * y - v * x
+  have hdet : det ≠ 0 := nonsingular
+  refine ⟨(p * y - v * q) / det, (u * q - p * x) / det, ?_, ?_⟩
+  · calc
+      _ = (u * (p * y - v * q) + v * (u * q - p * x)) / det := by ring
+      _ = (p * det) / det := by
+        rw [show u * (p * y - v * q) + v * (u * q - p * x) = p * det by
+          dsimp [det]
+          ring]
+      _ = p := by field_simp [hdet]
+  · calc
+      _ = (x * (p * y - v * q) + y * (u * q - p * x)) / det := by ring
+      _ = (q * det) / det := by
+        rw [show x * (p * y - v * q) + y * (u * q - p * x) = q * det by
+          dsimp [det]
+          ring]
+      _ = q := by field_simp [hdet]
 
 private theorem squared_circumcenter {a b c : Pt} (h : cross a b c ≠ 0) :
     ∃ o : Pt, sqdist o b = sqdist o a ∧ sqdist o c = sqdist o a := by
@@ -261,10 +276,10 @@ private theorem squared_circumcenter {a b c : Pt} (h : cross a b c ≠ 0) :
     ((u ^ 2 + v ^ 2) / 2) ((x ^ 2 + y ^ 2) / 2) h
   refine ⟨(a.1 + s, a.2 + t), ?_, ?_⟩
   · dsimp [u, v] at hb
-    simp only [sqdist, Prod.fst, Prod.snd]
+    simp only [sqdist]
     linear_combination -2 * hb
   · dsimp [x, y] at hc
-    simp only [sqdist, Prod.fst, Prod.snd]
+    simp only [sqdist]
     linear_combination -2 * hc
 
 private theorem det4_as_power (a b c d o : Pt)
@@ -333,7 +348,7 @@ private theorem fourPoints_select {N : ℕ} (p : Fin N → Plane) (i j k l : Fin
   constructor
   · intro h
     obtain ⟨w, _, rfl⟩ := Finset.mem_image.mp h
-    fin_cases w <;> simp [fourIndices, Function.comp_def]
+    fin_cases w <;> simp [fourIndices]
   · intro h
     simp only [Finset.mem_insert, Finset.mem_singleton] at h
     rcases h with rfl | rfl | rfl | rfl
@@ -344,8 +359,7 @@ private theorem fourPoints_select {N : ℕ} (p : Fin N → Plane) (i j k l : Fin
 
 private theorem cross_nonzero_of_no_three {N : ℕ} {p : Fin N → Plane}
     (inj : Function.Injective p)
-    (no_three : (Set.range p).Triplewise
-      (fun a b c => ¬ Collinear ℝ ({a, b, c} : Set Plane)))
+    (no_three : NonTrilinear (Set.range p))
     {i j k : Fin N} (hij : i < j) (hjk : j < k) :
     cross (coords (p i)) (coords (p j)) (coords (p k)) ≠ 0 := by
   intro zero
@@ -357,16 +371,14 @@ private theorem cross_nonzero_of_no_three {N : ℕ} {p : Fin N → Plane}
 
 theorem general_position_coords {N : ℕ} (p : Fin N → Plane)
     (inj : Function.Injective p)
-    (no_three : (Set.range p).Triplewise
-      (fun a b c => ¬ Collinear ℝ ({a, b, c} : Set Plane)))
-    (no_four : ∀ T ⊆ Set.range p, T.ncard = 4 → ¬ Cospherical T) :
+    (position : InGeneralPosition (Set.range p)) :
     GeneralPosition (coords ∘ p) := by
   classical
   refine ⟨?_, ?_, ?_⟩
   · intro i j hij eq
     exact (ne_of_lt hij) (inj (coords_injective eq))
   · intro i j k hij hjk zero
-    exact cross_nonzero_of_no_three inj no_three hij hjk zero
+    exact cross_nonzero_of_no_three inj position.1 hij hjk zero
   · intro i j k l hij hjk hkl zero
     let select := p ∘ fourIndices i j k l
     have select_inj : Function.Injective select := inj.comp (fourIndices_injective hij hjk hkl)
@@ -378,12 +390,12 @@ theorem general_position_coords {N : ℕ} (p : Fin N → Plane)
       simpa using fourPoints_card select_inj
     obtain ⟨r, o, ho⟩ :=
       (det4_zero_iff_four_on_circle (p i) (p j) (p k) (p l)
-        (cross_nonzero_of_no_three inj no_three hij hjk)).mp zero
-    apply no_four _ sub card
+        (cross_nonzero_of_no_three inj position.1 hij hjk)).mp zero
+    apply position.2 _ sub card
     apply cospherical_iff_exists_sphere.mpr
-    refine ⟨o, r, ?_⟩
+    refine ⟨⟨o, r⟩, ?_⟩
     intro a ha
-    apply Metric.mem_sphere.mpr
+    change dist a o = r
     apply ho a
     simpa only [select, fourPoints_select] using ha
 
@@ -440,9 +452,7 @@ theorem metric_central_six {p : Fin 6 → Plane} (h : CentralSix (coords ∘ p))
 
 theorem classify_metric_complete_six (p : Fin 6 → Plane)
     (inj : Function.Injective p)
-    (no_three : (Set.range p).Triplewise
-      (fun a b c => ¬ Collinear ℝ ({a, b, c} : Set Plane)))
-    (no_four : ∀ T ⊆ Set.range p, T.ncard = 4 → ¬ Cospherical T)
+    (position : InGeneralPosition (Set.range p))
     (complete : ∀ T ⊆ (Finset.univ.image p), T.card = 4 →
       ¬ Erdos827.HasDistinctCircumradii T)
     (classify : ∀ q : Fin 6 → Pt, GeneralPosition q → EveryQuadrupleRepeats q →
@@ -453,10 +463,75 @@ theorem classify_metric_complete_six (p : Fin 6 → Plane)
       Function.Bijective (fun s : Fin 3 × Fin 2 => e s.1 s.2) ∧
       ∀ a b c : Fin 2, Erdos827.OnCircleOfRadius
         {p (e 0 a), p (e 1 b), p (e 2 c)} r) := by
-  have position := general_position_coords p inj no_three no_four
-  have octahedral := classify (coords ∘ p) position (every_quadruple_repeats_coords p inj complete)
-  exact ⟨metric_central_six (centralize (coords ∘ p) position octahedral),
+  have coordinate_position := general_position_coords p inj position
+  have octahedral :=
+    classify (coords ∘ p) coordinate_position (every_quadruple_repeats_coords p inj complete)
+  exact ⟨metric_central_six (centralize (coords ∘ p) coordinate_position octahedral),
     metric_octahedral_families octahedral⟩
+
+theorem metric_midpoint_free (S : Finset Plane)
+    (no_three : NonTrilinear (S : Set Plane)) :
+    Erdos827OctahedralIncidence.MidpointFree S := by
+  intro a ha b hb c hc hab hbc hac middle
+  apply no_three ha hb hc hab hbc hac
+  apply (collinear_iff_exists_forall_eq_smul_vadd _).mpr
+  refine ⟨a, b - a, ?_⟩
+  intro p hp
+  simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hp
+  rcases hp with rfl | rfl | rfl
+  · exact ⟨0, by simp⟩
+  · exact ⟨1, by simp [vadd_eq_add]⟩
+  · refine ⟨2, ?_⟩
+    rw [two_smul, vadd_eq_add]
+    calc
+      c = (a + c) - a := by abel
+      _ = (b + b) - a := by rw [middle]
+      _ = (b - a) + (b - a) + a := by abel
+
+open Erdos827OctahedralIncidence in
+theorem metric_octahedral_witnesses {p : Fin 6 → Plane} (inj : Function.Injective p)
+    {e : Fin 3 → Fin 2 → Fin 6} {r : ℝ}
+    (indexed : Function.Bijective (fun s : Fin 3 × Fin 2 => e s.1 s.2))
+    (circles : ∀ a b c : Fin 2,
+      Erdos827.OnCircleOfRadius {p (e 0 a), p (e 1 b), p (e 2 c)} r) :
+    ∃ W : Finset (Finset (Finset Plane)), W.card = 12 ∧
+      ∀ w ∈ W, ∃ A B : Finset Plane, w = {A, B} ∧
+        A ⊆ Finset.univ.image p ∧ B ⊆ Finset.univ.image p ∧
+        A.card = 3 ∧ B.card = 3 ∧ (A ∩ B).card = 1 ∧ (A ∪ B).card = 5 ∧
+        Erdos827.OnCircleOfRadius A r ∧ Erdos827.OnCircleOfRadius B r := by
+  classical
+  let bit (b : Bool) : Fin 2 := if b then 1 else 0
+  have bit_injective : Function.Injective bit := by
+    intro a b h
+    cases a <;> cases b <;> simp [bit] at h ⊢
+  let label (u : Fin 3 × Bool) := p (e u.1 (bit u.2))
+  have label_injective : Function.Injective label := by
+    intro u v h
+    have eq : (u.1, bit u.2) = (v.1, bit v.2) := indexed.1 (inj h)
+    exact Prod.ext (congrArg Prod.fst eq) (bit_injective (congrArg Prod.snd eq))
+  have in_six (a : SignChoice) : transversal label a ⊆ Finset.univ.image p := by
+    intro x hx
+    obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hx
+    exact Finset.mem_image.mpr ⟨e i (bit (a i)), Finset.mem_univ _, rfl⟩
+  have on_circle (a : SignChoice) : Erdos827.OnCircleOfRadius (transversal label a) r := by
+    have indices : (Finset.univ : Finset (Fin 3)) = {0, 1, 2} := by decide
+    simpa [transversal, indices, label] using circles (bit (a 0)) (bit (a 1)) (bit (a 2))
+  refine ⟨witnesses label, witnesses_card label_injective, ?_⟩
+  intro w hw
+  obtain ⟨v, hv, hw₀⟩ := Finset.mem_image.mp hw
+  let A := transversal label v.1
+  let B := transversal label v.2
+  have hA := transversal_card label_injective v.1
+  have hB := transversal_card label_injective v.2
+  have hi : (A ∩ B).card = 1 :=
+    (inter_transversals_card label_injective v.1 v.2).trans ((Finset.mem_filter.mp hv).2).1
+  have hu : (A ∪ B).card = 5 := by
+    change A.card = 3 at hA
+    change B.card = 3 at hB
+    have balance := Finset.card_union_add_card_inter A B
+    omega
+  exact ⟨A, B, hw₀.symm, in_six v.1, in_six v.2, hA, hB, hi, hu,
+    on_circle v.1, on_circle v.2⟩
 
 end Erdos827RadiusBridge
 
@@ -470,3 +545,5 @@ end Erdos827RadiusBridge
 #print axioms Erdos827RadiusBridge.metric_octahedral_families
 #print axioms Erdos827RadiusBridge.metric_central_six
 #print axioms Erdos827RadiusBridge.classify_metric_complete_six
+#print axioms Erdos827RadiusBridge.metric_midpoint_free
+#print axioms Erdos827RadiusBridge.metric_octahedral_witnesses

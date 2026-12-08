@@ -12,12 +12,32 @@ def declaration(source: str, name: str) -> str:
 
 
 def main() -> None:
-    problem_path, archive_path, output_path = map(Path, sys.argv[1:])
+    problem_path, triplewise_path, plane_path, archive_path, output_path = map(
+        Path, sys.argv[1:]
+    )
     problem = problem_path.read_text(encoding="utf-8")
+    triplewise = triplewise_path.read_text(encoding="utf-8")
+    plane = plane_path.read_text(encoding="utf-8")
+    triplewise_start = triplewise.index("\nprotected def Triplewise ") + 1
+    triplewise_def = triplewise[triplewise_start:].split("\n\n", 1)[0]
     metric = [
         "import Mathlib",
         "open scoped Classical",
         'local notation "ℝ²" => EuclideanSpace ℝ (Fin 2)',
+        "namespace Set",
+        "variable {α : Type*}",
+        triplewise_def,
+        "end Set",
+        "namespace EuclideanGeometry",
+        "section",
+        "variable {V P : Type*}",
+        "variable [NormedAddCommGroup V] [InnerProductSpace ℝ V] [MetricSpace P]"
+        " [NormedAddTorsor V P]",
+        declaration(plane, "NonTrilinear"),
+        "end",
+        declaration(plane, "NoFourConcyclic"),
+        declaration(plane, "InGeneralPosition"),
+        "end EuclideanGeometry",
         "namespace Erdos827",
         declaration(problem, "OnCircleOfRadius"),
         declaration(problem, "HasDistinctCircumradii"),

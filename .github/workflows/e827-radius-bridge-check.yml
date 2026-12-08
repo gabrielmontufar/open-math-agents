@@ -42,12 +42,22 @@ jobs:
           set -euo pipefail
           src="$GITHUB_WORKSPACE/validation/e827-radius-bridge"
           archive="$RUNNER_TEMP/principia-src.tar.gz"
-          pinned=/mnt/oma-e827-radius/fc/FormalConjectures/ErdosProblems/827.lean
+          fc=/mnt/oma-e827-radius/fc
+          pinned="$fc/FormalConjectures/ErdosProblems/827.lean"
+          triplewise="$fc/FormalConjecturesForMathlib/Data/Set/Triplewise.lean"
+          plane="$fc/FormalConjecturesForMathlib/Geometry/Euclidean.lean"
           test "$(git hash-object --no-filters "$pinned")" = d584be1ac4aba727d5bca08c2136e30c3f60a3ef
+          test "$(git hash-object --no-filters "$triplewise")" = 2740d1811fd8942bde932526c39172322336da75
+          test "$(git hash-object --no-filters "$plane")" = 928880b71b4fee557a0833ec35e08990cc734bb8
           curl -fsSL --retry 3 --retry-max-time 60 \
             'https://computoergosum.com/en/principia/lean/principia-src.tar.gz' -o "$archive"
           printf '%s  %s\n' '131d8da3426838ca717991bf642551ee8fa5e2656c4952fb1babf050bd175c1b' "$archive" | sha256sum -c -
-          python3 "$src/extract_radius_definitions.py" "$pinned" "$archive" "$src"
+          python3 "$src/extract_radius_definitions.py" "$pinned" "$triplewise" "$plane" "$archive" "$src"
+          incidence="$src/Erdos827OctahedralIncidence.lean"
+          curl -fsSL --retry 3 --retry-max-time 60 \
+            'https://raw.githubusercontent.com/gabrielmontufar/open-math-agents/5227abf1d5fc8967db4ce29c22f2a4181ae7a182/validation/e827-octahedral-incidence/Erdos827OctahedralIncidence.lean' \
+            -o "$incidence"
+          test "$(git hash-object --no-filters "$incidence")" = bd287750f25b54ab16f2df51c8788f4525b43759
       - name: Check the coordinate bridge and its axioms
         shell: bash
         run: |
@@ -59,13 +69,13 @@ jobs:
             ulimit -c 0
             src="$1"
             export LEAN_PATH="$src:$LEAN_PATH"
-            for module in RadiusProblemDefinitions RadiusPrincipiaDefinitions; do
+            for module in RadiusProblemDefinitions RadiusPrincipiaDefinitions Erdos827OctahedralIncidence; do
               lean -DautoImplicit=false -j 1 -M 11000 --root="$src" \
                 -o "$src/$module.olean" "$src/$module.lean"
             done
             lean -DautoImplicit=false -j 1 -M 11000 --root="$src" "$src/Erdos827RadiusBridge.lean"
           ' -- "$src" | tee "$RUNNER_TEMP/e827-radius-axioms.txt"
-          for name in on_circle_triangle_iff common_circle_of_common_squared_radius four_distinct_iff collinear_of_cross_zero det4_zero_iff_four_on_circle general_position_coords every_quadruple_repeats_coords metric_octahedral_families metric_central_six classify_metric_complete_six; do
+          for name in on_circle_triangle_iff common_circle_of_common_squared_radius four_distinct_iff collinear_of_cross_zero det4_zero_iff_four_on_circle general_position_coords every_quadruple_repeats_coords metric_octahedral_families metric_central_six classify_metric_complete_six metric_midpoint_free metric_octahedral_witnesses; do
             line="$(grep -F "'Erdos827RadiusBridge.$name'" "$RUNNER_TEMP/e827-radius-axioms.txt")"
             remainder="$(printf '%s\n' "$line" | sed -E "s/^'[^']+' depends on axioms: \[//; s/\]$//; s/(propext|Classical\.choice|Quot\.sound|,| )//g")"
             [[ -z "$remainder" || "$line" == *"does not depend on any axioms" ]]
