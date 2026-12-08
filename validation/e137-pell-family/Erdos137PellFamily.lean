@@ -16,7 +16,12 @@ theorem map_trace {R S : Type} [Ring R] [Ring S] (f : R →+* S) (a : R) :
   | n + 2 => by
     change f (2 * a * trace a (n + 1) - trace a n) =
       2 * f a * trace (f a) (n + 1) - trace (f a) n
-    simp [map_trace f a (n + 1), map_trace f a n]
+    have htwo : f (2 : R) = (2 : S) := by
+      calc
+        f (2 : R) = f (1 + 1 : R) := congrArg f (one_add_one_eq_two.symm)
+        _ = f 1 + f 1 := map_add f 1 1
+        _ = 2 := by rw [map_one, one_add_one_eq_two]
+    simp [htwo, map_trace f a (n + 1), map_trace f a n]
 
 theorem shift_period {R : Type} [Ring R] (a : R) (p : Nat)
     (h0 : trace a p = 1) (h1 : trace a (p + 1) = a) :

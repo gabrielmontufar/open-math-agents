@@ -22,7 +22,7 @@ Si \(4\mid j\), sea \(s=T_{j/4}(A)\ge2\). Aplicar dos veces la identidad \(T_{2i
 \[
 X=8s^2-3,\qquad Y=4sy
 \]
-da un punto integral en \(Y^2=X^3+X^2-3X+9\). En el modelo de coeficientes \([0,1,0,-3,9]\), la tabla de Cremona registra las abscisas integrales \(-3,0,3,5,72\) bajo la etiqueta 768g1. Se tiene \(X\ge29\) y \(X\equiv5\bmod8\), propiedades incompatibles con esas cinco abscisas. Esta exclusión usa la lista completa de abscisas, como en la nota 895907. [Registro de Cremona](https://github.com/JohnCremona/ecdata/blob/6fedd3ab463a70e52061ebc0b04832ad19fd2e01/intpts/intpts.00000-09999#L3680)
+da un punto integral en \(Y^2=X^3+X^2-3X+9\). En el modelo de coeficientes \([0,1,0,-3,9]\), la tabla de Cremona registra las abscisas integrales \(-3,0,3,5,72\) bajo la etiqueta 768g1. La ficha LMFDB 768.f2 confirma el mismo modelo y las mismas abscisas. Se tiene \(X\ge29\) y \(X\equiv5\bmod8\), propiedades incompatibles con esas cinco abscisas. Esta exclusión usa la lista completa de abscisas, como en la nota 895907. [Registro de Cremona](https://github.com/JohnCremona/ecdata/blob/6fedd3ab463a70e52061ebc0b04832ad19fd2e01/intpts/intpts.00000-09999#L3680) · [Ficha LMFDB](https://www.lmfdb.org/EllipticCurve/Q/768/f/2)
 
 ## Infinitud de la familia
 
