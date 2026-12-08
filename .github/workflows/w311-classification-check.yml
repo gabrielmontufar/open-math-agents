@@ -1,0 +1,111 @@
+name: Verify the extremal 113-point colorings
+on:
+  push:
+    branches: [codex/w311-coloring-classification-20261208]
+permissions:
+  contents: read
+jobs:
+  check:
+    if: github.repository == 'gabrielmontufar/open-math-agents'
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: validation/w311-coloring-classification
+      - name: Set up the pinned Lean and Mathlib versions
+        shell: bash
+        run: |
+          set -euo pipefail
+          work=/mnt/oma-w311
+          sudo install -d -o "$(id -u)" -g "$(id -g)" "$work"
+          git init -q "$work/fc"
+          git -C "$work/fc" remote add origin https://github.com/google-deepmind/formal-conjectures.git
+          git -C "$work/fc" fetch -q --depth=1 origin 9097e2f90e66d2f6244209cb1c07f7120d17ec53
+          git -C "$work/fc" checkout -q --detach FETCH_HEAD
+          cd "$work/fc"
+          [[ "$(<lean-toolchain)" == leanprover/lean4:v4.33.1 ]]
+          mathlib="$(python3 -c 'import json; print(next(p["rev"] for p in json.load(open("lake-manifest.json"))["packages"] if p["name"] == "mathlib"))')"
+          [[ "$mathlib" == 0df444a360eaa60ab8c11dca51a86af692955474 ]]
+          curl -fsSL --retry 3 --retry-max-time 60 \
+            'https://releases.lean-lang.org/lean4/v4.33.1/lean-4.33.1-linux.tar.zst' \
+            -o "$work/lean.tar.zst"
+          mkdir "$work/lean"
+          tar --zstd -xf "$work/lean.tar.zst" --strip-components=1 -C "$work/lean"
+          rm "$work/lean.tar.zst"
+          export PATH="$work/lean/bin:$PATH"
+          printf '%s\n' "$work/lean/bin" >> "$GITHUB_PATH"
+          lean --version
+          lake exe cache get Mathlib
+      - name: Check the 30 coloring words in Lean
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -c 0
+          cd /mnt/oma-w311/fc
+          src="$GITHUB_WORKSPACE/validation/w311-coloring-classification"
+          log="$RUNNER_TEMP/w311-axioms.txt"
+          lake env lean -DautoImplicit=false -j 1 -M 11000 --root="$src" "$src/W311Colorings.lean" | tee "$log"
+          python3 - "$log" <<'PY'
+          import pathlib
+          import re
+          import sys
+
+          log = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
+          pattern = r"^'Green14\.([^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)$"
+          reports = dict(re.findall(pattern, log, re.MULTILINE))
+          expected = {
+              "listed_coloring_valid",
+              "coloring_words_length",
+              "coloring_words_distinct",
+              "coloring_words_red_histogram",
+          }
+          if reports.keys() != expected:
+              sys.exit("Missing or unexpected Lean axiom reports.")
+          allowed = {"propext", "Classical.choice", "Quot.sound"}
+          for name, report in sorted(reports.items()):
+              axioms = {item.strip() for item in report.split(",")} - {""}
+              if unknown := axioms - allowed:
+                  sys.exit(f"{name} uses unsupported axioms: {sorted(unknown)}")
+          print(f"Checked permitted axioms for {len(reports)} theorems.")
+          PY
+  completeness:
+    if: github.repository == 'gabrielmontufar/open-math-agents'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: validation/w311-coloring-classification
+      - name: Check that no unlisted coloring satisfies the progression clauses
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/w311-completeness"
+          src="$GITHUB_WORKSPACE/validation/w311-coloring-classification"
+          mkdir "$work"
+          cd "$work"
+          python3 "$src/vdw113_inputs.py" "$src/W311Colorings.lean" formula.cnf
+          gzip -cd "$src/w311-blocked-proof.drup.gz" > proof.drup
+          curl -fsSLO --retry 3 \
+            'https://raw.githubusercontent.com/marijnheule/drat-trim/2e3b2dc0ecf938addbd779d42877b6ed69d9a985/drat-trim.c'
+          gcc -O2 -std=gnu99 drat-trim.c -o drat-trim
+          ./drat-trim formula.cnf proof.drup -L proof.lrat > drat-trim.log || {
+            tail -n 25 drat-trim.log
+            exit 1
+          }
+          grep -Fx 's VERIFIED' drat-trim.log
+          test -s proof.lrat
+          wc -l proof.lrat
+          cake='https://raw.githubusercontent.com/tanyongkiam/cake_lpr/033aad53d1733bd4b8ca41cf6f1b5fb5d84f8de2'
+          curl -fsSLO --retry 3 "$cake/basis_ffi.c"
+          curl -fsSLO --retry 3 "$cake/cake_lpr.S"
+          printf '%s\n' \
+            'bd498883fdc0577d734a771fe8197c5ff571f2abdd769b8dc95d46818db5cbbc  basis_ffi.c' \
+            'd20ceae0d8fe973a03a1ba8db623b2594161721ab9091305ae60cd581dcc78f7  cake_lpr.S' \
+            | sha256sum -c -
+          gcc -O2 basis_ffi.c cake_lpr.S -o cake_lpr
+          ./cake_lpr --CML_HEAP_SIZE=1536 --CML_STACK_SIZE=256 formula.cnf proof.lrat | tee cake-lpr.log
+          grep -Fx 's VERIFIED UNSAT' cake-lpr.log
