@@ -46,9 +46,9 @@ jobs:
           cd /mnt/oma-erdos402-pivot/fc
           src="$GITHUB_WORKSPACE/validation/erdos402-comparable-pivot"
           log="$RUNNER_TEMP/erdos402-axioms.txt"
-          lake env lean -DautoImplicit=false -j 1 -M 11000 --root="$src" "$src/GrahamDivisibilityPivot.lean" | tee "$log"
-          for name in exists_quotient_ge_divisor_multiple_product graham_bound_of_comparable_pivot comparable_pivot_extreme_at_equality; do
+          lake env lean -DautoImplicit=false -Dpp.width=240 -j 1 -M 11000 --root="$src" "$src/GrahamDivisibilityPivot.lean" | tee "$log"
+          for name in exists_quotient_ge_divisor_multiple_product graham_bound_of_comparable_pivot comparable_pivot_extreme_at_equality normalized_equality_of_comparable_pivot; do
             line="$(grep -F "'Erdos402.$name'" "$log")"
             remainder="$(printf '%s\n' "$line" | sed -E "s/^'[^']+' depends on axioms: \[//; s/\]$//; s/(propext|Classical\.choice|Quot\.sound|,| )//g")"
-            [[ -z "$remainder" || "$line" == *"does not depend on any axioms" ]]
+            [[ "$line" == *"does not depend on any axioms" || ( "$line" == *"]" && -z "$remainder" ) ]]
           done
