@@ -1,4 +1,5 @@
 import OMAReductions.R_Erdos396_erdos_396_R2_H2_R1_H2_R1_H2_R4_H2_R2_H4_R1
+open Finset
 
 /-!
 # Proof of `Erdos396.erdos_396.R2.H2.R1.H2.R1.H2.R4.H2.R2.H4.R1.H1`
@@ -13,20 +14,20 @@ theorem OMA.solution : OMA.R_Erdos396_erdos_396_R2_H2_R1_H2_R1_H2_R4_H2_R2_H4_R1
   intro p d hp
   induction d with
   | zero =>
-    calc ((Finset.range (p ^ 0)).filter
-            (fun c => ∀ r ∈ Finset.range 0, 2 * ((c / p ^ r) % p) < p)).card
-        ≤ (Finset.range (p ^ 0)).card := Finset.card_filter_le _ _
+    calc ((range (p ^ 0)).filter
+            (fun c => ∀ r ∈ range 0, 2 * ((c / p ^ r) % p) < p)).card
+        ≤ (range (p ^ 0)).card := card_filter_le _ _
       _ = ((p + 1) / 2) ^ 0 := by simp
   | succ d ih =>
-    let Sd := (Finset.range (p ^ d)).filter
-      (fun c => ∀ r ∈ Finset.range d, 2 * ((c / p ^ r) % p) < p)
-    let Sd1 := (Finset.range (p ^ (d + 1))).filter
-      (fun c => ∀ r ∈ Finset.range (d + 1), 2 * ((c / p ^ r) % p) < p)
-    have hcard : Sd1.card ≤ (Sd ×ˢ Finset.range ((p + 1) / 2)).card := by
-      refine Finset.card_le_card_of_injOn (fun c => (c / p, c % p)) ?_ ?_
+    let Sd := (range (p ^ d)).filter
+      (fun c => ∀ r ∈ range d, 2 * ((c / p ^ r) % p) < p)
+    let Sd1 := (range (p ^ (d + 1))).filter
+      (fun c => ∀ r ∈ range (d + 1), 2 * ((c / p ^ r) % p) < p)
+    have hcard : Sd1.card ≤ (Sd ×ˢ range ((p + 1) / 2)).card := by
+      refine card_le_card_of_injOn (fun c => (c / p, c % p)) ?_ ?_
       · intro c hc
-        simp only [Sd1, Sd, Finset.mem_coe, Finset.mem_product, Finset.mem_filter,
-          Finset.mem_range] at hc ⊢
+        simp only [Sd1, Sd, mem_coe, mem_product, mem_filter,
+          mem_range] at hc ⊢
         rcases hc with ⟨hclt, hcond⟩
         refine ⟨⟨?_, ?_⟩, ?_⟩
         · rw [pow_succ'] at hclt
@@ -46,8 +47,8 @@ theorem OMA.solution : OMA.R_Erdos396_erdos_396_R2_H2_R1_H2_R1_H2_R4_H2_R2_H4_R1
         rw [← Nat.div_add_mod c₁ p, ← Nat.div_add_mod c₂ p, hq, hr]
     have ih' : Sd.card ≤ ((p + 1) / 2) ^ d := by convert ih
     have hres : Sd1.card ≤ ((p + 1) / 2) ^ (d + 1) := by
-      calc Sd1.card ≤ (Sd ×ˢ Finset.range ((p + 1) / 2)).card := hcard
-        _ = Sd.card * ((p + 1) / 2) := by rw [Finset.card_product, Finset.card_range]
+      calc Sd1.card ≤ (Sd ×ˢ range ((p + 1) / 2)).card := hcard
+        _ = Sd.card * ((p + 1) / 2) := by rw [card_product, card_range]
         _ ≤ ((p + 1) / 2) ^ d * ((p + 1) / 2) := Nat.mul_le_mul_right _ ih'
         _ = ((p + 1) / 2) ^ (d + 1) := (pow_succ _ _).symm
     convert hres

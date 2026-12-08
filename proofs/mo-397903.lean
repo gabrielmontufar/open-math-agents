@@ -1,5 +1,6 @@
 import OMAStatements.S_mo_397903
 import Mathlib
+open intervalIntegral
 open OMA.S_mo_397903 Set
 open scoped Interval
 theorem OMA.solution : type_of% @OMA.S_mo_397903.main := by
@@ -11,7 +12,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_397903.main := by
  have cv (s : ℝ) : Continuous (V F s) := hv.comp (Continuous.prodMk_right s)
  have cg : Continuous g := by dsimp [g]; fun_prop
  have hi (s) (hs : s ∈ Icc a b) : (∫ t in (0:ℝ)..1, g t) ≤ ∫ t in (0:ℝ)..1, J F s t := by
-  apply intervalIntegral.integral_mono_on (by norm_num) (cg.intervalIntegrable _ _) ((cj.comp (Continuous.prodMk_right s)).intervalIntegrable _ _)
+  apply integral_mono_on (by norm_num) (cg.intervalIntegrable _ _) ((cj.comp (Continuous.prodMk_right s)).intervalIntegrable _ _)
   intro t ht
   obtain ⟨h1,h2⟩ := hang s hs t ht
   have h3 := (abs_le.mp (hrate a ⟨le_rfl,hab.le⟩ s hs t ht)).2
@@ -24,12 +25,12 @@ theorem OMA.solution : type_of% @OMA.S_mo_397903.main := by
   apply le_trans _ (Real.le_sqrt_of_sq_le (x := q*‖U F s t‖*‖V F s t‖) (by nlinarith only [h2]))
   have hz := mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left h1 hq.le) (norm_nonneg (V F s t))
   linarith
- have hj := intervalIntegral.continuous_parametric_intervalIntegral_of_continuous' cj 0 1 (μ := MeasureTheory.volume)
- have hh := intervalIntegral.integral_mono_on (μ := MeasureTheory.volume) hab.le (continuous_const.intervalIntegrable a b) (hj.intervalIntegrable a b) hi
- rw [intervalIntegral.integral_const] at hh
+ have hj := continuous_parametric_intervalIntegral_of_continuous' cj 0 1 (μ := MeasureTheory.volume)
+ have hh := integral_mono_on (μ := MeasureTheory.volume) hab.le (continuous_const.intervalIntegrable a b) (hj.intervalIntegrable a b) hi
+ rw [integral_const] at hh
  simp only [smul_eq_mul] at hh
  change (b-a)* (∫ t in (0:ℝ)..1, m*q*(‖V F a t‖ + ‖V F b t‖ - K*(b-a))/2) ≤ area F a b at hh
- rw [intervalIntegral.integral_div, intervalIntegral.integral_const_mul, intervalIntegral.integral_sub, intervalIntegral.integral_add, intervalIntegral.integral_const] at hh
+ rw [integral_div, integral_const_mul, integral_sub, integral_add, integral_const] at hh
  · simp only [sub_zero, smul_eq_mul, one_mul] at hh
    unfold L
    linarith
