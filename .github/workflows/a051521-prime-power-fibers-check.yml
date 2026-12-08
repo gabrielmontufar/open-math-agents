@@ -38,7 +38,7 @@ jobs:
           printf '%s\n' "$work/lean/bin" >> "$GITHUB_PATH"
           lean --version
           lake exe cache get Mathlib
-      - name: Check the prime-power transport and its axioms
+      - name: Check the prime-power transport, search bound, and axioms
         shell: bash
         run: |
           set -euo pipefail
@@ -47,8 +47,11 @@ jobs:
           src="$GITHUB_WORKSPACE/validation/a051521-prime-power-fibers"
           log="$RUNNER_TEMP/a051521-axioms.txt"
           lake env lean -DautoImplicit=false -j 1 -M 11000 --root="$src" "$src/DivisorFibers.lean" | tee "$log"
-          for name in solutions_mul_prime_pow solutions_ncard_mul_prime_pow multiplicity_occurs_unboundedly; do
+          for name in solutions_mul_prime_pow solutions_ncard_mul_prime_pow multiplicity_occurs_unboundedly divisor_count_cube_bound divisor_count_mul_le solution_index_bound; do
             line="$(grep -F "'OMA.S_mo_467751.$name'" "$log")"
             remainder="$(printf '%s\n' "$line" | sed -E "s/^'[^']+' depends on axioms: \[//; s/\]$//; s/(propext|Classical\.choice|Quot\.sound|,| )//g")"
             [[ -z "$remainder" || "$line" == *"does not depend on any axioms" ]]
           done
+      - name: Recompute the thirteen integer counts
+        shell: bash
+        run: python3 validation/a051521-prime-power-fibers/verify_divisor_fibers.py

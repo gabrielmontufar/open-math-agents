@@ -118,8 +118,184 @@ theorem multiplicity_occurs_unboundedly {c : ℕ} (hc : 2 ≤ c) (B : ℕ) :
     _ ≤ _ := mul_le_pow hp.two_le (by omega)
   exact ⟨p ^ (c - 1), by omega, by simpa [hc'] using h⟩
 
+open scoped BigOperators
+
+private def lowerDivisorWeight (p : ℕ) : ℕ :=
+  if p = 5 then 5 else if p = 7 then 7 else 1
+
+private def upperDivisorWeight (p : ℕ) : ℕ :=
+  if p = 2 then 8 else if p = 3 then 3 else if p = 5 ∨ p = 7 then 8 else 1
+
+private theorem cube_growth {p k e : ℕ} (hke : k ≤ e)
+    (hstart : (k + 2) ^ 3 ≤ p * (k + 1) ^ 3) : (e + 2) ^ 3 ≤ p * (e + 1) ^ 3 := by
+  have hmul : (e + 2) * (k + 1) ≤ (e + 1) * (k + 2) := by nlinarith
+  have hpos : 0 < (k + 1) ^ 3 := by positivity
+  apply le_of_mul_le_mul_right _ hpos
+  calc
+    (e + 2) ^ 3 * (k + 1) ^ 3 = ((e + 2) * (k + 1)) ^ 3 := by rw [mul_pow]
+    _ ≤ ((e + 1) * (k + 2)) ^ 3 := Nat.pow_le_pow_left hmul 3
+    _ = (e + 1) ^ 3 * (k + 2) ^ 3 := by rw [mul_pow]
+    _ ≤ (e + 1) ^ 3 * (p * (k + 1) ^ 3) := Nat.mul_le_mul_left _ hstart
+    _ = p * (e + 1) ^ 3 * (k + 1) ^ 3 := by ring
+
+private theorem weighted_cube_bound {p lo hi k : ℕ}
+    (hstart : (k + 2) ^ 3 ≤ p * (k + 1) ^ 3)
+    (hseed : ∀ e ≤ k, lo * (e + 1) ^ 3 ≤ hi * p ^ e)
+    (e : ℕ) : lo * (e + 1) ^ 3 ≤ hi * p ^ e := by
+  induction e with
+  | zero => exact hseed 0 (Nat.zero_le k)
+  | succ e ih =>
+    by_cases hs : e + 1 ≤ k
+    · exact hseed (e + 1) hs
+    · rw [pow_succ]
+      calc
+        lo * (e + 1 + 1) ^ 3 ≤ lo * (p * (e + 1) ^ 3) :=
+          Nat.mul_le_mul_left _ (cube_growth (by omega) hstart)
+        _ = p * (lo * (e + 1) ^ 3) := by ring
+        _ ≤ p * (hi * p ^ e) := Nat.mul_le_mul_left _ ih
+        _ = hi * (p ^ e * p) := by ring
+
+private theorem prime_pow_divisor_weight_bound {p : ℕ} (hp : p.Prime) (e : ℕ) :
+    lowerDivisorWeight p * (e + 1) ^ 3 ≤ upperDivisorWeight p * p ^ e := by
+  by_cases h2 : p = 2
+  · subst p
+    change 1 * (e + 1) ^ 3 ≤ 8 * 2 ^ e
+    exact weighted_cube_bound (k := 3) (by decide) (by intro j hj; interval_cases j <;> decide) e
+  by_cases h3 : p = 3
+  · subst p
+    change 1 * (e + 1) ^ 3 ≤ 3 * 3 ^ e
+    exact weighted_cube_bound (k := 2) (by decide) (by intro j hj; interval_cases j <;> decide) e
+  by_cases h5 : p = 5
+  · subst p
+    change 5 * (e + 1) ^ 3 ≤ 8 * 5 ^ e
+    exact weighted_cube_bound (k := 1) (by decide) (by intro j hj; interval_cases j <;> decide) e
+  by_cases h7 : p = 7
+  · subst p
+    change 7 * (e + 1) ^ 3 ≤ 8 * 7 ^ e
+    exact weighted_cube_bound (k := 1) (by decide) (by intro j hj; interval_cases j <;> decide) e
+  have h8 : 8 ≤ p := by
+    by_contra! h
+    have hp2 := hp.two_le
+    interval_cases p <;> first | contradiction | norm_num at hp
+  have hpow : (e + 1) ^ 3 ≤ p ^ e := calc
+    (e + 1) ^ 3 ≤ ((2 : ℕ) ^ e) ^ 3 := Nat.pow_le_pow_left (succ_le_pow (by decide) e) 3
+    _ = ((2 : ℕ) ^ 3) ^ e := by rw [← pow_mul, ← pow_mul, Nat.mul_comm e 3]
+    _ ≤ p ^ e := Nat.pow_le_pow_left h8 e
+  simpa [lowerDivisorWeight, upperDivisorWeight, h2, h3, h5, h7] using hpow
+
+private theorem factorization_eq_zero_of_not_mem {n p : ℕ} (h : p ∉ n.primeFactors) :
+    n.factorization p = 0 := by
+  have h' : p ∉ n.factorization.support := by simpa only [Nat.support_factorization] using h
+  simpa only [Finsupp.mem_support_iff, not_ne_iff] using h'
+
+private theorem card_divisors_on_superset {n : ℕ} (hn : n ≠ 0) {s : Finset ℕ}
+    (hsub : n.primeFactors ⊆ s) :
+    (∏ p ∈ s, (n.factorization p + 1)) = n.divisors.card := by
+  rw [Nat.card_divisors hn]
+  symm
+  apply Finset.prod_subset hsub
+  intro p _ hp
+  simp [factorization_eq_zero_of_not_mem hp]
+
+/-- A cubic bound for the divisor count with a rational explicit constant. -/
+theorem divisor_count_cube_bound {n : ℕ} (hn : n ≠ 0) :
+    35 * n.divisors.card ^ 3 ≤ 1536 * n := by
+  let small : Finset ℕ := {2, 3, 5, 7}
+  let s := n.primeFactors ∪ small
+  have hlower : (∏ p ∈ s, lowerDivisorWeight p) = 35 := by
+    calc
+      _ = ∏ p ∈ small, lowerDivisorWeight p :=
+        (Finset.prod_subset (Finset.subset_union_right : small ⊆ s) (by
+          intro p _ hp
+          have hh : p ≠ 2 ∧ p ≠ 3 ∧ p ≠ 5 ∧ p ≠ 7 := by simpa [small] using hp
+          simp [lowerDivisorWeight, hh.2.2.1, hh.2.2.2])).symm
+      _ = 35 := by decide
+  have hupper : (∏ p ∈ s, upperDivisorWeight p) = 1536 := by
+    calc
+      _ = ∏ p ∈ small, upperDivisorWeight p :=
+        (Finset.prod_subset (Finset.subset_union_right : small ⊆ s) (by
+          intro p _ hp
+          have hh : p ≠ 2 ∧ p ≠ 3 ∧ p ≠ 5 ∧ p ≠ 7 := by simpa [small] using hp
+          simp [upperDivisorWeight, hh.1, hh.2.1, hh.2.2.1, hh.2.2.2])).symm
+      _ = 1536 := by decide
+  have hfactor : (∏ p ∈ s, p ^ n.factorization p) = n := by
+    calc
+      _ = ∏ p ∈ n.primeFactors, p ^ n.factorization p :=
+        (Finset.prod_subset (Finset.subset_union_left : n.primeFactors ⊆ s) (by
+          intro p _ hp
+          simp [factorization_eq_zero_of_not_mem hp])).symm
+      _ = n := Nat.prod_primeFactors_pow_factorization hn
+  have hcard := card_divisors_on_superset hn (Finset.subset_union_left : n.primeFactors ⊆ s)
+  have hprime (p : ℕ) (hp : p ∈ s) : p.Prime := by
+    rcases Finset.mem_union.mp hp with hp | hp
+    · exact Nat.prime_of_mem_primeFactors hp
+    · simp [small] at hp
+      rcases hp with rfl | rfl | rfl | rfl <;> decide
+  have hle : (∏ p ∈ s, lowerDivisorWeight p * (n.factorization p + 1) ^ 3) ≤
+      ∏ p ∈ s, upperDivisorWeight p * p ^ n.factorization p :=
+    Finset.prod_le_prod' (fun p hp => prime_pow_divisor_weight_bound (hprime p hp) _)
+  simpa only [Finset.prod_mul_distrib, Finset.prod_pow, hlower, hupper, hcard, hfactor] using hle
+
+theorem divisor_count_mul_le {a b : ℕ} (ha : a ≠ 0) (hb : b ≠ 0) :
+    (a * b).divisors.card ≤ a.divisors.card * b.divisors.card := by
+  let s := (a * b).primeFactors ∪ a.primeFactors ∪ b.primeFactors
+  have habs : (a * b).primeFactors ⊆ s := Finset.subset_union_left.trans Finset.subset_union_left
+  have has : a.primeFactors ⊆ s := Finset.subset_union_right.trans Finset.subset_union_left
+  have hbs : b.primeFactors ⊆ s := Finset.subset_union_right
+  calc
+    (a * b).divisors.card = ∏ p ∈ s, ((a * b).factorization p + 1) :=
+      (card_divisors_on_superset (mul_ne_zero ha hb) habs).symm
+    _ ≤ ∏ p ∈ s, ((a.factorization p + 1) * (b.factorization p + 1)) := by
+      apply Finset.prod_le_prod'
+      intro p _
+      rw [Nat.factorization_mul ha hb, Finsupp.add_apply]
+      nlinarith [Nat.zero_le (a.factorization p * b.factorization p)]
+    _ = a.divisors.card * b.divisors.card := by
+      rw [Finset.prod_mul_distrib, card_divisors_on_superset ha has, card_divisors_on_superset hb hbs]
+
+/-- The finite index bound used in the exact integer verification of the witnesses. -/
+theorem solution_index_bound {c n : ℕ} (hn : n ∈ solutions c) :
+    35 * n.divisors.card ^ 2 ≤ 1536 * min c (c.divisors.card ^ 3) := by
+  obtain ⟨hnpos, hnrel⟩ := hn
+  let d := n.divisors.card
+  have heq : n = c * d := hnrel
+  have hcd : 0 < c * d := heq ▸ hnpos
+  have hc : c ≠ 0 := by intro h; simpa [h] using hcd
+  have hd : 0 < d := by
+    apply Nat.pos_of_ne_zero
+    intro h
+    simpa [h] using hcd
+  change 35 * d ^ 2 ≤ 1536 * min c (c.divisors.card ^ 3)
+  have hcube : 35 * d ^ 3 ≤ 1536 * n := divisor_count_cube_bound (ne_of_gt hnpos)
+  have hfirst : 35 * d ^ 2 ≤ 1536 * c := by
+    apply le_of_mul_le_mul_right _ hd
+    calc
+      35 * d ^ 2 * d = 35 * d ^ 3 := by ring
+      _ ≤ 1536 * n := hcube
+      _ = 1536 * c * d := by rw [heq, mul_assoc]
+  have hdiv : d ≤ c.divisors.card * d.divisors.card := by
+    calc
+      d = (c * d).divisors.card := congrArg (fun x : ℕ => x.divisors.card) heq
+      _ ≤ _ := divisor_count_mul_le hc (ne_of_gt hd)
+  have hsecond : 35 * d ^ 2 ≤ 1536 * c.divisors.card ^ 3 := by
+    apply le_of_mul_le_mul_right _ hd
+    calc
+      35 * d ^ 2 * d = 35 * d ^ 3 := by ring
+      _ ≤ 35 * (c.divisors.card * d.divisors.card) ^ 3 :=
+        Nat.mul_le_mul_left _ (Nat.pow_le_pow_left hdiv 3)
+      _ = c.divisors.card ^ 3 * (35 * d.divisors.card ^ 3) := by ring
+      _ ≤ c.divisors.card ^ 3 * (1536 * d) :=
+        Nat.mul_le_mul_left _ (divisor_count_cube_bound (ne_of_gt hd))
+      _ = 1536 * c.divisors.card ^ 3 * d := by ring
+  by_cases h : c ≤ c.divisors.card ^ 3
+  · simpa [min_eq_left h] using hfirst
+  · simpa [min_eq_right (Nat.le_of_not_ge h)] using hsecond
+
 end OMA.S_mo_467751
 
 #print axioms OMA.S_mo_467751.solutions_mul_prime_pow
 #print axioms OMA.S_mo_467751.solutions_ncard_mul_prime_pow
 #print axioms OMA.S_mo_467751.multiplicity_occurs_unboundedly
+#print axioms OMA.S_mo_467751.divisor_count_cube_bound
+#print axioms OMA.S_mo_467751.divisor_count_mul_le
+#print axioms OMA.S_mo_467751.solution_index_bound
