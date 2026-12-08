@@ -216,7 +216,8 @@ theorem collinear_of_cross_zero {a b c : Plane} (different : a ≠ b)
     by_cases nonzero : b 0 - a 0 ≠ 0
     · refine ⟨(c 0 - a 0) / (b 0 - a 0), ?_, ?_⟩
       · field_simp
-      · field_simp <;> nlinarith only [determinant]
+      · field_simp
+        nlinarith only [determinant]
     · have zero_x : b 0 - a 0 = 0 := not_ne_iff.mp nonzero
       have nonzero_y : b 1 - a 1 ≠ 0 := by
         intro zero_y
@@ -396,8 +397,9 @@ theorem general_position_coords {N : ℕ} (p : Fin N → Plane)
     refine ⟨⟨o, r⟩, ?_⟩
     intro a ha
     change dist a o = r
+    have in_finset : a ∈ fourPoints select := ha
     apply ho a
-    simpa only [select, fourPoints_select] using ha
+    simpa only [select, fourPoints_select] using in_finset
 
 theorem every_quadruple_repeats_coords {N : ℕ} (p : Fin N → Plane)
     (inj : Function.Injective p)
@@ -478,10 +480,13 @@ theorem metric_midpoint_free (S : Finset Plane)
   refine ⟨a, b - a, ?_⟩
   intro p hp
   simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hp
-  rcases hp with rfl | rfl | rfl
-  · exact ⟨0, by simp⟩
-  · exact ⟨1, by simp [vadd_eq_add]⟩
-  · refine ⟨2, ?_⟩
+  rcases hp with hp | hp | hp
+  · subst p
+    exact ⟨0, by simp⟩
+  · subst p
+    exact ⟨1, by simp [vadd_eq_add]⟩
+  · subst p
+    refine ⟨2, ?_⟩
     rw [two_smul, vadd_eq_add]
     calc
       c = (a + c) - a := by abel
@@ -508,7 +513,9 @@ theorem metric_octahedral_witnesses {p : Fin 6 → Plane} (inj : Function.Inject
   have label_injective : Function.Injective label := by
     intro u v h
     have eq : (u.1, bit u.2) = (v.1, bit v.2) := indexed.1 (inj h)
-    exact Prod.ext (congrArg Prod.fst eq) (bit_injective (congrArg Prod.snd eq))
+    have same_first : u.1 = v.1 := congrArg (Prod.fst : Fin 3 × Fin 2 → Fin 3) eq
+    have same_bit : bit u.2 = bit v.2 := congrArg (Prod.snd : Fin 3 × Fin 2 → Fin 2) eq
+    exact Prod.ext same_first (bit_injective same_bit)
   have in_six (a : SignChoice) : transversal label a ⊆ Finset.univ.image p := by
     intro x hx
     obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hx
