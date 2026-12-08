@@ -47,7 +47,7 @@ jobs:
           src="$GITHUB_WORKSPACE/validation/a309890-ternary-ones"
           log="$RUNNER_TEMP/a309890-axioms.txt"
           lake env lean -DautoImplicit=false -j 1 -M 11000 --root="$src" "$src/GreedyProgressions.lean" | tee "$log"
-          for name in weak_one_iff weak_one_iff_ternary01 infinite_weak_ones; do
+          for name in weak_one_iff weak_one_iff_ternary01 infinite_weak_ones infinite_original_ones_iff a_ninety decreasing_blocker_ninety weak_ninety; do
             line="$(grep -F "'OMA.S_mo_338415.$name'" "$log")"
             remainder="$(printf '%s\n' "$line" | sed -E "s/^'[^']+' depends on axioms: \[//; s/\]$//; s/(propext|Classical\.choice|Quot\.sound|,| )//g")"
             [[ -z "$remainder" || "$line" == *"does not depend on any axioms" ]]

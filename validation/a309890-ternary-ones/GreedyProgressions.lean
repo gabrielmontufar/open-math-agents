@@ -34,6 +34,7 @@ private def weakCandidates (n : ℕ) : Set ℕ :=
 
 private theorem weak_eq_sInf (n : ℕ) : weak n = sInf (weakCandidates n) := by
   rw [weak]
+  rfl
 
 private theorem weakCandidates_nonempty (n : ℕ) : (weakCandidates n).Nonempty := by
   obtain ⟨m, hm, hbig⟩ := exists_large_candidate weak n
@@ -105,6 +106,13 @@ private theorem ternary01_no_nonconstant_ap (n : ℕ) :
     have him := hi'.1
     have hjm := hj'.1
     have hnm := hn'.1
+    have hmod : (i % 3 + n % 3) % 3 = (2 * (j % 3)) % 3 := calc
+      _ = (i + n) % 3 := (Nat.add_mod i n 3).symm
+      _ = (2 * j) % 3 := congrArg (fun t : ℕ => t % 3) hap
+      _ = _ := by simpa only [show 2 % 3 = 2 by decide] using Nat.mul_mod 2 j 3
+    have hsum : i % 3 + n % 3 = 2 * (j % 3) := by
+      simpa only [Nat.mod_eq_of_lt (by omega : i % 3 + n % 3 < 3),
+        Nat.mod_eq_of_lt (by omega : 2 * (j % 3) < 3)] using hmod
     constructor <;> omega
   obtain ⟨hijq, hjnq⟩ := ih (n / 3) (by omega) (i / 3) (j / 3)
     (by omega) (by omega) (by omega) hi'.2 hj'.2 hn'.2
@@ -193,8 +201,167 @@ theorem infinite_weak_ones : {n : ℕ | weak n = 1}.Infinite := by
   rw [pow_succ]
   omega
 
+private def originalCandidates (n : ℕ) : Set ℕ :=
+  {m : ℕ | 0 < m ∧ ∀ k : Fin (n / 2), (m : ℤ) - a (n - (k + 1)) ≠
+      (a (n - (k + 1)) : ℤ) - a (n - 2 * (k + 1))}
+
+private theorem a_eq_sInf (n : ℕ) : a n = sInf (originalCandidates n) := by
+  rw [a]
+  rfl
+
+private theorem originalCandidates_nonempty (n : ℕ) : (originalCandidates n).Nonempty := by
+  obtain ⟨m, hm, hbig⟩ := exists_large_candidate a n
+  refine ⟨m, hm, ?_⟩
+  intro k hk
+  have h := hbig k
+  omega
+
+private theorem a_mem (n : ℕ) : a n ∈ originalCandidates n := by
+  rw [a_eq_sInf]
+  exact Nat.sInf_mem (originalCandidates_nonempty n)
+
+private theorem a_pos (n : ℕ) : 0 < a n := (a_mem n).1
+
+/-- Two previous values in a nonconstant decreasing progression that would end at 1. -/
+def DecreasingBlocker (n : ℕ) : Prop :=
+  ∃ k : Fin (n / 2), 1 < a (n - (k + 1)) ∧
+    a (n - 2 * (k + 1)) + 1 = 2 * a (n - (k + 1))
+
+theorem a_one_iff (n : ℕ) : a n = 1 ↔
+    (∀ k : Fin (n / 2), ¬ (a (n - 2 * (k + 1)) = 1 ∧ a (n - (k + 1)) = 1)) ∧
+    ¬ DecreasingBlocker n := by
+  constructor
+  · intro hn
+    refine ⟨?_, ?_⟩
+    · intro k hk
+      apply (a_mem n).2 k
+      simp [hn, hk.1, hk.2]
+    · rintro ⟨k, _, hk⟩
+      apply (a_mem n).2 k
+      rw [hn]
+      omega
+  · rintro ⟨hconstant, hdecreasing⟩
+    have hmem : 1 ∈ originalCandidates n := by
+      refine ⟨by decide, ?_⟩
+      intro k hk
+      have hpos := a_pos (n - (k + 1))
+      by_cases hone : a (n - (k + 1)) = 1
+      · exact hconstant k ⟨by omega, hone⟩
+      · exact hdecreasing ⟨k, by omega, by omega⟩
+    have hle : a n ≤ 1 := by
+      rw [a_eq_sInf]
+      exact Nat.sInf_le hmem
+    exact Nat.le_antisymm hle (a_pos n)
+
+private theorem eventually_decreasing_blocker_of_finite_ones
+    (hfin : {n : ℕ | a n = 1}.Finite) : ∃ N, ∀ n ≥ N, DecreasingBlocker n := by
+  obtain ⟨B, hB⟩ := hfin.bddAbove
+  refine ⟨2 * B + 1, ?_⟩
+  intro n hn
+  by_contra hdec
+  have ha : a n = 1 := by
+    apply (a_one_iff n).mpr
+    refine ⟨?_, hdec⟩
+    intro k hk
+    have hmid : n - (k + 1) ≤ B := hB hk.2
+    have hlt := k.isLt
+    omega
+  have hnB : n ≤ B := hB ha
+  omega
+
+/-- The infinitude question is equivalent to arbitrarily late indices with no
+    nonconstant decreasing progression blocking 1. -/
+theorem infinite_original_ones_iff :
+    {n : ℕ | a n = 1}.Infinite ↔
+      ∀ N : ℕ, ∃ n : ℕ, N ≤ n ∧ ¬ DecreasingBlocker n := by
+  constructor
+  · intro h N
+    by_contra hnone
+    apply h
+    apply (Set.finite_Iio N).subset
+    intro n hn
+    change n < N
+    exact lt_of_not_ge (fun hge => hnone ⟨n, hge, ((a_one_iff n).mp hn).2⟩)
+  · intro h hfin
+    obtain ⟨N, hN⟩ := eventually_decreasing_blocker_of_finite_ones hfin
+    obtain ⟨n, hn, hdec⟩ := h N
+    exact hdec (hN n hn)
+
+private def PrefixChecks (xs : Array ℕ) (n : ℕ) : Prop :=
+  0 < xs[n]! ∧
+    (∀ k : Fin (n / 2), (xs[n]! : ℤ) - xs[n - (k + 1)]! ≠
+      (xs[n - (k + 1)]! : ℤ) - xs[n - 2 * (k + 1)]!) ∧
+    ∀ m : Fin xs[n]!, 0 < m.val → ∃ k : Fin (n / 2),
+      (m.val : ℤ) - xs[n - (k + 1)]! =
+        (xs[n - (k + 1)]! : ℤ) - xs[n - 2 * (k + 1)]!
+
+private instance (xs : Array ℕ) (n : ℕ) : Decidable (PrefixChecks xs n) := by
+  unfold PrefixChecks
+  infer_instance
+
+private theorem checked_prefix_correct (xs : Array ℕ)
+    (hcheck : ∀ i : Fin xs.size, PrefixChecks xs i.val) :
+    ∀ n : ℕ, n < xs.size → xs[n]! = a n := by
+  intro n
+  refine Nat.strong_induction_on n ?_
+  intro n ih hn
+  obtain ⟨hpos, hallowed, hminimal⟩ := hcheck ⟨n, hn⟩
+  have hleft (k : Fin (n / 2)) : xs[n - 2 * (k + 1)]! = a (n - 2 * (k + 1)) := by
+    have hk := k.isLt
+    exact ih _ (by omega) (by omega)
+  have hmid (k : Fin (n / 2)) : xs[n - (k + 1)]! = a (n - (k + 1)) := by
+    have hk := k.isLt
+    exact ih _ (by omega) (by omega)
+  have hmem : xs[n]! ∈ originalCandidates n := by
+    refine ⟨hpos, ?_⟩
+    intro k
+    simpa only [hleft k, hmid k] using hallowed k
+  apply Nat.le_antisymm
+  · by_contra! hlt
+    let m : Fin xs[n]! := ⟨a n, hlt⟩
+    obtain ⟨k, hk⟩ := hminimal m (a_pos n)
+    exact (a_mem n).2 k (by simpa only [m, hmid k, hleft k] using hk)
+  · rw [a_eq_sInf]
+    exact Nat.sInf_le hmem
+
+private def first91 : Array ℕ :=
+  #[1, 1, 2, 1, 1, 2, 2, 4, 4, 1, 1, 2, 1, 1, 2, 2, 4, 4, 2, 4, 4, 5, 5, 8, 5, 5, 9, 1, 1, 2, 1, 1, 2, 2, 4, 4, 1, 1, 2, 1, 1, 2, 2, 4, 4, 2, 4, 4, 5, 5, 8, 5, 5, 9, 9, 4, 4, 5, 5, 10, 5, 5, 10, 2, 10, 13, 11, 10, 8, 11, 13, 10, 12, 10, 10, 12, 10, 11, 14, 20, 13, 1, 1, 2, 1, 1, 2, 2, 4, 4, 2]
+
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 4000000 in
+private theorem first91_checks : ∀ n : Fin first91.size, PrefixChecks first91 n.val := by
+  decide +kernel
+
+theorem a_ninety : a 90 = 2 := by
+  have h := checked_prefix_correct first91 first91_checks 90 (by decide)
+  exact h.symm.trans (by decide)
+
+theorem decreasing_blocker_ninety : DecreasingBlocker 90 := by
+  have hi : a 26 = 9 :=
+    (checked_prefix_correct first91 first91_checks 26 (by decide)).symm.trans (by decide)
+  have hj : a 58 = 5 :=
+    (checked_prefix_correct first91 first91_checks 58 (by decide)).symm.trans (by decide)
+  refine ⟨⟨31, by decide⟩, ?_, ?_⟩
+  · change 1 < a 58
+    norm_num [hj]
+  · change a 26 + 1 = 2 * a 58
+    norm_num [hi, hj]
+
+theorem weak_ninety : weak 90 = 1 := by
+  apply (weak_one_iff_ternary01 90).mpr
+  have h0 : ternary01 0 := by simp [ternary01]
+  have h1 : ternary01 1 := ternary01_append (d := 1) h0 (by decide)
+  have h3 : ternary01 3 := ternary01_append (d := 0) h1 (by decide)
+  have h10 : ternary01 10 := ternary01_append (d := 1) h3 (by decide)
+  have h30 : ternary01 30 := ternary01_append (d := 0) h10 (by decide)
+  exact ternary01_append (d := 0) h30 (by decide)
+
 end OMA.S_mo_338415
 
 #print axioms OMA.S_mo_338415.weak_one_iff
 #print axioms OMA.S_mo_338415.weak_one_iff_ternary01
 #print axioms OMA.S_mo_338415.infinite_weak_ones
+#print axioms OMA.S_mo_338415.infinite_original_ones_iff
+#print axioms OMA.S_mo_338415.a_ninety
+#print axioms OMA.S_mo_338415.decreasing_blocker_ninety
+#print axioms OMA.S_mo_338415.weak_ninety
