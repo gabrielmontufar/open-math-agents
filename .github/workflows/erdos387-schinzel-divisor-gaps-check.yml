@@ -1,0 +1,74 @@
+name: Check Schinzel's divisibility and growing gaps
+on:
+  push:
+    branches: [codex/erdos387-schinzel-divisor-gaps-20261208]
+permissions:
+  contents: read
+jobs:
+  check:
+    if: github.repository == 'gabrielmontufar/open-math-agents'
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: validation/erdos387-schinzel-divisor-gaps
+      - name: Set up the pinned Lean and Mathlib versions
+        shell: bash
+        run: |
+          set -euo pipefail
+          work=/mnt/oma-erdos387-schinzel
+          sudo install -d -o "$(id -u)" -g "$(id -g)" "$work"
+          git init -q "$work/fc"
+          git -C "$work/fc" remote add origin https://github.com/google-deepmind/formal-conjectures.git
+          git -C "$work/fc" fetch -q --depth=1 origin 9097e2f90e66d2f6244209cb1c07f7120d17ec53
+          git -C "$work/fc" checkout -q --detach FETCH_HEAD
+          cd "$work/fc"
+          [[ "$(<lean-toolchain)" == leanprover/lean4:v4.33.1 ]]
+          mathlib="$(python3 -c 'import json; print(next(p["rev"] for p in json.load(open("lake-manifest.json"))["packages"] if p["name"] == "mathlib"))')"
+          [[ "$mathlib" == 0df444a360eaa60ab8c11dca51a86af692955474 ]]
+          curl -fsSL --retry 3 --retry-max-time 60 \
+            'https://releases.lean-lang.org/lean4/v4.33.1/lean-4.33.1-linux.tar.zst' \
+            -o "$work/lean.tar.zst"
+          mkdir "$work/lean"
+          tar --zstd -xf "$work/lean.tar.zst" --strip-components=1 -C "$work/lean"
+          rm "$work/lean.tar.zst"
+          export PATH="$work/lean/bin:$PATH"
+          printf '%s\n' "$work/lean/bin" >> "$GITHUB_PATH"
+          lean --version
+          lake exe cache get Mathlib
+      - name: Check the divisibility and gap theorems
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -c 0
+          cd /mnt/oma-erdos387-schinzel/fc
+          src="$GITHUB_WORKSPACE/validation/erdos387-schinzel-divisor-gaps"
+          log="$RUNNER_TEMP/erdos387-axioms.txt"
+          lake env lean -DautoImplicit=false -j 1 -M 11000 --root="$src" "$src/SchinzelDivisorGaps.lean" | tee "$log"
+          python3 - "$log" <<'PY'
+          import pathlib
+          import re
+          import sys
+
+          log = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
+          pattern = r"^'Erdos387\.([^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)$"
+          reports = dict(re.findall(pattern, log, re.MULTILINE))
+          expected = {
+              "shifted_dvd_choose_iff_factorial",
+              "shifted_dvd_choose_modEq",
+              "schinzel_witness_iff_residue",
+              "not_dvd_choose_of_offset_pow_lt",
+              "schinzel_progression_gap",
+              "arbitrarily_wide_fixed_divisor_gap",
+          }
+          if reports.keys() != expected:
+              sys.exit("Missing or unexpected Lean axiom reports.")
+          allowed = {"propext", "Classical.choice", "Quot.sound"}
+          for name, report in sorted(reports.items()):
+              axioms = {item.strip() for item in report.split(",")} - {""}
+              if unknown := axioms - allowed:
+                  sys.exit(f"{name} uses unsupported axioms: {sorted(unknown)}")
+          print(f"Checked permitted axioms for {len(reports)} theorems.")
+          PY
