@@ -1,27 +1,28 @@
 import OMAStatements.S_mo_287565
 import Mathlib
+open Finset
 
 theorem OMA.solution : type_of% @OMA.S_mo_287565.main := by
   intro n hn G _ _ M x hD
   classical
-  set S : Finset (Fin n × Fin n) := (Finset.univ : Finset (Fin n)).offDiag with hS
-  set T : Finset G := (Finset.univ : Finset G).erase 0 with hT
+  set S : Finset (Fin n × Fin n) := (univ : Finset (Fin n)).offDiag with hS
+  set T : Finset G := (univ : Finset G).erase 0 with hT
   have hmaps : ∀ p ∈ S, (fun p : Fin n × Fin n => x p.2 - x p.1) p ∈ T := by
     intro p hp
-    simp only [hS, Finset.mem_offDiag] at hp
-    simp only [hT, Finset.mem_erase, Finset.mem_univ, and_true]
+    simp only [hS, mem_offDiag] at hp
+    simp only [hT, mem_erase, mem_univ, and_true]
     intro h
     exact hp.2.2 (x.injective (sub_eq_zero.mp h)).symm
   have hScard : S.card = n * (n - 1) := by
-    rw [hS, Finset.offDiag_card, Finset.card_univ, Fintype.card_fin]
+    rw [hS, offDiag_card, card_univ, Fintype.card_fin]
     rw [Nat.mul_sub_one]
   have hTcard : T.card = Fintype.card G - 1 := by
-    rw [hT, Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_univ]
+    rw [hT, card_erase_of_mem (mem_univ _), card_univ]
   have hcardG : n ≤ Fintype.card G := by
     simpa using Fintype.card_le_of_embedding x
   have hTpos : 0 < T.card := by rw [hTcard]; omega
-  have hTne : T.Nonempty := Finset.card_pos.mp hTpos
-  obtain ⟨t, htT, hle⟩ := Finset.exists_le_card_fiber_of_nsmul_le_card_of_maps_to hmaps hTne
+  have hTne : T.Nonempty := card_pos.mp hTpos
+  obtain ⟨t, htT, hle⟩ := exists_le_card_fiber_of_nsmul_le_card_of_maps_to hmaps hTne
     (b := ((S.card : ℚ) / T.card)) (by
       rw [nsmul_eq_mul]
       have : (T.card : ℚ) ≠ 0 := by exact_mod_cast hTpos.ne'
@@ -29,7 +30,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_287565.main := by
   set P := S.filter (fun p : Fin n × Fin n => x p.2 - x p.1 = t) with hP
   have hPmem : ∀ p ∈ P, p.1 ≠ p.2 ∧ x p.2 = x p.1 + t := by
     intro p hp
-    simp only [hP, hS, Finset.mem_filter, Finset.mem_offDiag] at hp
+    simp only [hP, hS, mem_filter, mem_offDiag] at hp
     exact ⟨hp.1.2.2, by rw [← hp.2]; abel⟩
   have ht0 : t ≠ 0 := by simpa [hT] using htT
   refine ⟨t, P, ht0, fun p hp => (hPmem p hp).2, ⟨?_, ?_, fun p hp => (hPmem p hp).1, ?_⟩, ?_⟩

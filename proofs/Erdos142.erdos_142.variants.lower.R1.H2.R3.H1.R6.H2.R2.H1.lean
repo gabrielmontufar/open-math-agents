@@ -1,5 +1,6 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R1_H2_R3_H1_R6_H2_R2
 import Mathlib
+open Finset
 
 /-!
 # A popular first difference by Cauchy–Schwarz
@@ -21,29 +22,29 @@ theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R1_H2_R3_H1_R6_H2
     ⟨_, rfl⟩
   have h1 : ∑ x ∈ S, f x = ∑ d ∈ W, (S.filter (fun x => x + d ∈ S)).card := by
     rw [hf]
-    simp only [Finset.card_filter]
-    exact Finset.sum_comm
+    simp only [card_filter]
+    exact sum_comm
   have h1' : W.card * D ≤ ∑ x ∈ S, f x := by
     rw [h1]
-    calc W.card * D = ∑ _d ∈ W, D := by rw [Finset.sum_const, smul_eq_mul]
-      _ ≤ _ := Finset.sum_le_sum hD
+    calc W.card * D = ∑ _d ∈ W, D := by rw [sum_const, smul_eq_mul]
+      _ ≤ _ := sum_le_sum hD
   have h2 : ∑ x ∈ S, f x ^ 2
       = ∑ d₁ ∈ W, ∑ d₂ ∈ W, (S.filter (fun x => x + d₁ ∈ S ∧ x + d₂ ∈ S)).card := by
     rw [hf]
-    simp only [Finset.card_filter, pow_two, Finset.sum_mul_sum]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl (fun d₁ _ => ?_)
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl (fun d₂ _ => ?_)
-    refine Finset.sum_congr rfl (fun x _ => ?_)
+    simp only [card_filter, pow_two, sum_mul_sum]
+    rw [sum_comm]
+    refine sum_congr rfl (fun d₁ _ => ?_)
+    rw [sum_comm]
+    refine sum_congr rfl (fun d₂ _ => ?_)
+    refine sum_congr rfl (fun x _ => ?_)
     by_cases a : x + d₁ ∈ S <;> by_cases b : x + d₂ ∈ S <;> simp [a, b]
   have hcs := sq_sum_le_card_mul_sum_sq (s := S) (f := f)
   by_contra hcon
   push Not at hcon
   have hlt : ∑ d₁ ∈ W, S.card * ∑ d₂ ∈ W,
       (S.filter (fun x => x + d₁ ∈ S ∧ x + d₂ ∈ S)).card < ∑ _d₁ ∈ W, W.card * D ^ 2 :=
-    Finset.sum_lt_sum_of_nonempty hW hcon
-  rw [← Finset.mul_sum, ← h2, Finset.sum_const, smul_eq_mul] at hlt
+    sum_lt_sum_of_nonempty hW hcon
+  rw [← mul_sum, ← h2, sum_const, smul_eq_mul] at hlt
   have h3 : (W.card * D) ^ 2 ≤ (∑ x ∈ S, f x) ^ 2 := Nat.pow_le_pow_left h1' 2
   have h4 : (W.card * D) ^ 2 = W.card * (W.card * D ^ 2) := by ring
   have hcs' : (∑ x ∈ S, f x) ^ 2 ≤ S.card * ∑ x ∈ S, f x ^ 2 := by exact_mod_cast hcs

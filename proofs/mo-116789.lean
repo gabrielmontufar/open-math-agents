@@ -1,18 +1,19 @@
 import OMAStatements.S_mo_116789
 import Mathlib
+open Multiset
 
 open OMA.S_mo_116789 in
 theorem OMA.upper_egz (n : ℕ) : Forces n 1 (2*n-1) := by
   intro s hs
   obtain ⟨t', ht', hc, hd⟩ := Int.erdos_ginzburg_ziv_multiset (n := n) (s.map (fun f => f 0)) (by simp [hs])
   have hs' : (s.map (fun f => f 0)).map (fun x : ℤ => (fun _ : Fin 1 => x)) = s := by
-    rw [Multiset.map_map]
-    conv_rhs => rw [← Multiset.map_id s]
+    rw [map_map]
+    conv_rhs => rw [← map_id s]
     congr 1
     funext f i
     simp [Fin.fin_one_eq_zero i]
   refine ⟨t'.map (fun x : ℤ => (fun _ : Fin 1 => x)), ?_, by simp [hc], ?_⟩
-  · rw [← hs']; exact Multiset.map_le_map ht'
+  · rw [← hs']; exact map_le_map ht'
   · intro i
     rw [Pi.multiset_sum_apply]
     simpa using hd
@@ -28,27 +29,27 @@ theorem OMA.lower_egz (n m : ℕ) (hn : 0 < n) (h : Forces n 1 m) : 2*n-1 ≤ m 
   have hne : c0 ≠ c1 := by
     intro e; have := congrFun e 0; simp [c0, c1] at this
   have hne' : c1 ≠ c0 := Ne.symm hne
-  obtain ⟨t, hts, htc, htd⟩ := h (Multiset.replicate z c0 + Multiset.replicate o c1) (by simp; omega)
+  obtain ⟨t, hts, htc, htd⟩ := h (replicate z c0 + replicate o c1) (by simp; omega)
   have hmem : ∀ a ∈ t, a = c0 ∨ a = c1 := by
     intro a ha
-    have := Multiset.mem_of_le hts ha
-    simp only [Multiset.mem_add, Multiset.mem_replicate] at this
+    have := mem_of_le hts ha
+    simp only [mem_add, mem_replicate] at this
     tauto
-  have ht : t = Multiset.replicate (t.count c0) c0 + Multiset.replicate (t.count c1) c1 := by
+  have ht : t = replicate (t.count c0) c0 + replicate (t.count c1) c1 := by
     ext a
-    simp only [Multiset.count_add, Multiset.count_replicate]
+    simp only [count_add, count_replicate]
     by_cases h0 : a = c0
     · subst h0; simp [hne, hne']
     · by_cases h1 : a = c1
       · subst h1; simp [hne, hne']
       · have : a ∉ t := fun ha => by rcases hmem a ha with h | h <;> contradiction
-        simp [Multiset.count_eq_zero.mpr this, Ne.symm h0, Ne.symm h1]
+        simp [count_eq_zero.mpr this, Ne.symm h0, Ne.symm h1]
   have hj : t.count c0 ≤ z := by
-    have := Multiset.count_le_of_le c0 hts
-    simpa [Multiset.count_replicate, hne, hne'] using this
+    have := count_le_of_le c0 hts
+    simpa [count_replicate, hne, hne'] using this
   have hk : t.count c1 ≤ o := by
-    have := Multiset.count_le_of_le c1 hts
-    simpa [Multiset.count_replicate, hne, hne'] using this
+    have := count_le_of_le c1 hts
+    simpa [count_replicate, hne, hne'] using this
   obtain ⟨j, hjdef⟩ : ∃ j, t.count c0 = j := ⟨_, rfl⟩
   obtain ⟨k, hkdef⟩ : ∃ k, t.count c1 = k := ⟨_, rfl⟩
   rw [hjdef, hkdef] at ht

@@ -1,55 +1,56 @@
 import OMAStatements.S_mo_426940
 import Mathlib
+open Finset
 
 open OMA.S_mo_426940 
 
-theorem L_layer (r m : ℕ) (hm : m ≤ r) : L (layer r m) = Finset.univ.filter (fun x => x.card ≤ m) := by
+theorem L_layer (r m : ℕ) (hm : m ≤ r) : L (layer r m) = univ.filter (fun x => x.card ≤ m) := by
   ext x
-  simp only [L, layer, Finset.mem_filter, Finset.mem_univ, true_and]
+  simp only [L, layer, mem_filter, mem_univ, true_and]
   constructor
   · rintro ⟨y, hy, hxy⟩
-    rw [← hy]; exact Finset.card_le_card hxy
+    rw [← hy]; exact card_le_card hxy
   · intro hx
-    obtain ⟨y, hxy, hy⟩ := Finset.exists_superset_card_eq hx (by simpa using hm)
+    obtain ⟨y, hxy, hy⟩ := exists_superset_card_eq hx (by simpa using hm)
     exact ⟨y, hy, hxy⟩
 
 theorem plus_layer (r m : ℕ) (hm : m ≤ r) : plus (layer r m) = layer r (m + 1) := by
   rw [plus, L_layer r m hm]
   ext x
-  simp only [layer, Finset.mem_filter, Finset.mem_sdiff, Finset.mem_univ, true_and, not_le]
+  simp only [layer, mem_filter, mem_sdiff, mem_univ, true_and, not_le]
   constructor
   · rintro ⟨hx, hmin⟩
     by_contra hne
     have hgt : m + 1 < x.card := by omega
-    obtain ⟨a, ha⟩ : x.Nonempty := Finset.card_pos.mp (by omega)
-    have h1 := hmin (x.erase a) (by rw [Finset.card_erase_of_mem ha]; omega) (Finset.erase_subset a x)
+    obtain ⟨a, ha⟩ : x.Nonempty := card_pos.mp (by omega)
+    have h1 := hmin (x.erase a) (by rw [card_erase_of_mem ha]; omega) (erase_subset a x)
     have hmem : a ∈ x.erase a := by rw [h1]; exact ha
-    exact Finset.notMem_erase a x hmem
+    exact notMem_erase a x hmem
   · intro hx
     refine ⟨by omega, fun y hy hyx => ?_⟩
-    exact Finset.eq_of_subset_of_card_le hyx (by omega)
+    exact eq_of_subset_of_card_le hyx (by omega)
 
 theorem plus_last (r : ℕ) : plus (layer r (r + 1)) = layer r 0 := by
   have h0 : layer r (r + 1) = ∅ := by
     ext x
-    simp only [layer, Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty, iff_false]
-    have := Finset.card_le_univ x
+    simp only [layer, mem_filter, mem_univ, true_and, notMem_empty, iff_false]
+    have := card_le_univ x
     simp at this; omega
   rw [h0]
   have hL : L (∅ : Finset (Finset (Fin r))) = ∅ := by simp [L]
-  rw [plus, hL, Finset.sdiff_empty]
+  rw [plus, hL, sdiff_empty]
   ext x
-  rw [Finset.mem_filter, layer, Finset.mem_filter]
-  simp only [Finset.mem_univ, true_and, Finset.card_eq_zero, true_implies, forall_const]
+  rw [mem_filter, layer, mem_filter]
+  simp only [mem_univ, true_and, card_eq_zero, true_implies, forall_const]
   constructor
   · intro h
     first
-      | exact (h ∅ (Finset.mem_univ _) (Finset.empty_subset x)).symm
-      | exact (h ∅ (Finset.empty_subset x)).symm
+      | exact (h ∅ (mem_univ _) (empty_subset x)).symm
+      | exact (h ∅ (empty_subset x)).symm
   · rintro rfl
     first
-      | exact fun y _ hy => Finset.subset_empty.mp hy
-      | exact fun y hy => Finset.subset_empty.mp hy
+      | exact fun y _ hy => subset_empty.mp hy
+      | exact fun y hy => subset_empty.mp hy
 
 theorem OMA.solution : type_of% @OMA.S_mo_426940.main := by
   intro r k hk n

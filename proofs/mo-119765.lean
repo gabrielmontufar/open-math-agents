@@ -1,4 +1,5 @@
 import OMAStatements.S_mo_119765
+open Matrix Finset
 
 open OMA.S_mo_119765
 
@@ -7,12 +8,12 @@ theorem OMA.solution : type_of% @OMA.S_mo_119765.main := by
   intro n A B
   have top (v) (r j : N n) :
       (stacked A B).mulVec v (.inl (r,j)) = A.mulVec (fun p => v (p,j)) r := by
-    simp [stacked, Matrix.mulVec, dotProduct, Matrix.kronecker_apply,
-      Fintype.sum_prod_type, Matrix.one_apply, mul_ite, ite_mul]
+    simp [stacked, mulVec, dotProduct, kronecker_apply,
+      Fintype.sum_prod_type, one_apply, mul_ite, ite_mul]
   have bot (v) (i r : N n) :
       (stacked A B).mulVec v (.inr (i,r)) = B.mulVec (fun p => v ((i,p.1),p.2)) r := by
-    simp [stacked, Matrix.mulVec, dotProduct, Matrix.kronecker_apply,
-      Fintype.sum_prod_type, Matrix.one_apply, ite_mul, Finset.sum_ite_irrel]
+    simp [stacked, mulVec, dotProduct, kronecker_apply,
+      Fintype.sum_prod_type, one_apply, ite_mul, sum_ite_irrel]
   have slices (v) : (stacked A B).mulVec v = 0 ↔
       (∀ j, A.mulVec (fun p => v (p,j)) = 0) ∧
       (∀ i, B.mulVec (fun p => v ((i,p.1),p.2)) = 0) := by
@@ -29,24 +30,24 @@ theorem OMA.solution : type_of% @OMA.S_mo_119765.main := by
   intro b _
   have leftEval (a c : N n → ℂ) (j r : N n) :
       A.mulVec (fun p => pureVec a b c (p,j)) r = (leftPencil A b).mulVec a r * c j := by
-    simp only [Matrix.mulVec, dotProduct, leftPencil, Matrix.of_apply, pureVec,
-      Fintype.sum_prod_type, Finset.sum_mul]
-    apply Finset.sum_congr rfl
+    simp only [mulVec, dotProduct, leftPencil, of_apply, pureVec,
+      Fintype.sum_prod_type, sum_mul]
+    apply sum_congr rfl
     intro i _
-    apply Finset.sum_congr rfl
+    apply sum_congr rfl
     intro t _
     ring
   have rightEval (a c : N n → ℂ) (i r : N n) :
       B.mulVec (fun p => pureVec a b c ((i,p.1),p.2)) r = a i * (rightPencil B b).mulVec c r := by
-    simp only [Matrix.mulVec, dotProduct, rightPencil, Matrix.of_apply, pureVec,
-      Fintype.sum_prod_type, Finset.sum_mul, Finset.mul_sum]
-    rw [Finset.sum_comm]
-    apply Finset.sum_congr rfl
+    simp only [mulVec, dotProduct, rightPencil, of_apply, pureVec,
+      Fintype.sum_prod_type, sum_mul, mul_sum]
+    rw [sum_comm]
+    apply sum_congr rfl
     intro j _
-    apply Finset.sum_congr rfl
+    apply sum_congr rfl
     intro t _
     ring
-  rw [← Matrix.exists_mulVec_eq_zero_iff, ← Matrix.exists_mulVec_eq_zero_iff]
+  rw [← exists_mulVec_eq_zero_iff, ← exists_mulVec_eq_zero_iff]
   constructor
   · rintro ⟨a,c,ha,hc,h⟩
     obtain ⟨hA,hB⟩ := (slices _).1 h
