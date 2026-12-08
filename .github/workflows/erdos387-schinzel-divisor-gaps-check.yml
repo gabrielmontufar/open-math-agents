@@ -60,6 +60,8 @@ jobs:
               "shifted_dvd_choose_modEq",
               "schinzel_witness_iff_residue",
               "not_dvd_choose_of_offset_pow_lt",
+              "divisor_gap_of_congruent_witness",
+              "growing_gaps_of_schinzel",
               "schinzel_progression_gap",
               "arbitrarily_wide_fixed_divisor_gap",
           }

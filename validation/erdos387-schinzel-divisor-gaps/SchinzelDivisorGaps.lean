@@ -2,6 +2,8 @@ import Mathlib
 
 namespace Erdos387
 
+open Filter
+
 private theorem factorial_mul_choose_eq_product (n k : ℕ) :
     k.factorial * n.choose k = ∏ j ∈ Finset.range k, (n - j) := by
   rw [← Nat.descFactorial_eq_factorial_mul_choose, Nat.descFactorial_eq_prod_range]
@@ -10,7 +12,7 @@ private theorem prod_modEq {s : Finset ℕ} {f g : ℕ → ℕ} {m : ℕ}
     (h : ∀ a ∈ s, f a ≡ g a [MOD m]) :
     (∏ a ∈ s, f a) ≡ (∏ a ∈ s, g a) [MOD m] := by
   induction s using Finset.induction_on with
-  | empty => simp
+  | empty => simpa only [Finset.prod_empty] using (Nat.ModEq.refl 1 : 1 ≡ 1 [MOD m])
   | @insert a s ha ih =>
     rw [Finset.prod_insert ha, Finset.prod_insert ha]
     exact (h a (Finset.mem_insert_self _ _)).mul
@@ -101,24 +103,43 @@ theorem not_dvd_choose_of_offset_pow_lt {n k i : ℕ} (hi : i ≤ n) (hk : k ≤
       _ = _ := by simp
   exact (not_lt_of_ge ((Nat.le_of_dvd hpos htgt).trans hle)) hgap
 
+/-- A single witness excludes near-top divisors throughout its congruence class. -/
+theorem divisor_gap_of_congruent_witness {k base n d : ℕ} (hbase : k ≤ base) (hn : k ≤ n)
+    (havoid : ∀ i < k, ¬ (base - i) ∣ base.choose k) (hmod : n ≡ base [MOD k.factorial])
+    (hd : d ≤ n) (hgap : (n - d) ^ k < d) : ¬ d ∣ n.choose k := by
+  let i := n - d
+  have hin : i ≤ n := Nat.sub_le _ _
+  have hid : n - i = d := by dsimp [i]; omega
+  by_cases hi : i < k
+  · rw [← hid]
+    exact fun h => havoid i hi ((shifted_dvd_choose_modEq hn hbase hi hmod).mp h)
+  · simpa only [hid] using
+      (not_dvd_choose_of_offset_pow_lt hin (le_of_not_gt hi) (by simpa only [hid] using hgap))
+
+/-- The Schinzel theorem yields, for every sufficiently large non-prime-power `k`,
+    a whole residue class of binomial coefficients with a growing gap below `n`. -/
+theorem growing_gaps_of_schinzel
+    (h : ∀ᶠ k : ℕ in atTop, ¬ IsPrimePow k → ∃ n : ℕ, ∀ i < k, ¬ (n - i) ∣ n.choose k) :
+    ∀ᶠ k : ℕ in atTop, ¬ IsPrimePow k →
+      ∃ r < k.factorial, ∀ n ≥ k, n ≡ k + r [MOD k.factorial] →
+        ∀ d ≤ n, d ∣ n.choose k → d ≤ (n - d) ^ k := by
+  filter_upwards [h, eventually_ge_atTop (1 : ℕ)] with k hk hkpos
+  intro hpow
+  obtain ⟨r, hr, hav⟩ := schinzel_witness_iff_residue hkpos |>.mp (hk hpow)
+  refine ⟨r, hr, ?_⟩
+  intro n hn hnmod d hd hdiv
+  exact le_of_not_gt (fun hgap =>
+    divisor_gap_of_congruent_witness (Nat.le_add_right _ _) hn hav hnmod hd hgap hdiv)
+
 private theorem schinzel_base : ∀ i < 15, ¬ (99215 - i) ∣ (99215 : ℕ).choose 15 := by
   intro i hi
   interval_cases i <;> rw [Nat.choose_eq_descFactorial_div_factorial] <;> decide
 
-/-- Schinzel's example extends to an arithmetic progression. On that progression,
-    a divisor at or below `n` must have offset at least the power criterion. -/
+/-- Schinzel's example extends to the progression of integers congruent to 99215 modulo 15!. -/
 theorem schinzel_progression_gap {n d : ℕ} (hn : 15 ≤ n) (hd : d ≤ n)
     (hmod : n ≡ 99215 [MOD (15 : ℕ).factorial]) (hgap : (n - d) ^ 15 < d) :
-    ¬ d ∣ n.choose 15 := by
-  let i := n - d
-  have hin : i ≤ n := Nat.sub_le _ _
-  have hid : n - i = d := by dsimp [i]; omega
-  by_cases hi : i < 15
-  · rw [← hid]
-    exact fun h => schinzel_base i hi
-      ((shifted_dvd_choose_modEq hn (by decide) hi hmod).mp h)
-  · simpa only [hid] using
-      (not_dvd_choose_of_offset_pow_lt hin (Nat.le_of_not_gt hi) (by simpa only [hid] using hgap))
+    ¬ d ∣ n.choose 15 :=
+  divisor_gap_of_congruent_witness (by decide) hn schinzel_base hmod hd hgap
 
 /-- Every fixed-width interval below `n` can be avoided by `n.choose 15` at arbitrarily large `n`. -/
 theorem arbitrarily_wide_fixed_divisor_gap (bound width : ℕ) :
@@ -145,5 +166,7 @@ end Erdos387
 #print axioms Erdos387.shifted_dvd_choose_modEq
 #print axioms Erdos387.schinzel_witness_iff_residue
 #print axioms Erdos387.not_dvd_choose_of_offset_pow_lt
+#print axioms Erdos387.divisor_gap_of_congruent_witness
+#print axioms Erdos387.growing_gaps_of_schinzel
 #print axioms Erdos387.schinzel_progression_gap
 #print axioms Erdos387.arbitrarily_wide_fixed_divisor_gap
