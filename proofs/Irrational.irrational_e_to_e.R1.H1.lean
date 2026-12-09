@@ -1,5 +1,6 @@
 import OMAReductions.R_Irrational_irrational_e_to_e_R1
 import Mathlib
+open Nat
 
 -- Step Irrational.irrational_e_to_e.R1.H1: hypothesis H1 of reduction Irrational.irrational_e_to_e.R1
 
@@ -16,43 +17,43 @@ theorem OMA.solution : OMA.R_Irrational_irrational_e_to_e_R1.H1 := by
   have hq0 : 0 < r.den := r.den_pos
   have he : Real.exp 1 = (r.num : ℝ) / (r.den : ℝ) := by rw [← hr, Rat.cast_def]
   obtain ⟨N, hN⟩ : ∃ N, N = r.den + 1 := ⟨_, rfl⟩
-  have hqN : r.den ∣ Nat.factorial N := Nat.dvd_factorial hq0 (by omega)
+  have hqN : r.den ∣ factorial N := dvd_factorial hq0 (by omega)
   have hb := Real.exp_bound (x := 1) (by norm_num) (n := N + 1) (by omega)
   rw [abs_one, one_pow, one_mul] at hb
   have hlow := Real.sum_le_exp_of_nonneg (x := 1) zero_le_one (N + 1 + 1)
   rw [Finset.sum_range_succ] at hlow
-  set S : ℝ := ∑ m ∈ Finset.range (N + 1), (1 : ℝ) ^ m / (Nat.factorial m : ℝ) with hS
+  set S : ℝ := ∑ m ∈ Finset.range (N + 1), (1 : ℝ) ^ m / (factorial m : ℝ) with hS
   have hpos : 0 < Real.exp 1 - S := by
-    have : (0 : ℝ) < 1 ^ (N + 1) / (Nat.factorial (N + 1) : ℝ) := by positivity
+    have : (0 : ℝ) < 1 ^ (N + 1) / (factorial (N + 1) : ℝ) := by positivity
     linarith
   have hup : Real.exp 1 - S ≤
-      ((N + 1).succ : ℝ) / ((Nat.factorial (N + 1) : ℝ) * ((N + 1 : ℕ) : ℝ)) :=
+      ((N + 1).succ : ℝ) / ((factorial (N + 1) : ℝ) * ((N + 1 : ℕ) : ℝ)) :=
     (abs_le.mp hb).2
-  have hNf : (0 : ℝ) < Nat.factorial N := by positivity
-  have hfac : (Nat.factorial (N + 1) : ℝ) = ((N : ℝ) + 1) * Nat.factorial N := by
-    rw [Nat.factorial_succ]; push_cast; ring
+  have hNf : (0 : ℝ) < factorial N := by positivity
+  have hfac : (factorial (N + 1) : ℝ) = ((N : ℝ) + 1) * factorial N := by
+    rw [factorial_succ]; push_cast; ring
   have hN1 : (1 : ℝ) ≤ N := by exact_mod_cast (show 1 ≤ N by omega)
-  have hX : (Nat.factorial N : ℝ) * (Real.exp 1 - S) < 1 := by
-    calc (Nat.factorial N : ℝ) * (Real.exp 1 - S)
-        ≤ (Nat.factorial N : ℝ) *
-          (((N + 1).succ : ℝ) / ((Nat.factorial (N + 1) : ℝ) * ((N + 1 : ℕ) : ℝ))) := by
+  have hX : (factorial N : ℝ) * (Real.exp 1 - S) < 1 := by
+    calc (factorial N : ℝ) * (Real.exp 1 - S)
+        ≤ (factorial N : ℝ) *
+          (((N + 1).succ : ℝ) / ((factorial (N + 1) : ℝ) * ((N + 1 : ℕ) : ℝ))) := by
           gcongr
       _ = ((N : ℝ) + 2) / (((N : ℝ) + 1) * ((N : ℝ) + 1)) := by
           rw [hfac]; push_cast; field_simp; ring
       _ < 1 := by
           rw [div_lt_one (by positivity)]; nlinarith
-  set z : ℤ := ((Nat.factorial N / r.den : ℕ) : ℤ) * r.num -
-    ((∑ m ∈ Finset.range (N + 1), Nat.factorial N / Nat.factorial m : ℕ) : ℤ) with hz
-  have hzX : (z : ℝ) = (Nat.factorial N : ℝ) * (Real.exp 1 - S) := by
-    have h1 : ((Nat.factorial N / r.den : ℕ) : ℝ) = (Nat.factorial N : ℝ) / r.den :=
-      Nat.cast_div hqN (by positivity)
-    have h2 : ∀ m ∈ Finset.range (N + 1), ((Nat.factorial N / Nat.factorial m : ℕ) : ℝ) =
-        (Nat.factorial N : ℝ) * ((1 : ℝ) ^ m / (Nat.factorial m : ℝ)) := by
+  set z : ℤ := ((factorial N / r.den : ℕ) : ℤ) * r.num -
+    ((∑ m ∈ Finset.range (N + 1), factorial N / factorial m : ℕ) : ℤ) with hz
+  have hzX : (z : ℝ) = (factorial N : ℝ) * (Real.exp 1 - S) := by
+    have h1 : ((factorial N / r.den : ℕ) : ℝ) = (factorial N : ℝ) / r.den :=
+      cast_div hqN (by positivity)
+    have h2 : ∀ m ∈ Finset.range (N + 1), ((factorial N / factorial m : ℕ) : ℝ) =
+        (factorial N : ℝ) * ((1 : ℝ) ^ m / (factorial m : ℝ)) := by
       intro m hm
       rw [Finset.mem_range] at hm
-      rw [Nat.cast_div (Nat.factorial_dvd_factorial (by omega)) (by positivity)]
+      rw [cast_div (factorial_dvd_factorial (by omega)) (by positivity)]
       ring
-    rw [hz, Int.cast_sub, Int.cast_mul, Int.cast_natCast, Int.cast_natCast, Nat.cast_sum,
+    rw [hz, Int.cast_sub, Int.cast_mul, Int.cast_natCast, Int.cast_natCast, cast_sum,
       Finset.sum_congr rfl h2, ← Finset.mul_sum, h1, he]
     field_simp
     ring
