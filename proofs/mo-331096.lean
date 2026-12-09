@@ -1,4 +1,5 @@
 import OMAStatements.S_mo_331096
+open Function Finset
 
 -- Problem: mo-331096 (statement written in this run, statements/mo-331096.lean)
 -- Credit: @julianibarz
@@ -14,18 +15,18 @@ lemma stage_eq_iff {d : ℕ} (j : Fin d) (s : Controls j) (x y : Word d) :
   constructor
   · intro h p
     funext b
-    have hp : switchAt j (Function.update p.val j b) = p := by
+    have hp : switchAt j (update p.val j b) = p := by
       apply Subtype.ext
-      change Function.update (Function.update p.val j b) j false = p.val
-      rw [Function.update_idem]
-      exact (congrArg (Function.update p.val j) p.property.symm).trans
-        (Function.update_eq_self j p.val)
-    simpa only [stage, hp, Function.update_self, readPair] using
-      congrFun h (Function.update p.val j b)
+      change update (update p.val j b) j false = p.val
+      rw [update_idem]
+      exact (congrArg (update p.val j) p.property.symm).trans
+        (update_eq_self j p.val)
+    simpa only [stage, hp, update_self, readPair] using
+      congrFun h (update p.val j b)
   · intro h
     funext v
-    have hv : Function.update (switchAt j v).val j (v j) = v := by
-      simp [switchAt, Function.update_idem, Function.update_eq_self]
+    have hv : update (switchAt j v).val j (v j) = v := by
+      simp [switchAt, update_idem, update_eq_self]
     simpa only [stage, readPair, hv] using congrFun (h (switchAt j v)) (v j)
 
 lemma pairCount_eq_sum (a b : Bool → Bool) :
@@ -39,13 +40,13 @@ lemma transfer_eq_count {d : ℕ} (j : Fin d) (x y : Word d) :
   unfold transfer count
   simp_rw [pairCount_eq_sum]
   rw [Fintype.prod_sum]
-  refine Finset.sum_congr rfl fun s _ => ?_
+  refine sum_congr rfl fun s _ => ?_
   by_cases h : ∀ p : Switch j,
       (fun b => readPair x p (sourceSide (s p) b)) = readPair y p
   · simp [h, (stage_eq_iff j s x y).2 h]
   · rw [if_neg (fun he => h ((stage_eq_iff j s x y).1 he))]
     obtain ⟨p, hp⟩ := not_forall.mp h
-    exact Finset.prod_eq_zero (Finset.mem_univ p) (if_neg hp)
+    exact prod_eq_zero (mem_univ p) (if_neg hp)
 
 lemma multiplicity_cons {d : ℕ} (j : Fin d) (js : List (Fin d)) (x y : Word d) :
     multiplicity (j :: js) x y =
@@ -55,12 +56,12 @@ lemma multiplicity_cons {d : ℕ} (j : Fin d) (js : List (Fin d)) (x y : Word d)
   change (∑ h : Controls j × Settings js,
     if stage j h.1 (run js h.2 x) = y then 1 else 0) = _
   rw [Fintype.sum_prod_type_right]
-  simp_rw [Finset.sum_mul]
-  conv_rhs => rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun h _ => ?_
+  simp_rw [sum_mul]
+  conv_rhs => rw [sum_comm]
+  refine sum_congr rfl fun h _ => ?_
   change count (fun s : Controls j => stage j s (run js h x) = y) = _
   rw [← transfer_eq_count]
-  simp only [ite_mul, one_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ, if_true]
+  simp only [ite_mul, one_mul, zero_mul, sum_ite_eq, mem_univ, if_true]
 
 lemma multiplicity_eq_recurrence {d : ℕ} (js : List (Fin d)) (x y : Word d) :
     multiplicity js x y = recurrence js x y := by

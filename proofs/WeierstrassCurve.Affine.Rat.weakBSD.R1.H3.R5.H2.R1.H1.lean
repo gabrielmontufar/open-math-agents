@@ -1,4 +1,5 @@
 import OMAReductions.R_WeierstrassCurve_Affine_Rat_weakBSD_R1_H3_R5_H2_R1
+open Finset
 
 -- Credit: @Oceanswave
 
@@ -17,22 +18,22 @@ theorem OMA.solution :
   obtain ⟨G, hG⟩ := hG
   let K : AddSubgroup S :=
     { carrier := {s : S | ∃ T ⊆ G, ∑ x ∈ T, x = s}
-      zero_mem' := ⟨∅, Finset.empty_subset G, Finset.sum_empty⟩
+      zero_mem' := ⟨∅, empty_subset G, sum_empty⟩
       add_mem' := by
         rintro a b ⟨T₁, hT₁, rfl⟩ ⟨T₂, hT₂, rfl⟩
-        refine ⟨(T₁ \ T₂) ∪ (T₂ \ T₁), Finset.union_subset (Finset.sdiff_subset.trans hT₁)
-          (Finset.sdiff_subset.trans hT₂), ?_⟩
+        refine ⟨(T₁ \ T₂) ∪ (T₂ \ T₁), union_subset (sdiff_subset.trans hT₁)
+          (sdiff_subset.trans hT₂), ?_⟩
         have hd12 : Disjoint (T₁ \ T₂) (T₂ \ T₁) :=
-          Finset.disjoint_left.mpr fun x hx₁ hx₂ =>
-            (Finset.mem_sdiff.mp hx₁).2 (Finset.mem_sdiff.mp hx₂).1
+          disjoint_left.mpr fun x hx₁ hx₂ =>
+            (mem_sdiff.mp hx₁).2 (mem_sdiff.mp hx₂).1
         have h1 : ∑ x ∈ T₁, x = (∑ x ∈ T₁ \ T₂, x) + ∑ x ∈ T₁ ∩ T₂, x := by
-          rw [← Finset.sum_union (Finset.disjoint_sdiff_inter T₁ T₂), Finset.sdiff_union_inter]
+          rw [← sum_union (disjoint_sdiff_inter T₁ T₂), sdiff_union_inter]
         have h2' : ∑ x ∈ T₂, x = (∑ x ∈ T₂ \ T₁, x) + ∑ x ∈ T₁ ∩ T₂, x := by
-          rw [Finset.inter_comm T₁ T₂, ← Finset.sum_union (Finset.disjoint_sdiff_inter T₂ T₁),
-            Finset.sdiff_union_inter]
+          rw [inter_comm T₁ T₂, ← sum_union (disjoint_sdiff_inter T₂ T₁),
+            sdiff_union_inter]
         have hdup : (∑ x ∈ T₁ ∩ T₂, x) + ∑ x ∈ T₁ ∩ T₂, x = 0 := by
           simpa only [two_nsmul] using h2 (∑ x ∈ T₁ ∩ T₂, x)
-        rw [Finset.sum_union hd12, h1, h2']
+        rw [sum_union hd12, h1, h2']
         calc
           (∑ x ∈ T₁ \ T₂, x) + ∑ x ∈ T₂ \ T₁, x
               = ((∑ x ∈ T₁ \ T₂, x) + ∑ x ∈ T₂ \ T₁, x) +
@@ -46,11 +47,11 @@ theorem OMA.solution :
           simpa only [two_nsmul] using h2 (∑ x ∈ T, x)
         exact eq_neg_of_add_eq_zero_left hadd }
   have hGK : (G : Set S) ⊆ K := fun g hg =>
-    ⟨{g}, Finset.singleton_subset_iff.mpr hg, by simp⟩
+    ⟨{g}, singleton_subset_iff.mpr hg, by simp⟩
   have htop : ⊤ ≤ K := hG ▸ (AddSubgroup.closure_le K).mpr hGK
   let φ : G.powerset → S := fun T => ∑ x ∈ T.1, x
   have hφ : Function.Surjective φ := fun s => by
     obtain ⟨T, hTG, hTsum⟩ := htop (AddSubgroup.mem_top s)
-    exact ⟨⟨T, Finset.mem_powerset.mpr hTG⟩, hTsum⟩
+    exact ⟨⟨T, mem_powerset.mpr hTG⟩, hTsum⟩
   have : Finite S := Finite.of_surjective φ hφ
   exact ⟨Finite.of_injective ι hι, Finite.of_surjective π hπ⟩

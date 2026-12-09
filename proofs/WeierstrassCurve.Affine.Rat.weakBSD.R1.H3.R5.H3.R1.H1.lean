@@ -1,4 +1,5 @@
 import OMAReductions.R_WeierstrassCurve_Affine_Rat_weakBSD_R1_H3_R5_H3_R1
+open Complex Real
 
 -- Credit: @Oceanswave
 
@@ -7,38 +8,38 @@ import OMAReductions.R_WeierstrassCurve_Affine_Rat_weakBSD_R1_H3_R5_H3_R1
 
 Constructs the ratio function `w z = ε * γ (2 - z) / γ z` from the completed Gamma factor
 `γ z = N^(z/2) * (2π)^(-z) * Γ(z)`. Continuity and nonvanishing of `γ` at `z = 1` follow from
-`Complex.differentiableAt_Gamma_one`, `Complex.Gamma_one`, and `Complex.cpow_def_of_ne_zero`,
+`differentiableAt_Gamma_one`, `Complex.Gamma_one`, and `cpow_def_of_ne_zero`,
 yielding `ContinuousAt w 1`, `w 1 = ε`, and `L z = w z * L (2 - z)` near `z = 1`.
 -/
 
 theorem OMA.solution : OMA.R_WeierstrassCurve_Affine_Rat_weakBSD_R1_H3_R5_H3_R1.H1 := by
   intro N ε L hN hfe
-  let γ : ℂ → ℂ := fun z => (N : ℂ) ^ (z / 2) * (2 * (Real.pi : ℂ)) ^ (-z) * Complex.Gamma z
+  let γ : ℂ → ℂ := fun z => (N : ℂ) ^ (z / 2) * (2 * (π : ℂ)) ^ (-z) * Complex.Gamma z
   let w : ℂ → ℂ := fun z => ε * (γ (2 - z) / γ z)
   have hN0 : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hN.ne'
-  have h2pi0 : (2 * (Real.pi : ℂ)) ≠ 0 :=
-    mul_ne_zero two_ne_zero (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero)
+  have h2pi0 : (2 * (π : ℂ)) ≠ 0 :=
+    mul_ne_zero two_ne_zero (ofReal_ne_zero.mpr pi_ne_zero)
   have hpow1_cont : Continuous (fun z : ℂ => (N : ℂ) ^ (z / 2)) := by
     have heq : (fun z : ℂ => (N : ℂ) ^ (z / 2)) =
-        fun z : ℂ => Complex.exp (Complex.log (N : ℂ) * (z / 2)) := by
+        fun z : ℂ => exp (log (N : ℂ) * (z / 2)) := by
       funext z
-      exact Complex.cpow_def_of_ne_zero hN0 (z / 2)
+      exact cpow_def_of_ne_zero hN0 (z / 2)
     rw [heq]
-    exact Complex.continuous_exp.comp (continuous_const.mul (continuous_id.div_const 2))
-  have hpow2_cont : Continuous (fun z : ℂ => (2 * (Real.pi : ℂ)) ^ (-z)) := by
-    have heq : (fun z : ℂ => (2 * (Real.pi : ℂ)) ^ (-z)) =
-        fun z : ℂ => Complex.exp (Complex.log (2 * (Real.pi : ℂ)) * (-z)) := by
+    exact continuous_exp.comp (continuous_const.mul (continuous_id.div_const 2))
+  have hpow2_cont : Continuous (fun z : ℂ => (2 * (π : ℂ)) ^ (-z)) := by
+    have heq : (fun z : ℂ => (2 * (π : ℂ)) ^ (-z)) =
+        fun z : ℂ => exp (log (2 * (π : ℂ)) * (-z)) := by
       funext z
-      exact Complex.cpow_def_of_ne_zero h2pi0 (-z)
+      exact cpow_def_of_ne_zero h2pi0 (-z)
     rw [heq]
-    exact Complex.continuous_exp.comp (continuous_const.mul continuous_neg)
+    exact continuous_exp.comp (continuous_const.mul continuous_neg)
   have hγ_cont : ContinuousAt γ 1 :=
     (hpow1_cont.continuousAt.mul hpow2_cont.continuousAt).mul
-      Complex.differentiableAt_Gamma_one.continuousAt
+      differentiableAt_Gamma_one.continuousAt
   have hγ_ne : γ 1 ≠ 0 := by
     dsimp only [γ]
-    rw [Complex.cpow_def_of_ne_zero hN0, Complex.cpow_def_of_ne_zero h2pi0, Complex.Gamma_one]
-    exact mul_ne_zero (mul_ne_zero (Complex.exp_ne_zero _) (Complex.exp_ne_zero _)) one_ne_zero
+    rw [cpow_def_of_ne_zero hN0, cpow_def_of_ne_zero h2pi0, Complex.Gamma_one]
+    exact mul_ne_zero (mul_ne_zero (exp_ne_zero _) (exp_ne_zero _)) one_ne_zero
   have hsub_cont : ContinuousAt (fun z : ℂ => (2 : ℂ) - z) 1 :=
     continuousAt_const.sub continuousAt_id
   have hγ_ref_cont : ContinuousAt (fun z : ℂ => γ (2 - z)) 1 := by

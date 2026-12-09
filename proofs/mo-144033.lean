@@ -1,10 +1,11 @@
 import OMAStatements.S_mo_144033
 import Mathlib
+open Complex
 open OMA.S_mo_144033 Filter
 open scoped Topology
 private lemma good (k : ℂ) (hk : k.im ≠ 0) (t : unitInterval) :
   0 < (1 - (t.val : ℂ) - t.val*k^2).re ∨ (1 - (t.val : ℂ) - t.val*k^2).im ≠ 0 := by
-  simp only [pow_two, Complex.sub_re, Complex.sub_im, Complex.one_re, Complex.one_im, Complex.ofReal_re, Complex.ofReal_im, Complex.mul_re, Complex.mul_im, zero_mul, sub_zero, zero_sub, add_zero]
+  simp only [pow_two, sub_re, sub_im, one_re, one_im, ofReal_re, ofReal_im, mul_re, mul_im, zero_mul, sub_zero, zero_sub, add_zero]
   by_cases h : t.val = 0
   · left; simp [h]
   by_cases a : k.re = 0
@@ -19,18 +20,18 @@ private lemma cont (k : ℂ) (hk : k.im ≠ 0) : Continuous (fun t : unitInterva
   · fun_prop
   · let u (s : unitInterval) : ℂ := 1 - (s.val : ℂ) - s.val*k^2
     have hc : ContinuousAt u t := by dsimp [u]; fun_prop
-    have hs : ContinuousAt Complex.sqrt (u t) := Complex.continuousAt_sqrt ((good k hk t).imp le_of_lt id)
-    exact ContinuousAt.comp (f := u) (g := Complex.sqrt) hs hc
-  · apply Complex.cpow_ne_zero_iff.mpr; left; intro h; rcases good k hk t with a|a <;> simp_all
-private lemma scale (t : ℝ) (h : 0 < t) (z : ℂ) : Complex.sqrt ((t:ℂ)*z) = (Real.sqrt t : ℂ)*Complex.sqrt z := by
+    have hs : ContinuousAt sqrt (u t) := continuousAt_sqrt ((good k hk t).imp le_of_lt id)
+    exact ContinuousAt.comp (f := u) (g := sqrt) hs hc
+  · apply cpow_ne_zero_iff.mpr; left; intro h; rcases good k hk t with a|a <;> simp_all
+private lemma scale (t : ℝ) (h : 0 < t) (z : ℂ) : sqrt ((t:ℂ)*z) = (Real.sqrt t : ℂ)*sqrt z := by
   by_cases hz : z = 0
-  · simp [hz, Complex.sqrt]
+  · simp [hz, sqrt]
   have ht : (t:ℂ) ≠ 0 := by exact_mod_cast h.ne'
-  unfold Complex.sqrt
-  rw [Real.sqrt_eq_rpow, Complex.ofReal_cpow h.le]; push_cast; norm_num
-  rw [Complex.cpow_def_of_ne_zero (mul_ne_zero ht hz), Complex.cpow_def_of_ne_zero ht, Complex.cpow_def_of_ne_zero hz, ← Complex.exp_add, ← add_mul, Complex.log_mul]
-  all_goals simp [Complex.arg_ofReal_of_nonneg h.le, Complex.neg_pi_lt_arg, Complex.arg_le_pi, ht, hz]
-private lemma val_eq (k : ℂ) (x : ℝ) : profile k (1+x^2)⁻¹ = 1 / Complex.sqrt ((x:ℂ)^2-k^2) := by
+  unfold sqrt
+  rw [Real.sqrt_eq_rpow, ofReal_cpow h.le]; push_cast; norm_num
+  rw [cpow_def_of_ne_zero (mul_ne_zero ht hz), cpow_def_of_ne_zero ht, cpow_def_of_ne_zero hz, ← exp_add, ← add_mul, log_mul]
+  all_goals simp [arg_ofReal_of_nonneg h.le, neg_pi_lt_arg, arg_le_pi, ht, hz]
+private lemma val_eq (k : ℂ) (x : ℝ) : profile k (1+x^2)⁻¹ = 1 / sqrt ((x:ℂ)^2-k^2) := by
   unfold profile
   let t := (1+x^2)⁻¹
   have h : 0 < t := by dsimp [t]; positivity

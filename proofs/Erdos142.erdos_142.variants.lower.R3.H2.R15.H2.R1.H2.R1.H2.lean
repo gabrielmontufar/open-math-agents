@@ -1,5 +1,6 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R3_H2_R15_H2_R1_H2_R1
 import Mathlib
+open Finset
 
 -- Step Erdos142.erdos_142.variants.lower.R3.H2.R15.H2.R1.H2.R1.H2: hypothesis H2 of reduction Erdos142.erdos_142.variants.lower.R3.H2.R15.H2.R1.H2.R1
 -- Credit: @futurum-dev
@@ -14,7 +15,7 @@ theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R3_H2_R15_H2_R1_H
   haveI := Fact.mk hp
   haveI : NeZero p := ⟨hp.ne_zero⟩
   rcases B.eq_empty_or_nonempty with rfl | hBne
-  · refine ⟨∅, Finset.empty_subset _, by simp, ?_⟩
+  · refine ⟨∅, empty_subset _, by simp, ?_⟩
     rintro ⟨b, s, hs, h⟩
     simpa using h 0 (by omega)
   obtain ⟨x0, hx0⟩ := hBne
@@ -22,24 +23,24 @@ theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R3_H2_R15_H2_R1_H
     rcases Nat.eq_zero_or_pos q with rfl | h
     · exact (c x0).elim0
     · exact h
-  obtain ⟨j0, -, hj0⟩ := Finset.exists_max_image (Finset.univ : Finset (Fin q))
-    (fun j => (B.filter (fun x => c x = j)).card) ⟨⟨0, hq⟩, Finset.mem_univ _⟩
+  obtain ⟨j0, -, hj0⟩ := exists_max_image (univ : Finset (Fin q))
+    (fun j => (B.filter (fun x => c x = j)).card) ⟨⟨0, hq⟩, mem_univ _⟩
   have hcard : B.card ≤ q * (B.filter (fun x => c x = j0)).card := by
     have h1 : B.card = ∑ j : Fin q, (B.filter (fun x => c x = j)).card :=
-      Finset.card_eq_sum_card_fiberwise (fun x _ => Finset.mem_univ (c x))
+      card_eq_sum_card_fiberwise (fun x _ => mem_univ (c x))
     rw [h1]
-    have := Finset.sum_le_card_nsmul (Finset.univ : Finset (Fin q))
+    have := sum_le_card_nsmul (univ : Finset (Fin q))
       (fun j => (B.filter (fun x => c x = j)).card) _ (fun j hj => hj0 j hj)
     simpa [smul_eq_mul] using this
   refine ⟨(B.filter (fun x => c x = j0)).image ZMod.val, ?_, ?_, ?_⟩
   · intro y hy
-    obtain ⟨x, -, rfl⟩ := Finset.mem_image.1 hy
-    exact Finset.mem_range.2 (ZMod.val_lt x)
-  · rw [Finset.card_image_of_injective _ (ZMod.val_injective p)]
+    obtain ⟨x, -, rfl⟩ := mem_image.1 hy
+    exact mem_range.2 (ZMod.val_lt x)
+  · rw [card_image_of_injective _ (ZMod.val_injective p)]
     exact hcard
   · rintro ⟨b, s, hs, hall⟩
-    obtain ⟨y0, -, e0⟩ := Finset.mem_image.1 (hall 0 (by omega))
-    obtain ⟨y1, -, e1⟩ := Finset.mem_image.1 (hall 1 (by omega))
+    obtain ⟨y0, -, e0⟩ := mem_image.1 (hall 0 (by omega))
+    obtain ⟨y1, -, e1⟩ := mem_image.1 (hall 1 (by omega))
     have l1 := ZMod.val_lt y1
     simp only [zero_mul, add_zero, one_mul] at e0 e1
     have hsp : s < p := by omega
@@ -51,14 +52,14 @@ theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R3_H2_R15_H2_R1_H
     have hx : ∀ i < k, ((b : ZMod p) + (i : ZMod p) * (s : ZMod p)) ∈ B ∧
         c ((b : ZMod p) + (i : ZMod p) * (s : ZMod p)) = j0 := by
       intro i hi
-      obtain ⟨x, hx, e⟩ := Finset.mem_image.1 (hall i hi)
+      obtain ⟨x, hx, e⟩ := mem_image.1 (hall i hi)
       have hxe : (b : ZMod p) + (i : ZMod p) * (s : ZMod p) = x := by
         calc (b : ZMod p) + (i : ZMod p) * (s : ZMod p)
             = ((b + i * s : ℕ) : ZMod p) := by push_cast; ring
           _ = (x.val : ZMod p) := by rw [e]
           _ = x := ZMod.natCast_zmod_val x
       rw [hxe]
-      exact ⟨(Finset.mem_filter.1 hx).1, (Finset.mem_filter.1 hx).2⟩
+      exact ⟨(mem_filter.1 hx).1, (mem_filter.1 hx).2⟩
     refine hno ⟨(b : ZMod p), (s : ZMod p), hs0, fun i hi => ⟨(hx i hi).1, ?_⟩⟩
     have h0 := (hx 0 (by omega)).2
     simp only [Nat.cast_zero, zero_mul, add_zero] at h0
