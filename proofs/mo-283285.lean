@@ -1,5 +1,6 @@
 import OMAStatements.S_mo_283285
 import Mathlib
+open Matrix Real Set
 
 /-!
 `n = 2`, `A = [[0,1],[1,0]]`, `B = I/2`, `C = [[0,2],[2,0]]`, `D = [[0,-2],[-2,0]]`. All are
@@ -34,14 +35,14 @@ theorem detAt4 (M : Square (2 + 2)) (x : ℝ) : detAt M x =
 
 theorem charC (x : ℝ) : detAt (block A B C) x = (x - 3/2) ^ 2 * (x + 3/2) ^ 2 := by
   rw [detAt4, block_eq]
-  simp [A, B, C, Matrix.det_succ_row_zero, Fin.sum_univ_succ, Matrix.one_apply]
+  simp [A, B, C, det_succ_row_zero, Fin.sum_univ_succ, one_apply]
   simp [Fin.succAbove, Fin.lt_def]
   ring
 
 theorem charD (x : ℝ) :
     detAt (block A B D) x = (x ^ 2 + x - 7/4) * (x ^ 2 - x - 7/4) := by
   rw [detAt4, block_eq]
-  simp [A, B, D, Matrix.det_succ_row_zero, Fin.sum_univ_succ, Matrix.one_apply]
+  simp [A, B, D, det_succ_row_zero, Fin.sum_univ_succ, one_apply]
   simp [Fin.succAbove, Fin.lt_def]
   ring
 
@@ -49,33 +50,33 @@ end PF6_283285
 
 open PF6_283285 in
 theorem OMA.solution : type_of% @OMA.S_mo_283285.main := by
-  have h2 := Real.sq_sqrt (show (0 : ℝ) ≤ 2 by norm_num)
-  have h2p : 0 < Real.sqrt 2 := by positivity
-  refine ⟨2, A, B, C, D, 3/2, (1 + 2 * Real.sqrt 2) / 2, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+  have h2 := sq_sqrt (show (0 : ℝ) ≤ 2 by norm_num)
+  have h2p : 0 < √ 2 := by positivity
+  refine ⟨2, A, B, C, D, 3/2, (1 + 2 * √ 2) / 2, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     ?_, ?_, ?_, ?_⟩
   · exact tt 0 1
   · exact tt (1/2) 0
   · exact tt 0 2
   · exact tt 0 (-2)
-  · simp [A, Matrix.det_fin_two]
+  · simp [A, det_fin_two]
   all_goals try (unfold Commute SemiconjBy; ext i j; fin_cases i <;> fin_cases j <;>
-    simp [A, B, C, D, Matrix.mul_apply, Fin.sum_univ_two] <;> norm_num)
-  · intro x; simp [detAt, C, D, Matrix.det_fin_two, Matrix.one_apply]
-  · refine ⟨by simp only [Set.mem_ofPred_eq, charC]; ring, fun x hx => ?_⟩
-    simp only [Set.mem_ofPred_eq, charC] at hx
+    simp [A, B, C, D, mul_apply, Fin.sum_univ_two] <;> norm_num)
+  · intro x; simp [detAt, C, D, det_fin_two, one_apply]
+  · refine ⟨by simp only [mem_ofPred_eq, charC]; ring, fun x hx => ?_⟩
+    simp only [mem_ofPred_eq, charC] at hx
     rcases mul_eq_zero.1 hx with h | h
     · have := pow_eq_zero_iff (n := 2) (by norm_num) |>.1 h; linarith
     · have := pow_eq_zero_iff (n := 2) (by norm_num) |>.1 h; linarith
   · refine ⟨?_, fun x hx => ?_⟩
-    · show detAt (block A B D) ((1 + 2 * Real.sqrt 2) / 2) = 0
+    · show detAt (block A B D) ((1 + 2 * √ 2) / 2) = 0
       rw [charD]
-      have e : ((1 + 2 * Real.sqrt 2) / 2) ^ 2 - (1 + 2 * Real.sqrt 2) / 2 - 7/4 = 0 := by
+      have e : ((1 + 2 * √ 2) / 2) ^ 2 - (1 + 2 * √ 2) / 2 - 7/4 = 0 := by
         linear_combination h2
       rw [e, mul_zero]
-    simp only [Set.mem_ofPred_eq, charD] at hx
+    simp only [mem_ofPred_eq, charD] at hx
     rcases mul_eq_zero.1 hx with h | h
-    · nlinarith [sq_nonneg (x - (1 + 2 * Real.sqrt 2) / 2), sq_nonneg (x + 1/2)]
-    · nlinarith [sq_nonneg (x - (1 + 2 * Real.sqrt 2) / 2), sq_nonneg (x - 1/2)]
+    · nlinarith [sq_nonneg (x - (1 + 2 * √ 2) / 2), sq_nonneg (x + 1/2)]
+    · nlinarith [sq_nonneg (x - (1 + 2 * √ 2) / 2), sq_nonneg (x - 1/2)]
   intro h
-  have : Real.sqrt 2 = 1 := by linarith
+  have : √ 2 = 1 := by linarith
   rw [this] at h2; norm_num at h2
