@@ -1,5 +1,6 @@
 import OMAStatements.S_mo_255902
 import Mathlib
+open Matrix Set
 namespace W261
 
 def Q (M : Matrix (Fin 2) (Fin 2) (ZMod 3)) : Prop :=
@@ -14,32 +15,32 @@ lemma mulQ : ∀ a b c d e f g h : ZMod 3, a * d - b * c = 1 → e * h - f * g =
 lemma commQ : ∀ a b c d e f g h : ZMod 3, a * d - b * c = 1 → e * h - f * g = 1 →
     Q (!![a, b; c, d] * !![e, f; g, h] * !![d, -b; -c, a] * !![h, -f; -g, e]) := by
   intro a b c d e f g h
-  simp only [Matrix.mul_fin_two, Q, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
-    Matrix.cons_val_one, Matrix.empty_val', Matrix.cons_val_fin_one]
+  simp only [mul_fin_two, Q, of_apply, cons_val', cons_val_zero,
+    cons_val_one, empty_val', cons_val_fin_one]
   revert a b c d e f g h
   decide
 
 noncomputable def S : Subgroup (Matrix.SpecialLinearGroup (Fin 2) (ZMod 3)) where
   carrier := {M | Q (M : Matrix (Fin 2) (Fin 2) (ZMod 3))}
   one_mem' := by
-    simp only [Set.mem_ofPred_eq, Q, Matrix.SpecialLinearGroup.coe_one]
+    simp only [mem_ofPred_eq, Q, Matrix.SpecialLinearGroup.coe_one]
     right; simp
   mul_mem' := by
     intro x y hx hy
-    simp only [Set.mem_ofPred_eq, Matrix.SpecialLinearGroup.coe_mul] at *
+    simp only [mem_ofPred_eq, Matrix.SpecialLinearGroup.coe_mul] at *
     have dx := x.2
     have dy := y.2
-    rw [Matrix.det_fin_two] at dx dy
-    rw [Matrix.eta_fin_two (x : Matrix (Fin 2) (Fin 2) (ZMod 3)),
-      Matrix.eta_fin_two (y : Matrix (Fin 2) (Fin 2) (ZMod 3)), Matrix.mul_fin_two]
-    simp only [Q, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
-      Matrix.cons_val_one, Matrix.empty_val', Matrix.cons_val_fin_one] at hx hy ⊢
+    rw [det_fin_two] at dx dy
+    rw [eta_fin_two (x : Matrix (Fin 2) (Fin 2) (ZMod 3)),
+      eta_fin_two (y : Matrix (Fin 2) (Fin 2) (ZMod 3)), mul_fin_two]
+    simp only [Q, of_apply, cons_val', cons_val_zero,
+      cons_val_one, empty_val', cons_val_fin_one] at hx hy ⊢
     exact mulQ _ _ _ _ _ _ _ _ dx dy hx hy
   inv_mem' := by
     intro x hx
-    simp only [Set.mem_ofPred_eq, Matrix.SpecialLinearGroup.coe_inv, Matrix.adjugate_fin_two,
-      Q, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
-      Matrix.cons_val_one, Matrix.empty_val', Matrix.cons_val_fin_one] at *
+    simp only [mem_ofPred_eq, Matrix.SpecialLinearGroup.coe_inv, adjugate_fin_two,
+      Q, of_apply, cons_val', cons_val_zero,
+      cons_val_one, empty_val', cons_val_fin_one] at *
     rcases hx with hx | ⟨h1, h2, h3⟩
     · left; rw [add_comm]; exact hx
     · right; refine ⟨by simp [h1], by simp [h2], h3.symm⟩
@@ -56,19 +57,19 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_255902.main) := by
     show W261.Q _
     have dx := x.2
     have dy := y.2
-    rw [Matrix.det_fin_two] at dx dy
+    rw [det_fin_two] at dx dy
     rw [commutatorElement_def]
     simp only [Matrix.SpecialLinearGroup.coe_mul, Matrix.SpecialLinearGroup.coe_inv,
-      Matrix.adjugate_fin_two]
-    rw [Matrix.eta_fin_two (x : Matrix (Fin 2) (Fin 2) (ZMod 3)),
-      Matrix.eta_fin_two (y : Matrix (Fin 2) (Fin 2) (ZMod 3))]
+      adjugate_fin_two]
+    rw [eta_fin_two (x : Matrix (Fin 2) (Fin 2) (ZMod 3)),
+      eta_fin_two (y : Matrix (Fin 2) (Fin 2) (ZMod 3))]
     exact W261.commQ _ _ _ _ _ _ _ _ dx dy
   rw [H] at hle
-  let T : Matrix.SpecialLinearGroup (Fin 2) (ZMod 3) := ⟨!![1, 1; 0, 1], by simp [Matrix.det_fin_two]⟩
+  let T : Matrix.SpecialLinearGroup (Fin 2) (ZMod 3) := ⟨!![1, 1; 0, 1], by simp [det_fin_two]⟩
   have hT : T ∈ W261.S := hle (Subgroup.mem_top T)
   change W261.Q !![1, 1; 0, 1] at hT
   revert hT
-  simp only [W261.Q, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
-      Matrix.cons_val_one, Matrix.empty_val', Matrix.cons_val_fin_one]
+  simp only [W261.Q, of_apply, cons_val', cons_val_zero,
+      cons_val_one, empty_val', cons_val_fin_one]
   decide
 

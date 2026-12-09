@@ -1,4 +1,5 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R10_H2_R2_H1_R1
+open Finset
 
 /-! Averaging the weighted coordinate sum over integer translates. -/
 
@@ -8,24 +9,24 @@ theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R10_H2_R2_H1_R1.H
   let c := k * k + 1
   refine ⟨Real.log (c : ℝ), ?_⟩
   intro N S hN hS hm
-  let B := Fintype.piFinset (fun _ : Fin k => Finset.range N)
+  let B := Fintype.piFinset (fun _ : Fin k => range N)
   let P := B ×ˢ S
   let w (x : Fin k → ℕ) := ∑ j : Fin k, j.val * x j
   let b := k * k * N
   have box {x} (hx : x ∈ B) (j : Fin k) : x j < N :=
-    Finset.mem_range.mp (Fintype.mem_piFinset.mp hx j)
+    mem_range.mp (Fintype.mem_piFinset.mp hx j)
   have bound {x} (hx : x ∈ B) : w x ≤ b := by
     calc
-      w x ≤ ∑ _j : Fin k, k * N := Finset.sum_le_sum fun j _ =>
+      w x ≤ ∑ _j : Fin k, k * N := sum_le_sum fun j _ =>
         Nat.mul_le_mul j.isLt.le (box hx j).le
       _ = b := by simp [b, Nat.mul_assoc]
   let f (p : (Fin k → ℕ) × ℕ) := b + p.2 - w p.1 - 1
-  let T := Finset.range (c * N)
+  let T := range (c * N)
   have maps : ∀ p ∈ P, f p ∈ T := by
     intro p hp
-    obtain ⟨hx, hs⟩ := Finset.mem_product.mp hp
-    obtain ⟨hl, hu⟩ := Finset.mem_Icc.mp (hS hs)
-    apply Finset.mem_range.mpr
+    obtain ⟨hx, hs⟩ := mem_product.mp hp
+    obtain ⟨hl, hu⟩ := mem_Icc.mp (hS hs)
+    apply mem_range.mpr
     change b + p.2 - w p.1 - 1 < c * N
     dsimp [c, b]
     rw [Nat.add_mul, one_mul]
@@ -40,19 +41,19 @@ theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R10_H2_R2_H1_R1.H
     rw [nsmul_eq_mul]
     dsimp [avg]
     field_simp <;> rfl
-  obtain ⟨y, _, hy⟩ := Finset.exists_le_card_fiber_of_nsmul_le_card_of_maps_to
-    maps (Finset.card_pos.mp hT) hav
+  obtain ⟨y, _, hy⟩ := exists_le_card_fiber_of_nsmul_le_card_of_maps_to
+    maps (card_pos.mp hT) hav
   let F := P.filter (fun p => f p = y)
   let A := F.image Prod.fst
   have shift {p} (hp : p ∈ F) : (p.2 : ℤ) = (y : ℤ) + 1 - b + w p.1 := by
-    obtain ⟨hp, he⟩ := Finset.mem_filter.mp hp
-    obtain ⟨hx, hs⟩ := Finset.mem_product.mp hp
+    obtain ⟨hp, he⟩ := mem_filter.mp hp
+    obtain ⟨hx, hs⟩ := mem_product.mp hp
     have hw := bound hx
-    have hl := (Finset.mem_Icc.mp (hS hs)).1
+    have hl := (mem_Icc.mp (hS hs)).1
     change b + p.2 - w p.1 - 1 = y at he
     omega
   have hcard : A.card = F.card := by
-    apply Finset.card_image_of_injOn
+    apply card_image_of_injOn
     intro p hp q hq he
     apply Prod.ext he
     have h₁ := shift hp
@@ -67,15 +68,15 @@ theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R10_H2_R2_H1_R1.H
   have hcr : (0 : ℝ) < c := by exact_mod_cast hc
   dsimp [avg] at hy
   rw [hP] at hy
-  simp only [T, Finset.card_range, Nat.cast_mul, Nat.cast_pow] at hy
+  simp only [T, card_range, Nat.cast_mul, Nat.cast_pow] at hy
   have hAr : (0 : ℝ) < A.card := lt_of_lt_of_le (by positivity) hy
   refine ⟨(y : ℤ) + 1 - b, A, by exact_mod_cast hAr, ?_, ?_, ?_⟩
   · intro x hx j
-    obtain ⟨p, hp, rfl⟩ := Finset.mem_image.mp hx
-    exact box (Finset.mem_product.mp (Finset.mem_filter.mp hp).1).1 j
+    obtain ⟨p, hp, rfl⟩ := mem_image.mp hx
+    exact box (mem_product.mp (mem_filter.mp hp).1).1 j
   · intro x hx
-    obtain ⟨p, hp, rfl⟩ := Finset.mem_image.mp hx
-    exact ⟨p.2, (Finset.mem_product.mp (Finset.mem_filter.mp hp).1).2, shift hp⟩
+    obtain ⟨p, hp, rfl⟩ := mem_image.mp hx
+    exact ⟨p.2, (mem_product.mp (mem_filter.mp hp).1).2, shift hp⟩
   · rw [← Real.log_mul (by positivity) hcr.ne']
     apply Real.log_le_log (by positivity)
     apply (div_le_iff₀ hAr).2
