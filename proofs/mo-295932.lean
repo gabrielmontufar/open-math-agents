@@ -1,5 +1,6 @@
 import OMAStatements.S_mo_295932
 import Mathlib
+open Matrix
 
 /-!
 Disproof of MathOverflow 295932 as stated: `t` need not be symmetric.
@@ -18,30 +19,30 @@ namespace OMA.P295932
 abbrev A : Type := Matrix (Fin 2) (Fin 2) ℚ
 
 /-- The matrix unit `e_{ij}` (0-indexed). -/
-noncomputable abbrev E (i j : Fin 2) : A := Matrix.single i j 1
+noncomputable abbrev E (i j : Fin 2) : A := single i j 1
 
 noncomputable def u : Fin 2 → A := ![E 0 0, E 1 0]
 noncomputable def v : Fin 2 → A := ![E 0 0, E 0 1]
 
 lemma mul_E00 (a : A) : a * E 0 0 = a 0 0 • E 0 0 + a 1 0 • E 1 0 := by
   ext i j
-  fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Matrix.single]
+  fin_cases i <;> fin_cases j <;> simp [mul_apply, single]
 
 lemma mul_E10 (a : A) : a * E 1 0 = a 0 1 • E 0 0 + a 1 1 • E 1 0 := by
   ext i j
-  fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Matrix.single]
+  fin_cases i <;> fin_cases j <;> simp [mul_apply, single]
 
 lemma E00_mul (a : A) : E 0 0 * a = a 0 0 • E 0 0 + a 0 1 • E 0 1 := by
   ext i j
-  fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Matrix.single]
+  fin_cases i <;> fin_cases j <;> simp [mul_apply, single]
 
 lemma E01_mul (a : A) : E 0 1 * a = a 1 0 • E 0 0 + a 1 1 • E 0 1 := by
   ext i j
-  fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Matrix.single]
+  fin_cases i <;> fin_cases j <;> simp [mul_apply, single]
 
 lemma hsep (a : A) : ∑ i, (a * u i) ⊗ₜ[ℚ] v i = ∑ i, u i ⊗ₜ[ℚ] (v i * a) := by
-  simp only [Fin.sum_univ_two, u, v, Matrix.cons_val_zero, Matrix.cons_val_one,
-    Matrix.cons_val_fin_one, mul_E00, mul_E10, E00_mul, E01_mul,
+  simp only [Fin.sum_univ_two, u, v, cons_val_zero, cons_val_one,
+    cons_val_fin_one, mul_E00, mul_E10, E00_mul, E01_mul,
     TensorProduct.add_tmul, TensorProduct.tmul_add, ← TensorProduct.smul_tmul',
     TensorProduct.tmul_smul]
   abel
@@ -49,17 +50,17 @@ lemma hsep (a : A) : ∑ i, (a * u i) ⊗ₜ[ℚ] v i = ∑ i, u i ⊗ₜ[ℚ] (
 lemma hone : ∑ i, u i * v i = 1 := by
   ext i j
   fin_cases i <;> fin_cases j <;>
-    simp [Fin.sum_univ_two, u, v, Matrix.mul_apply, Matrix.single]
+    simp [Fin.sum_univ_two, u, v, mul_apply, single]
 
 lemma avg_xy : ∑ i, u i * (E 0 1 * E 1 0) * v i = 1 := by
   ext i j
   fin_cases i <;> fin_cases j <;>
-    simp [Fin.sum_univ_two, u, v, Matrix.mul_apply, Matrix.single]
+    simp [Fin.sum_univ_two, u, v, mul_apply, single]
 
 lemma avg_yx : ∑ i, u i * (E 1 0 * E 0 1) * v i = 0 := by
   ext i j
   fin_cases i <;> fin_cases j <;>
-    simp [Fin.sum_univ_two, u, v, Matrix.mul_apply, Matrix.single]
+    simp [Fin.sum_univ_two, u, v, mul_apply, single]
 
 theorem disproof : ¬ (type_of% @OMA.S_mo_295932.main) := by
   intro h
