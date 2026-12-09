@@ -1,4 +1,5 @@
 import OMAReductions.R_arxiv_2011_07386_R1
+open Polynomial Set
 
 open OMA.S_arxiv_2011_07386
 
@@ -22,16 +23,16 @@ private theorem finite_norm_fiber (u : ℤ√2) (a b : ℤ) :
     intro hz
     have hc := congrArg (fun f : Polynomial (ℤ√2) => f.coeff 2) hz
     have hs : star u = 0 := by
-      simpa only [p, Polynomial.coeff_add, Polynomial.coeff_sub, Polynomial.coeff_C_mul_X_pow,
-        Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, Polynomial.coeff_X, Polynomial.coeff_C, Polynomial.coeff_zero,
+      simpa only [p, coeff_add, coeff_sub, coeff_C_mul_X_pow,
+        coeff_C_mul, coeff_X_pow, coeff_X, coeff_C, coeff_zero,
         if_pos rfl, if_true, if_neg (by decide : (2:ℕ) ≠ 1), if_neg (by decide : (2:ℕ) ≠ 0),
         if_neg (by decide : (1:ℕ) ≠ 2), mul_one, mul_zero, sub_zero, add_zero] using hc
     exact hu (star_eq_zero.mp hs)
-  apply (Polynomial.finite_setOfPred_isRoot hp).subset
+  apply (finite_setOfPred_isRoot hp).subset
   rintro z ⟨_, rfl, rfl⟩
   change p.eval z = 0
-  simp only [p, Polynomial.eval_add, Polynomial.eval_sub, Polynomial.eval_mul,
-    Polynomial.eval_C, Polynomial.eval_pow, Polynomial.eval_X, Zsqrtd.norm_eq_mul_conj, star_add]
+  simp only [p, eval_add, eval_sub, eval_mul,
+    eval_C, eval_pow, eval_X, Zsqrtd.norm_eq_mul_conj, star_add]
   ring
 
 theorem finite_bounded_norm_neighbors (H M : ℕ) :
@@ -42,10 +43,10 @@ theorem finite_bounded_norm_neighbors (H M : ℕ) :
   let fiber (i j a b : ℤ) := {z : ℤ√2 | (⟨i,j⟩ : ℤ√2) ≠ 0 ∧ z.norm = a ∧
     (z + (⟨i,j⟩ : ℤ√2)).norm = b}
   have hf : (⋃ i ∈ box M, ⋃ j ∈ box M, ⋃ a ∈ box H, ⋃ b ∈ box H, fiber i j a b).Finite :=
-    (Set.finite_Icc _ _).biUnion fun i _ =>
-      (Set.finite_Icc _ _).biUnion fun j _ =>
-        (Set.finite_Icc _ _).biUnion fun a _ =>
-          (Set.finite_Icc _ _).biUnion fun b _ => finite_norm_fiber ⟨i,j⟩ a b
+    (finite_Icc _ _).biUnion fun i _ =>
+      (finite_Icc _ _).biUnion fun j _ =>
+        (finite_Icc _ _).biUnion fun a _ =>
+          (finite_Icc _ _).biUnion fun b _ => finite_norm_fiber ⟨i,j⟩ a b
   apply hf.subset
   rintro z ⟨hz,w,hw,hn,hd⟩
   have coord (x : ℤ) (h : x^2 ≤ (M:ℤ)^2) : x ∈ box M :=
@@ -61,7 +62,7 @@ theorem finite_bounded_norm_neighbors (H M : ℕ) :
     intro hh
     rw [hh, add_zero] at eqw
     exact hw eqw.symm
-  simp only [Set.mem_iUnion, exists_prop]
+  simp only [mem_iUnion, exists_prop]
   exact ⟨_, coord _ (by linarith [sq_nonneg (w.im-z.im)]),
     _, coord _ (by linarith [sq_nonneg (w.re-z.re)]), _, normBox _ hz, _, normBox _ hn,
     ne, rfl, congrArg Zsqrtd.norm eqw⟩
