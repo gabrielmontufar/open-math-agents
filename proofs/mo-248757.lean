@@ -1,5 +1,6 @@
 import OMAStatements.S_mo_248757
 import Mathlib
+open Finset
 
 /-!
 The missing fraction is `0` when every vertex is drawn (the drawn hull is `K`) and at most `1`
@@ -22,7 +23,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_248757.main := by
       have h0 : missingFraction v a = 0 := by
         simp [missingFraction, hr]
       rw [h0]
-      exact Finset.sum_nonneg fun i _ => by split_ifs <;> norm_num
+      exact sum_nonneg fun i _ => by split_ifs <;> norm_num
     · push Not at h
       obtain ⟨i, hi⟩ := h
       have h1 : missingFraction v a ≤ 1 := by
@@ -30,8 +31,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_248757.main := by
         exact div_le_one_of_le₀ (ENNReal.toReal_mono hK (measure_mono Set.sdiff_subset))
           ENNReal.toReal_nonneg
       have h2 : (1 : ℝ) ≤ ∑ j, (if j ∈ Set.range a then (0 : ℝ) else 1) := by
-        have := Finset.single_le_sum (f := fun j => if j ∈ Set.range a then (0 : ℝ) else 1)
-          (fun j _ => by split_ifs <;> norm_num) (Finset.mem_univ i)
+        have := single_le_sum (f := fun j => if j ∈ Set.range a then (0 : ℝ) else 1)
+          (fun j _ => by split_ifs <;> norm_num) (mem_univ i)
         simpa [hi] using this
       linarith
   have hterm : ∀ (a : Fin n → Fin m) (i : Fin m),
@@ -42,29 +43,29 @@ theorem OMA.solution : type_of% @OMA.S_mo_248757.main := by
     · obtain ⟨j, hj⟩ := hi
       rw [if_pos ⟨j, hj⟩, mul_zero]
       symm
-      exact Finset.prod_eq_zero (Finset.mem_univ j) (by simp [hj])
+      exact prod_eq_zero (mem_univ j) (by simp [hj])
     · rw [if_neg hi, mul_one]
-      refine Finset.prod_congr rfl fun j _ => ?_
+      refine prod_congr rfl fun j _ => ?_
       rw [if_neg]
       exact fun h => hi ⟨j, h⟩
   have hcount : ∀ i : Fin m,
       ∑ a : Fin n → Fin m, ∏ j, (if a j = i then 0 else p (a j)) = (1 - p i) ^ n := by
     intro i
     rw [← Fintype.prod_sum (fun (_ : Fin n) k => if k = i then 0 else p k)]
-    rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin]
+    rw [prod_const, card_univ, Fintype.card_fin]
     congr 1
     have e : ∀ k, (if k = i then (0 : ℝ) else p k) = p k - (if k = i then p i else 0) := by
       intro k
       split_ifs with h
       · rw [h]; ring
       · ring
-    simp only [e, Finset.sum_sub_distrib, hsum, Finset.sum_ite_eq', Finset.mem_univ, if_true]
+    simp only [e, sum_sub_distrib, hsum, sum_ite_eq', mem_univ, if_true]
   calc ∑ a : Fin n → Fin m, (∏ j, p (a j)) * missingFraction v a
       ≤ ∑ a : Fin n → Fin m, (∏ j, p (a j)) * ∑ i, (if i ∈ Set.range a then (0 : ℝ) else 1) :=
-        Finset.sum_le_sum fun a _ =>
-          mul_le_mul_of_nonneg_left (hf a) (Finset.prod_nonneg fun j _ => (hp _).le)
+        sum_le_sum fun a _ =>
+          mul_le_mul_of_nonneg_left (hf a) (prod_nonneg fun j _ => (hp _).le)
     _ = ∑ i, ∑ a : Fin n → Fin m, ∏ j, (if a j = i then 0 else p (a j)) := by
-        simp only [Finset.mul_sum]
-        rw [Finset.sum_comm]
-        exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun a _ => hterm a i
-    _ = ∑ i, (1 - p i) ^ n := Finset.sum_congr rfl fun i _ => hcount i
+        simp only [mul_sum]
+        rw [sum_comm]
+        exact sum_congr rfl fun i _ => sum_congr rfl fun a _ => hterm a i
+    _ = ∑ i, (1 - p i) ^ n := sum_congr rfl fun i _ => hcount i
