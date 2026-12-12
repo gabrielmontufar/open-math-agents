@@ -201,6 +201,7 @@ private theorem join_parts {F : Finset (Part V)} {es : List (Edge V)}
     change F.card ≤ ((F.erase p).erase q).card + 1 + 1
     omega
 
+/-- Process one more urn while losing at most one of the disjoint certificates. -/
 theorem insert_edge_certificate {F : Finset (Part V)} {es : List (Edge V)}
     (hF : Packed F) (hE : ∀ p ∈ F, ∀ e ∈ es, Respects e p) (e : Edge V) :
     ∃ H : Finset (Part V), Packed H ∧ (∀ q ∈ H, ∀ f ∈ e :: es, Respects f q) ∧
@@ -268,6 +269,7 @@ theorem respected_balance {es : List (Edge V)} {p : Part V}
     rw [hr]
     simp only [he.1, he.2, add_comm]
 
+/-- Positive degrees make both sides of every surviving certificate nonempty. -/
 theorem balanced_certificate [Fintype V] {es : List (Edge V)} {b : V → ℕ}
     (hb : ∀ v, 0 < b v) (hdeg : degree es = b) :
     ∃ F : Finset (Part V), Packed F ∧ Balanced b F ∧ Fintype.card V ≤ es.length + F.card := by
