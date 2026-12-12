@@ -229,13 +229,56 @@ theorem sqrt_tangent_gap (z μ B : ℝ) (hz : 0 ≤ z) (hμ : 0 < μ) (hB : z �
     field_simp [hr.ne']
     nlinarith
   rw [← htangent]
-  apply add_le_add_left
+  apply add_le_add le_rfl
   apply (div_le_iff₀ hden).2
   calc
     (z - μ) ^ 2 = (t - r) ^ 2 * (t + r) ^ 2 := by rw [hfactor, mul_pow]
     _ ≤ (t - r) ^ 2 * (q + r) ^ 2 := mul_le_mul_of_nonneg_left hsq (sq_nonneg _)
     _ = (t - r) ^ 2 / (2 * r) * (2 * r * (q + r) ^ 2) := by
-      field_simp [hr.ne']
+      field_simp [hr.ne'] <;> ring
+
+open MeasureTheory in
+/-- The continuous error is controlled by the mean squared quantization
+error, without any independence hypothesis. -/
+theorem integral_distance_error {Ω : Type*} [MeasurableSpace Ω]
+    (P : Measure Ω) [IsProbabilityMeasure P] (d : ℝ) (hd : 0 ≤ d)
+    (w a : I → ℝ) (u v : Ω → I → ℝ) (hw : ∀ i, 0 ≤ w i)
+    (hu : Integrable (fun x => distance d w a (u x)) P)
+    (hv : Integrable (fun x => distance d w a (v x)) P)
+    (hq : Integrable (fun x => ∑ i, w i * (u x i - v x i) ^ 2) P)
+    (hr : Integrable (fun x => distance 0 w 0 (u x - v x)) P) :
+    |(∫ x, distance d w a (u x) ∂P) - ∫ x, distance d w a (v x) ∂P| ≤
+      Real.sqrt (∫ x, ∑ i, w i * (u x i - v x i) ^ 2 ∂P) := by
+  let q (x : Ω) := ∑ i, w i * (u x i - v x i) ^ 2
+  have hqnon (x : Ω) : 0 ≤ q x := Finset.sum_nonneg
+    (fun i _ => mul_nonneg (hw i) (sq_nonneg _))
+  have heq (x : Ω) : distance 0 w 0 (u x - v x) = Real.sqrt (q x) := by
+    simp [distance, q]
+  have hroot : Integrable (Real.sqrt ∘ q) P :=
+    hr.congr (Filter.Eventually.of_forall heq)
+  have hpoint (x : Ω) : |distance d w a (u x) - distance d w a (v x)| ≤ Real.sqrt (q x) :=
+    (distance_abs_sub_le d hd w a (u x) (v x) hw).trans_eq (heq x)
+  calc
+    |(∫ x, distance d w a (u x) ∂P) - ∫ x, distance d w a (v x) ∂P| =
+        |∫ x, distance d w a (u x) - distance d w a (v x) ∂P| := by rw [integral_sub hu hv]
+    _ ≤ ∫ x, |distance d w a (u x) - distance d w a (v x)| ∂P :=
+      abs_integral_le_integral_abs
+    _ ≤ ∫ x, Real.sqrt (q x) ∂P :=
+      integral_mono_ae (hu.sub hv).abs hroot (Filter.Eventually.of_forall hpoint)
+    _ ≤ Real.sqrt (∫ x, q x ∂P) :=
+      Real.strictConcaveOn_sqrt.concaveOn.le_map_integral Real.continuous_sqrt.continuousOn
+        isClosed_Ici (Filter.Eventually.of_forall hqnon) hq hroot
+
+open MeasureTheory in
+/-- A uniform interval of radius r has centered second moment r²/3. -/
+theorem centered_interval_second_moment (c r : ℝ) (hr : 0 < r) :
+    (∫ x in (c - r)..(c + r), (x - c) ^ 2) / (2 * r) = r ^ 2 / 3 := by
+  have hder (x : ℝ) : HasDerivAt (fun y : ℝ => (y - c) ^ 3 / 3) ((x - c) ^ 2) x := by
+    convert (((hasDerivAt_id x).sub_const c).pow 3).div_const 3 using 1 <;> ring
+  have hint : IntervalIntegrable (fun x : ℝ => (x - c) ^ 2) volume (c - r) (c + r) :=
+    ((continuous_id.sub continuous_const).pow 2).intervalIntegrable _ _
+  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun x _ => hder x) hint]
+  field_simp [hr.ne'] <;> ring
 
 #print axioms distance_abs_sub_le
 #print axioms distance_cell_error
@@ -248,5 +291,7 @@ theorem sqrt_tangent_gap (z μ B : ℝ) (hz : 0 ≤ z) (hμ : 0 < μ) (hB : z �
 #print axioms lower_mean_condition_suffices
 #print axioms support_width_necessary
 #print axioms sqrt_tangent_gap
+#print axioms integral_distance_error
+#print axioms centered_interval_second_moment
 
 end MO23404
