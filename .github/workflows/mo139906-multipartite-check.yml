@@ -62,7 +62,8 @@ jobs:
           reports = dict(re.findall(pattern, log, re.MULTILINE))
           expected = {
               "common_real_direction", "complete_forces_signs", "one_part_odd_forces_signs",
-              "signVector_sum", "exists_phase_block",
+              "signVector_sum", "exists_phase_block", "counter_one_active",
+              "two_large_parts_with_singletons", "multipartite_classification",
           }
           if reports.keys() != expected:
               sys.exit("Missing or unexpected axiom reports.")

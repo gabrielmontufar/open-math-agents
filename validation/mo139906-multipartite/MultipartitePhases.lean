@@ -88,8 +88,8 @@ private theorem odd_sign_sum {r : ℕ} (hr : r % 2 = 1) (u : Fin r → ℂ) (z :
     have hx (s : Fin r) : (ε s : ZMod 2) = 1 := by
       by_cases hs : u s = z
       · simp [ε, hs]
-      · rw [ε, if_neg hs]
-        decide
+      · have h : ((-1 : ℤ) : ZMod 2) = 1 := by decide
+        simpa [ε, hs] using h
     have hh : (↑(∑ s, ε s) : ZMod 2) = 1 := by
       push_cast
       simp only [hx, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_one]
@@ -101,13 +101,13 @@ private theorem odd_sign_sum {r : ℕ} (hr : r % 2 = 1) (u : Fin r → ℂ) (z :
   refine ⟨((∑ s, ε s : ℤ) : ℝ), by exact_mod_cast hord, ?_⟩
   calc
     (∑ s, u s) = ∑ s, (ε s : ℂ) * z := Finset.sum_congr rfl (fun s _ => hε s)
-    _ = _ := by rw [← Finset.sum_mul]; push_cast
+    _ = _ := by rw [← Finset.sum_mul]; push_cast <;> rfl
 
 theorem complete_forces_signs (r : ℕ) (k : Fin 0 → ℕ) : ForcesSigns r 0 k := by
   intro u v h
   cases r with
-  | zero => exact ⟨1, unit_one, Fin.elim0, Fin.elim0⟩
-  | succ r => exact ⟨u 0, (h.1 0).1, singleton_direction h 0, Fin.elim0⟩
+  | zero => exact ⟨1, unit_one, fun i => Fin.elim0 i, fun i => Fin.elim0 i⟩
+  | succ r => exact ⟨u 0, (h.1 0).1, singleton_direction h 0, fun i => Fin.elim0 i⟩
 
 theorem one_part_odd_forces_signs {r : ℕ} (hr : r % 2 = 1) (k : Fin 1 → ℕ) :
     ForcesSigns r 1 k := by
@@ -130,8 +130,8 @@ theorem one_part_odd_forces_signs {r : ℕ} (hr : r % 2 = 1) (k : Fin 1 → ℕ)
 /-- The first k entries are +1 and the remaining entries are -1. -/
 def signVector : (n : ℕ) → ℕ → Fin n → ℂ
   | 0, _, i => Fin.elim0 i
-  | n + 1, 0, i => Fin.cons (-1) (signVector n 0) i
-  | n + 1, k + 1, i => Fin.cons 1 (signVector n k) i
+  | n + 1, 0, i => Fin.cases (motive := fun _ => ℂ) (-1) (signVector n 0) i
+  | n + 1, k + 1, i => Fin.cases (motive := fun _ => ℂ) 1 (signVector n k) i
 
 theorem signVector_sign (n k : ℕ) (i : Fin n) : SignOf (signVector n k i) 1 := by
   induction n generalizing k with
@@ -157,19 +157,19 @@ theorem signVector_sum (n k : ℕ) (hk : k ≤ n) :
     rw [Fin.sum_univ_succ]
     cases k with
     | zero =>
-      simp only [signVector, Fin.cons_zero, Fin.cons_succ, ih 0 (Nat.zero_le _), Nat.cast_zero,
+      simp only [signVector, Fin.cases_zero, Fin.cases_succ, ih 0 (Nat.zero_le _), Nat.cast_zero,
         Nat.cast_succ]
       ring
     | succ k =>
       have hk' : k ≤ n := Nat.le_of_succ_le_succ hk
-      simp only [signVector, Fin.cons_zero, Fin.cons_succ, ih k hk', Nat.cast_succ]
+      simp only [signVector, Fin.cases_zero, Fin.cases_succ, ih k hk', Nat.cast_succ]
       ring
 
 private def risingPhase (q : ℝ) : ℂ := ⟨q, Real.sqrt (1 - q ^ 2)⟩
 
 private theorem rising_unit {q : ℝ} (h₁ : -1 ≤ q) (h₂ : q ≤ 1) : UnitPhase (risingPhase q) := by
-  have h : 0 ≤ 1 - q ^ 2 := by nlinarith [mul_nonneg (show 0 ≤ 1 - q by linarith)
-    (show 0 ≤ 1 + q by linarith)]
+  have hp : 0 ≤ (1 - q) * (1 + q) := mul_nonneg (by linarith) (by linarith)
+  have h : 0 ≤ 1 - q ^ 2 := by nlinarith
   change q * q + Real.sqrt (1 - q ^ 2) * Real.sqrt (1 - q ^ 2) = 1
   nlinarith [Real.sq_sqrt h]
 
@@ -209,7 +209,10 @@ private theorem phase_pair_fill (n p : ℕ) (hp : p ≤ n) {c t : ℝ}
   · intro h₁' h₂'
     change 0 < Real.sqrt (1 - q ^ 2)
     apply Real.sqrt_pos.2
-    nlinarith [mul_pos (show 0 < 1 - q by linarith) (show 0 < 1 + q by linarith)]
+    have hq₁ : -1 < q := h₁'
+    have hq₂ : q < 1 := h₂'
+    have hp : 0 < (1 - q) * (1 + q) := mul_pos (by linarith) (by linarith)
+    nlinarith
 
 /-- A large part realizes any total in [0,2]. The first phase can be
 nonreal except at the endpoint two for a part of size two. -/
@@ -239,10 +242,232 @@ theorem exists_phase_block (n : ℕ) (t : ℝ) (ht₀ : 0 ≤ t) (ht₂ : t ≤ 
       (c := 1) (t := t) (by linarith) (by linarith) (by linarith)
     exact ⟨v, hv, hsum, fun _ => hi (by linarith) (by linarith)⟩
 
+private theorem sign_unit {z : ℂ} (h : SignOf z 1) : UnitPhase z := by
+  rcases h with rfl | rfl
+  · exact unit_one
+  · exact unit_neg unit_one
+
+private theorem real_sign_multiple {z : ℂ} (h : SignOf z 1) {a : ℝ} (ha : a ≠ 0) :
+    RealMultiple (a : ℂ) z := by
+  rcases h with h | h
+  · exact ⟨a, ha, by simp [h]⟩
+  · exact ⟨-a, neg_ne_zero.mpr ha, by simp [h]⟩
+
+private theorem self_multiple (z : ℂ) : RealMultiple z z :=
+  ⟨1, one_ne_zero, by simp⟩
+
+private theorem real_iff_of_sign {z w : ℂ} (h : SignOf z w) : z.im = 0 ↔ w.im = 0 := by
+  rcases h with h | h <;> simp [h]
+
+private theorem not_antipodal_with_singleton {r b : ℕ} {k : Fin b → ℕ}
+    (u : Fin r → ℂ) (v : Parts k) (s : Fin r) (i : Fin b) (j : Fin (k i + 2))
+    (hu : SignOf (u s) 1) (hv : 0 < (v i j).im) : ¬ Antipodal u v := by
+  rintro ⟨z, _, hs, ht⟩
+  have hu₀ : (u s).im = 0 := (real_iff_of_sign hu).2 Complex.one_im
+  have hz₀ : z.im = 0 := (real_iff_of_sign (hs s)).1 hu₀
+  exact hv.ne' ((real_iff_of_sign (ht i j)).2 hz₀)
+
+private theorem negative_sign_total (r e : ℕ) (her : e ≤ r) (hpar : (r - e) % 2 = 0) :
+    (∑ j, signVector r ((r - e) / 2) j) = -(e : ℂ) := by
+  have hn : 2 * ((r - e) / 2) + e = r := by omega
+  have hc : (2 : ℂ) * (((r - e) / 2 : ℕ) : ℂ) + (e : ℂ) = (r : ℂ) := by exact_mod_cast hn
+  rw [signVector_sum _ _ (by omega)]
+  linear_combination hc
+
+private theorem balanced_sign_total (r : ℕ) (hr : r % 2 = 0) :
+    (∑ j, signVector r (r / 2) j) = 0 := by
+  simpa using negative_sign_total r 0 (Nat.zero_le r) (by simpa using hr)
+
+private theorem counter_equal_parts {r b : ℕ} (k : Fin b → ℕ) (hr : 0 < r)
+    (c t : ℝ) (ht : 0 < t) (ht₂ : t ≤ 2) (hc : (b : ℝ) * t - t = c)
+    (u : Fin r → ℂ) (hu : ∀ s, SignOf (u s) 1) (hs : (∑ s, u s) = -(c : ℂ))
+    (hactive : ∃ i : Fin b, t < 2 ∨ 0 < k i) : ¬ ForcesSigns r b k := by
+  classical
+  choose v hv hsum him using (fun i : Fin b => exists_phase_block (k i) t ht.le ht₂)
+  have hp (i : Fin b) : partSum v i = (t : ℂ) := hsum i
+  have htotal : total u v = (t : ℂ) := by
+    unfold total
+    rw [hs]
+    simp only [hp, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+    exact_mod_cast (show -c + (b : ℝ) * t = t by linarith)
+  have hvalid : Valid u v := by
+    constructor
+    · intro s
+      refine ⟨sign_unit (hu s), ?_⟩
+      rw [htotal]
+      exact real_sign_multiple (hu s) ht.ne'
+    · intro i j
+      refine ⟨hv i j, ?_⟩
+      rw [htotal, hp, sub_self, add_zero]
+      exact self_multiple _
+  obtain ⟨i, hi⟩ := hactive
+  exact fun hF => not_antipodal_with_singleton u v ⟨0, hr⟩ i 0 (hu _) (him i hi) (hF u v hvalid)
+
+/-- One part has nonreal phases of total one half. The rest of the
+vertices use balanced signs, with a zero total in each other part. -/
+theorem counter_one_active {r b : ℕ} (k : Fin b → ℕ) (hr : 0 < r) (hre : r % 2 = 0)
+    (root : Fin b) (he : ∀ i, i ≠ root → (k i + 2) % 2 = 0) : ¬ ForcesSigns r b k := by
+  classical
+  let t : ℝ := 1 / 2
+  choose spin hunit hspin him using (fun i : Fin b =>
+    exists_phase_block (k i) t (by norm_num [t]) (by norm_num [t]))
+  let u := signVector r (r / 2)
+  let v : Parts k := fun i j =>
+    if i = root then spin i j else signVector (k i + 2) ((k i + 2) / 2) j
+  have hp (i : Fin b) : partSum v i = if i = root then (t : ℂ) else 0 := by
+    by_cases hi : i = root
+    · simpa [v, partSum, hi] using hspin i
+    · simpa [v, partSum, hi] using balanced_sign_total (k i + 2) (he i hi)
+  have htotal : total u v = (t : ℂ) := by
+    unfold total
+    rw [show (∑ s, u s) = 0 from balanced_sign_total r hre, zero_add]
+    simp [hp]
+  have hvalid : Valid u v := by
+    constructor
+    · intro s
+      have hs := signVector_sign r (r / 2) s
+      refine ⟨sign_unit hs, ?_⟩
+      rw [htotal]
+      exact real_sign_multiple hs (by norm_num [t])
+    · intro i j
+      by_cases hi : i = root
+      · refine ⟨by simpa [v, hi] using hunit i j, ?_⟩
+        rw [htotal, hp, if_pos hi, sub_self, add_zero]
+        exact self_multiple _
+      · have hs : SignOf (v i j) 1 := by
+          simpa [v, hi] using signVector_sign (k i + 2) ((k i + 2) / 2) j
+        refine ⟨sign_unit hs, ?_⟩
+        rw [htotal, hp, if_neg hi, sub_zero]
+        rcases hs with h | h
+        · exact ⟨3 / 2, by norm_num, by norm_num [h, t]⟩
+        · exact ⟨1 / 2, by norm_num, by norm_num [h, t]⟩
+  have hnonreal : 0 < (v root 0).im := by
+    simpa [v] using him root (Or.inl (show t < 2 by norm_num [t]))
+  exact fun hF => not_antipodal_with_singleton u v ⟨0, hr⟩ root 0
+    (signVector_sign r (r / 2) _) hnonreal (hF u v hvalid)
+
+theorem two_large_parts_with_singletons {r b : ℕ} (k : Fin b → ℕ)
+    (hr : 0 < r) (hb : 2 ≤ b) : ¬ ForcesSigns r b k := by
+  let c : ℕ := if r % 2 = 1 then 1 else 2
+  have hpos : 0 < c := by dsimp [c]; split <;> omega
+  have hle : c ≤ 2 := by dsimp [c]; split <;> omega
+  have hcr : c ≤ r := by dsimp [c]; split <;> omega
+  have hpar : (r - c) % 2 = 0 := by dsimp [c]; split <;> omega
+  let t : ℝ := (c : ℝ) / ((b : ℝ) - 1)
+  have hbR : (2 : ℝ) ≤ (b : ℝ) := by exact_mod_cast hb
+  have hcR : (c : ℝ) ≤ 2 := by exact_mod_cast hle
+  have hd : 0 < (b : ℝ) - 1 := by linarith
+  have ht : 0 < t := div_pos (by exact_mod_cast hpos) hd
+  have ht₂ : t ≤ 2 := (div_le_iff₀ hd).2 (by linarith)
+  have hc : (b : ℝ) * t - t = c := by
+    dsimp [t]
+    field_simp [hd.ne'] <;> ring
+  let root : Fin b := ⟨0, by omega⟩
+  by_cases hactive : ∃ i : Fin b, t < 2 ∨ 0 < k i
+  · let u := signVector r ((r - c) / 2)
+    exact counter_equal_parts k hr c t ht ht₂ hc u (signVector_sign r ((r - c) / 2))
+      (by exact_mod_cast negative_sign_total r c hcr hpar) hactive
+  · have htop : t = 2 := le_antisymm ht₂ (le_of_not_gt (fun h => hactive ⟨root, Or.inl h⟩))
+    have hc₂ : (c : ℝ) = 2 := by rw [htop] at hc; linarith
+    have hcNat : c = 2 := by exact_mod_cast hc₂
+    have hre : r % 2 = 0 := by dsimp [c] at hcNat; split at hcNat <;> omega
+    refine counter_one_active k hr hre root ?_
+    intro i _
+    have hi : k i = 0 := by
+      by_contra h
+      exact hactive ⟨i, Or.inr (Nat.pos_of_ne_zero h)⟩
+    simp [hi]
+
+private theorem only_one_large_no_singleton (k : Fin 1 → ℕ) : ¬ ForcesSigns 0 1 k := by
+  let u : Fin 0 → ℂ := Fin.elim0
+  let v : Parts k := fun _ j => if j.val = 0 then 1 else Complex.I
+  have hvalid : Valid u v := by
+    refine ⟨fun s => Fin.elim0 s, ?_⟩
+    intro i j
+    have hi : i = 0 := Subsingleton.elim _ _
+    subst i
+    refine ⟨?_, ?_⟩
+    · by_cases h : j.val = 0
+      · simpa [v, h] using unit_one
+      · simpa [v, h] using unit_I
+    · have hout : total u v - partSum v 0 = 0 := by simp [total, Fin.sum_univ_one]
+      rw [hout, add_zero]
+      exact self_multiple _
+  let j : Fin (k 0 + 2) := ⟨1, by omega⟩
+  intro hF
+  obtain ⟨z, _, _, hpart⟩ := hF u v hvalid
+  have hz : z.im = 0 := (real_iff_of_sign (hpart 0 0)).1 (by simp [v])
+  have hbad : (v 0 j).im = 0 := (real_iff_of_sign (hpart 0 j)).2 hz
+  norm_num [v, j] at hbad
+
+private theorem two_large_no_singletons {b : ℕ} (k : Fin b → ℕ)
+    (hb : 2 ≤ b) : ¬ ForcesSigns 0 b k := by
+  classical
+  let i₀ : Fin b := ⟨0, by omega⟩
+  let i₁ : Fin b := ⟨1, by omega⟩
+  have hne : i₀ ≠ i₁ := by intro h; have := congrArg Fin.val h; norm_num [i₀, i₁] at this
+  choose p hunit hp _ using fun i : Fin b => exists_phase_block (k i) 0 (by norm_num) (by norm_num)
+  let a (i : Fin b) : ℂ := if i = i₁ then Complex.I else 1
+  let v : Parts k := fun i j => a i * (conj (p i 0) * p i j)
+  let u : Fin 0 → ℂ := Fin.elim0
+  have ha (i) : UnitPhase (a i) := by
+    by_cases h : i = i₁
+    · simpa [a, h] using unit_I
+    · simpa [a, h] using unit_one
+  have hp' (i) : partSum v i = 0 := by
+    simp only [partSum, v, ← Finset.mul_sum, hp, Complex.ofReal_zero, mul_zero]
+  have hbase (i) : v i 0 = a i := by
+    have hm : conj (p i 0) * p i 0 = (1 : ℂ) := by
+      rw [← Complex.normSq_eq_conj_mul_self, show Complex.normSq (p i 0) = 1 from hunit i 0,
+        Complex.ofReal_one]
+    simp [v, hm]
+  have hvalid : Valid u v := by
+    refine ⟨fun s => Fin.elim0 s, fun i j => ⟨?_, ?_⟩⟩
+    · exact unit_mul (ha i) (unit_mul
+        ((Complex.normSq_conj _).trans (hunit i 0)) (hunit i j))
+    · simp only [total, hp', Finset.sum_const_zero, add_zero, sub_zero, Fin.sum_univ_zero]
+      exact self_multiple _
+  intro hF
+  obtain ⟨z, _, _, hpart⟩ := hF u v hvalid
+  have hz : z.im = 0 := (real_iff_of_sign (hpart i₀ 0)).1 (by simp [hbase, a, hne])
+  have hbad : (v i₁ 0).im = 0 := (real_iff_of_sign (hpart i₁ 0)).2 hz
+  norm_num [hbase, a] at hbad
+
+/-- The complete classification in terms of the numbers of singleton
+parts and parts of size at least two. -/
+theorem multipartite_classification (r b : ℕ) (k : Fin b → ℕ) :
+    ForcesSigns r b k ↔ b = 0 ∨ (b = 1 ∧ r % 2 = 1) := by
+  constructor
+  · intro h
+    by_cases hb₀ : b = 0
+    · exact Or.inl hb₀
+    · by_cases hb₁ : b = 1
+      · subst b
+        apply Or.inr
+        refine ⟨rfl, ?_⟩
+        by_contra hr
+        by_cases hzero : r = 0
+        · subst r
+          exact only_one_large_no_singleton k h
+        · refine counter_one_active k (Nat.pos_of_ne_zero hzero) (by omega) 0 ?_ h
+          intro i hi
+          exact (hi (Subsingleton.elim _ _)).elim
+      · have hb : 2 ≤ b := by omega
+        by_cases hzero : r = 0
+        · subst r
+          exact (two_large_no_singletons k hb h).elim
+        · exact (two_large_parts_with_singletons k (Nat.pos_of_ne_zero hzero) hb h).elim
+  · rintro (rfl | ⟨rfl, hr⟩)
+    · exact complete_forces_signs r k
+    · exact one_part_odd_forces_signs hr k
+
 #print axioms common_real_direction
 #print axioms complete_forces_signs
 #print axioms one_part_odd_forces_signs
 #print axioms signVector_sum
 #print axioms exists_phase_block
+#print axioms counter_one_active
+#print axioms two_large_parts_with_singletons
+#print axioms multipartite_classification
 
 end MO139906
