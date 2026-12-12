@@ -62,6 +62,7 @@ jobs:
           reports = dict(re.findall(pattern, log, re.MULTILINE))
           expected = {
               "step_preserves", "blockCount_lt_of_lt", "coarsest_spec",
+              "seed_search_iff", "bounded_search_iff",
           }
           if reports.keys() != expected:
               sys.exit("Missing or unexpected axiom reports.")
