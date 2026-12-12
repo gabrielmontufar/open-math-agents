@@ -8,7 +8,7 @@ Indices 0 and n + 1 are the boundary values of a chain of length n.
 noncomputable section
 
 open Set Filter
-open scoped Topology
+open scoped Topology BigOperators
 
 namespace MO253493
 
@@ -324,6 +324,128 @@ theorem strictly_decreasing_ratios {n : ℕ} {a c b : ℝ} {y : ℝ → ℕ → 
   unfold sequenceDefect defect at hD
   nlinarith
 
+open scoped Matrix.Norms.Operator
+
+/-- A tridiagonal matrix with a constant common subdiagonal and superdiagonal. -/
+def tridiagonal (n : ℕ) (a c b : ℝ) : Matrix (Fin n) (Fin n) ℝ :=
+  Matrix.of (fun i j =>
+    (if i = j then rate a c (i.val + 1) else 0) +
+    (if j.val + 1 = i.val then b else 0) +
+    (if i.val + 1 = j.val then b else 0))
+
+def padded {n : ℕ} (v : Fin n → ℝ) (j : ℕ) : ℝ :=
+  if h : j ∈ Finset.Icc 1 n then
+    v ⟨j - 1, by have hj := Finset.mem_Icc.mp h; omega⟩
+  else 0
+
+@[simp] theorem padded_at {n : ℕ} (v : Fin n → ℝ) (i : Fin n) :
+    padded v (i.val + 1) = v i := by
+  have hi : i.val + 1 ∈ Finset.Icc 1 n :=
+    Finset.mem_Icc.mpr ⟨by omega, by have := i.isLt; omega⟩
+  simp [padded, hi]
+
+theorem tridiagonal_mulVec {n : ℕ} (a c b : ℝ) (v : Fin n → ℝ) (i : Fin n) :
+    (tridiagonal n a c b).mulVec v i = chainSlope a c b (padded v) (i.val + 1) := by
+  classical
+  have hi := i.isLt
+  have hleft : (∑ j : Fin n, if j.val + 1 = i.val then b * v j else 0) =
+      b * padded v i.val := by
+    by_cases hz : i.val = 0
+    · simp [padded, hz, Finset.mem_Icc]
+    · let k : Fin n := ⟨i.val - 1, by omega⟩
+      have hk : i.val ∈ Finset.Icc 1 n := Finset.mem_Icc.mpr ⟨by omega, by omega⟩
+      have he (j : Fin n) : j.val + 1 = i.val ↔ j = k := by
+        constructor
+        · intro h
+          apply Fin.ext
+          dsimp [k]
+          omega
+        · rintro rfl
+          dsimp [k]
+          omega
+      simp [he, padded, hk, k]
+  have hright : (∑ j : Fin n, if i.val + 1 = j.val then b * v j else 0) =
+      b * padded v (i.val + 2) := by
+    by_cases h : i.val + 1 < n
+    · let k : Fin n := ⟨i.val + 1, h⟩
+      have hk : i.val + 2 ∈ Finset.Icc 1 n := Finset.mem_Icc.mpr ⟨by omega, by omega⟩
+      have he (j : Fin n) : i.val + 1 = j.val ↔ k = j := by
+        constructor
+        · intro hh
+          exact Fin.ext hh
+        · rintro rfl
+          rfl
+      simp [he, padded, hk, k]
+    · have hk : i.val + 2 ∉ Finset.Icc 1 n := by
+        intro hm
+        have hh := Finset.mem_Icc.mp hm
+        omega
+      have he (j : Fin n) : i.val + 1 ≠ j.val := by
+        have hj := j.isLt
+        omega
+      simp [padded, hk, he]
+  simp only [tridiagonal, Matrix.mulVec, dotProduct, Matrix.of_apply, add_mul,
+    ite_mul, zero_mul, Finset.sum_add_distrib, Finset.sum_ite_eq', Finset.sum_ite_eq,
+    Finset.mem_univ, if_true]
+  rw [hleft, hright]
+  simp [chainSlope, padded_at, Nat.add_assoc]
+  <;> ring
+
+private def entryCLM {ι : Type*} [Fintype ι] (i j : ι) :
+    Matrix ι ι ℝ →L[ℝ] ℝ :=
+  LinearMap.toContinuousLinearMap (Matrix.entryLinearMap ℝ ℝ i j)
+
+theorem exp_mulVec_deriv {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (A : Matrix ι ι ℝ) (v : ι → ℝ) (t : ℝ) (i : ι) :
+    HasDerivAt (fun s : ℝ => (NormedSpace.exp (s • A)).mulVec v i)
+      (A.mulVec ((NormedSpace.exp (t • A)).mulVec v) i) t := by
+  have h (j : ι) : HasDerivAt (fun s : ℝ => NormedSpace.exp (s • A) i j)
+      ((A * NormedSpace.exp (t • A)) i j) t :=
+    (entryCLM i j).hasFDerivAt.comp_hasDerivAt _
+      (NormedSpace.hasDerivAt_exp_smul_const' A t)
+  rw [Matrix.mulVec_mulVec]
+  exact HasDerivAt.fun_sum (fun j _ => (h j).mul_const (v j))
+
+def expVector (n : ℕ) (a c b t : ℝ) : Fin n → ℝ :=
+  (NormedSpace.exp (t • tridiagonal n a c b)).mulVec (fun _ => 1)
+
+def paddedSolution (n : ℕ) (a c b : ℝ) (t : ℝ) (j : ℕ) : ℝ :=
+  padded (expVector n a c b t) j
+
+theorem padded_is_chain_solution (n : ℕ) (a c b : ℝ) :
+    IsChainSolution n a c b (paddedSolution n a c b) := by
+  constructor
+  · intro j hj
+    simp [paddedSolution, padded, hj, expVector, NormedSpace.exp_zero]
+  · intro t _
+    simp [paddedSolution, padded, Finset.mem_Icc]
+  · intro t _ j hj
+    let i : Fin n := ⟨j - 1, by have hh := Finset.mem_Icc.mp hj; omega⟩
+    have hj' : i.val + 1 = j := by
+      have hh := Finset.mem_Icc.mp hj
+      dsimp [i]
+      omega
+    have h := exp_mulVec_deriv (tridiagonal n a c b) (fun _ => 1) t i
+    change HasDerivAt (fun s => expVector n a c b s i)
+      ((tridiagonal n a c b).mulVec (expVector n a c b t) i) t at h
+    rw [tridiagonal_mulVec, hj'] at h
+    simpa [paddedSolution, padded, hj, i] using h
+
+/-- For each triple of consecutive coordinates of the tridiagonal matrix
+exponential applied to the all-ones vector, the second quotient is smaller. -/
+theorem matrix_strictly_decreasing_ratios (n : ℕ) {a c b t : ℝ}
+    (hb : 0 < b) (ht : 0 < t) (j : ℕ) (hj : j < n) :
+    expVector (n + 2) a c b t ⟨j + 2, by omega⟩ /
+      expVector (n + 2) a c b t ⟨j + 1, by omega⟩ <
+    expVector (n + 2) a c b t ⟨j + 1, by omega⟩ /
+      expVector (n + 2) a c b t ⟨j, by omega⟩ := by
+  have hm : j + 1 ∈ Finset.Icc 1 n := Finset.mem_Icc.mpr ⟨by omega, by omega⟩
+  have h := strictly_decreasing_ratios (padded_is_chain_solution (n + 2) a c b) hb ht hm
+  have h1 : j + 1 ∈ Finset.Icc 1 (n + 2) := Finset.mem_Icc.mpr ⟨by omega, by omega⟩
+  have h2 : j + 1 + 1 ∈ Finset.Icc 1 (n + 2) := Finset.mem_Icc.mpr ⟨by omega, by omega⟩
+  have h3 : j + 1 + 2 ∈ Finset.Icc 1 (n + 2) := Finset.mem_Icc.mpr ⟨by omega, by omega⟩
+  simpa [paddedSolution, padded, h1, h2, h3] using h
+
 end MO253493
 
 #print axioms MO253493.chain_nonneg
@@ -333,3 +455,5 @@ end MO253493
 #print axioms MO253493.sequenceDefect_deriv
 #print axioms MO253493.strict_positive_defects
 #print axioms MO253493.strictly_decreasing_ratios
+#print axioms MO253493.padded_is_chain_solution
+#print axioms MO253493.matrix_strictly_decreasing_ratios
