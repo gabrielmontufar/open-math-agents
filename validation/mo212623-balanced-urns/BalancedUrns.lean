@@ -484,6 +484,392 @@ theorem realize_packing (b : V → ℕ) (hb : ∀ v, 0 < b v) (F : Finset (Part 
         Finset.card_union_of_disjoint hsep, Finset.card_insert_of_notMem hn, List.length_append]
       exact by omega
 
+private theorem positive_cons {e : Edge V} {es : List (Edge V)}
+    (hw : 0 < e.weight) (he : Positive es) : Positive (e :: es) := by
+  intro f hf
+  rcases List.mem_cons.mp hf with rfl | hf
+  · exact hw
+  · exact he f hf
+
+private theorem restrict_erase_add (b : V → ℕ) {S : Finset V} {u : V}
+    (hu : u ∈ S) (v : V) :
+    restrict b (S.erase u) v + (if u = v then b u else 0) = restrict b S v := by
+  by_cases h : u = v
+  · subst v
+    simp [restrict,hu]
+  · have hn : v ≠ u := h.symm
+    simp [restrict,Finset.mem_erase,h,hn]
+
+private theorem sum_even (b : V → ℕ) (S : Finset V) (hb : ∀ x ∈ S, b x % 2 = 0) :
+    (∑ x ∈ S, b x) % 2 = 0 := by
+  classical
+  induction S using Finset.induction_on with
+  | empty => simp
+  | @insert x S hnot ih =>
+    rw [Finset.sum_insert hnot]
+    have hh := hb x (Finset.mem_insert_self _ _)
+    have hh' := ih (fun y hy => hb y (Finset.mem_insert_of_mem hy))
+    omega
+
+private theorem realizes_two_ordered (u v : V) (x y : ℕ) (hx : 0 < x)
+    (hxy : x ≤ y) (hparity : x % 2 = y % 2) :
+    ∃ es : List (Edge V), Positive es ∧
+      (∀ k, degree es k = (if u = k then x else 0) + (if v = k then y else 0)) ∧
+      es.length ≤ 2 := by
+  let e : Edge V := ⟨u,v,x⟩
+  by_cases heq : x = y
+  · refine ⟨[e], positive_cons hx (by simp [Positive]), ?_, by simp⟩
+    intro k
+    simp [degree, edgeDegree, e, heq]
+  · let f : Edge V := ⟨v,v,(y-x)/2⟩
+    have hf : 0 < f.weight := by change 0 < (y-x)/2; omega
+    refine ⟨[e,f], positive_cons hx (positive_cons hf (by simp [Positive])), ?_, by simp⟩
+    intro k
+    simp only [degree, edgeDegree, e, f, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil]
+    split_ifs <;> omega
+
+private theorem realizes_two (u v : V) (x y : ℕ) (hx : 0 < x) (hy : 0 < y)
+    (hparity : x % 2 = y % 2) :
+    ∃ es : List (Edge V), Positive es ∧
+      (∀ k, degree es k = (if u = k then x else 0) + (if v = k then y else 0)) ∧
+      es.length ≤ 2 := by
+  rcases le_total x y with h | h
+  · exact realizes_two_ordered u v x y hx h hparity
+  · obtain ⟨es,he,hd,hc⟩ := realizes_two_ordered v u y x hy h hparity.symm
+    exact ⟨es, he, fun k => (hd k).trans (Nat.add_comm _ _), hc⟩
+
+/-- An even total of positive integer degrees can be realized with at most one
+edge per vertex. Even vertices use loops and odd vertices are paired. -/
+theorem realize_even_subset (b : V → ℕ) (hb : ∀ v, 0 < b v) (S : Finset V)
+    (hS : (∑ v ∈ S, b v) % 2 = 0) :
+    ∃ es : List (Edge V), Positive es ∧ degree es = restrict b S ∧ es.length ≤ S.card := by
+  classical
+  generalize hk : S.card = k
+  induction k using Nat.strong_induction_on generalizing S with
+  | h k ih =>
+    by_cases hne : S.Nonempty
+    · obtain ⟨u, hu⟩ := hne
+      have hc := Finset.card_erase_of_mem hu
+      have hp := Finset.card_pos.mpr (show S.Nonempty from ⟨u,hu⟩)
+      have hlt : (S.erase u).card < k := by omega
+      have hsum := Finset.sum_erase_add S b hu
+      by_cases heven : b u % 2 = 0
+      · have hrem : (∑ v ∈ S.erase u, b v) % 2 = 0 := by omega
+        obtain ⟨es, he, hd, hn⟩ := ih _ hlt (S.erase u) hrem rfl
+        let e : Edge V := ⟨u,u,b u/2⟩
+        have hw : 0 < e.weight := by
+          have h := hb u
+          change 0 < b u / 2
+          omega
+        refine ⟨e :: es, positive_cons hw he, ?_, ?_⟩
+        · funext v
+          change edgeDegree e v + degree es v = restrict b S v
+          rw [hd, ← restrict_erase_add b hu v]
+          simp only [edgeDegree, e]
+          split_ifs <;> omega
+        · simp only [List.length_cons]
+          omega
+      · have hodd : ∃ v ∈ S.erase u, b v % 2 ≠ 0 := by
+          by_contra! hh
+          have hf := sum_even b (S.erase u) hh
+          exact heven (by omega)
+        obtain ⟨v, hv, hvOdd⟩ := hodd
+        let R := (S.erase u).erase v
+        have hsum' := Finset.sum_erase_add (S.erase u) b hv
+        have hrem : (∑ z ∈ R, b z) % 2 = 0 := by
+          dsimp [R]
+          omega
+        have hRest : R.card = (S.erase u).card - 1 := Finset.card_erase_of_mem hv
+        have hRlt : R.card < k := by omega
+        have hRpos := Finset.card_pos.mpr (show (S.erase u).Nonempty from ⟨v,hv⟩)
+        obtain ⟨es,he,hd,hn⟩ := ih _ hRlt R hrem rfl
+        obtain ⟨fs,hf,hdf,hc'⟩ := realizes_two u v (b u) (b v) (hb u) (hb v) (by omega)
+        refine ⟨fs ++ es, positive_append hf he, ?_, ?_⟩
+        · funext w
+          rw [degree_append, hd, hdf w, ← restrict_erase_add b hu w,
+            ← restrict_erase_add b hv w]
+          ac_rfl
+        · rw [List.length_append]
+          omega
+    · have hempty : S = ∅ := Finset.not_nonempty_iff_eq_empty.mp hne
+      subst S
+      exact ⟨[], by simp [Positive], by funext v; simp [degree,restrict], by simp⟩
+
+private theorem split_edge {es : List (Edge V)} (he : Positive es) (h : es.length < mass es) :
+    ∃ fs : List (Edge V), Positive fs ∧ degree fs = degree es ∧ mass fs = mass es ∧
+      fs.length = es.length + 1 := by
+  induction es with
+  | nil => simp [mass] at h
+  | cons e es ih =>
+    have hp := he e (by simp)
+    have ht : Positive es := fun w hw => he w (List.mem_cons_of_mem _ hw)
+    by_cases hw : 1 < e.weight
+    · let f : Edge V := ⟨e.left,e.right,1⟩
+      let g : Edge V := ⟨e.left,e.right,e.weight-1⟩
+      have hg : 0 < g.weight := by change 0 < e.weight-1; omega
+      refine ⟨f :: g :: es, positive_cons (by decide) (positive_cons hg ht), ?_, ?_, by simp⟩
+      · funext v
+        change edgeDegree f v + (edgeDegree g v + degree es v) =
+            edgeDegree e v + degree es v
+        simp only [edgeDegree, f, g]
+        split_ifs <;> omega
+      · change 1 + (e.weight - 1 + mass es) = e.weight + mass es
+        omega
+    · have htail : es.length < mass es := by
+        change es.length + 1 < e.weight + mass es at h
+        omega
+      obtain ⟨fs,hf,hd,hm,hl⟩ := ih ht htail
+      refine ⟨e :: fs, positive_cons hp hf, ?_, ?_, by simp [hl]⟩
+      · funext v
+        change edgeDegree e v + degree fs v = edgeDegree e v + degree es v
+        rw [hd]
+      · change e.weight + mass fs = e.weight + mass es
+        rw [hm]
+
+theorem extend_allocation {es : List (Edge V)} (he : Positive es) (k : ℕ)
+    (hk : es.length + k ≤ mass es) :
+    ∃ fs : List (Edge V), Positive fs ∧ degree fs = degree es ∧ fs.length = es.length + k := by
+  induction k generalizing es with
+  | zero => exact ⟨es, he, rfl, by simp⟩
+  | succ k ih =>
+    obtain ⟨fs,hf,hd,hm,hl⟩ := split_edge he (by omega)
+    have hbound : fs.length + k ≤ mass fs := by omega
+    obtain ⟨gs,hg,hgd,hgl⟩ := ih hf hbound
+    exact ⟨gs, hg, hgd.trans hd, by omega⟩
+
+variable [Fintype V]
+
+def total (b : V → ℕ) : ℕ := ∑ v, b v
+
+theorem total_restrict (b : V → ℕ) (S : Finset V) :
+    total (restrict b S) = ∑ v ∈ S, b v := by
+  unfold total restrict
+  rw [← Finset.sum_filter]
+  congr 1
+  ext v
+  simp
+
+def EqualUrns (b : V → ℕ) (n : ℕ) : Prop :=
+  ∃ es : List (Edge V), Positive es ∧ degree es = b ∧ es.length = n
+
+theorem equal_urns_iff (b : V → ℕ) (hb : ∀ v, 0 < b v) (n : ℕ) :
+    EqualUrns b n ↔ total b % 2 = 0 ∧ 2 * n ≤ total b ∧
+      ∃ F : Finset (Part V), Packed F ∧ Balanced b F ∧ Fintype.card V ≤ n + F.card := by
+  classical
+  constructor
+  · rintro ⟨es,he,hd,hl⟩
+    have h := total_degree es
+    rw [hd] at h
+    change total b = 2 * mass es at h
+    have hp := length_le_mass he
+    obtain ⟨F,hF,hB,hc⟩ := balanced_certificate hb hd
+    exact ⟨by omega, by omega, F,hF,hB,by omega⟩
+  · rintro ⟨hEven, hBound, F, hF, hB, hLower⟩
+    obtain ⟨es,he,hed,heLen⟩ := realize_packing b hb F hF hB
+    let A := cover F
+    let B := (Finset.univ : Finset V) \ A
+    have hAB : Disjoint A B := Finset.disjoint_left.mpr (fun _ ha hb' => (Finset.mem_sdiff.mp hb').2 ha)
+    have hUn : A ∪ B = Finset.univ := by
+      ext v
+      by_cases h : v ∈ A <;> simp [B, h]
+    have hTot := total_degree es
+    change total (degree es) = 2 * mass es at hTot
+    rw [hed, total_restrict] at hTot
+    have hSplit : (∑ v ∈ A, b v) + (∑ v ∈ B, b v) = total b := by
+      rw [← Finset.sum_union hAB, hUn]
+      rfl
+    have hEvenB : (∑ v ∈ B, b v) % 2 = 0 := by
+      change (∑ v ∈ A, b v) = 2 * mass es at hTot
+      omega
+    obtain ⟨fs,hf,hfd,hfLen⟩ := realize_even_subset b hb B hEvenB
+    let gs := es ++ fs
+    have hg := positive_append he hf
+    have hgd : degree gs = b := by
+      funext v
+      change degree (es ++ fs) v = b v
+      rw [degree_append, hed, hfd]
+      change restrict b A v + restrict b B v = b v
+      rw [← restrict_union b hAB, hUn]
+      simp [restrict]
+    have hCard : A.card + B.card = Fintype.card V := by
+      rw [← Finset.card_union_of_disjoint hAB, hUn]
+      simp
+    have hl : gs.length ≤ n := by
+      change es.length + fs.length ≤ n
+      change es.length + F.card ≤ A.card at heLen
+      omega
+    have hgm := total_degree gs
+    rw [hgd] at hgm
+    change total b = 2 * mass gs at hgm
+    obtain ⟨zs,hz,hzd,hzLen⟩ := extend_allocation hg (n - gs.length) (by omega)
+    exact ⟨zs,hz,hzd.trans hgd,by omega⟩
+
+/-- Existence and sharpness of the maximum packing of disjoint balanced pairs. -/
+theorem balanced_pack_optimum (b : V → ℕ) (hb : ∀ v, 0 < b v) :
+    ∃ beta : ℕ, (∃ F : Finset (Part V), Packed F ∧ Balanced b F ∧ F.card = beta) ∧
+      (∀ F : Finset (Part V), Packed F → Balanced b F → F.card ≤ beta) ∧
+      ∀ n, EqualUrns b n ↔
+        total b % 2 = 0 ∧ Fintype.card V - beta ≤ n ∧ n ≤ total b / 2 := by
+  classical
+  let valid := (Finset.univ : Finset (Finset (Part V))).filter (fun F => Packed F ∧ Balanced b F)
+  have hn : valid.Nonempty := ⟨∅, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simp [Packed,Balanced]⟩⟩
+  obtain ⟨F,hF,hmax⟩ := Finset.exists_max_image valid Finset.card hn
+  have hp := (Finset.mem_filter.mp hF).2
+  refine ⟨F.card, ⟨F,hp.1,hp.2,rfl⟩, fun G hg1 hg2 =>
+    hmax G (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hg1,hg2⟩), ?_⟩
+  intro n
+  rw [equal_urns_iff b hb n]
+  constructor
+  · rintro ⟨he,hu,G,hg1,hg2,hl⟩
+    have hh := hmax G (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hg1,hg2⟩)
+    exact ⟨he, by omega, by omega⟩
+  · rintro ⟨he,hl,hu⟩
+    exact ⟨he, by omega, F,hp.1,hp.2,by omega⟩
+
+structure Urn (V : Type*) where
+  left : V
+  right : V
+  leftSize : ℕ
+  rightSize : ℕ
+
+def urnAt (u : Urn V) (v : V) : ℕ :=
+  (if u.left = v then u.leftSize else 0) + (if u.right = v then u.rightSize else 0)
+
+def urnDegree (us : List (Urn V)) (v : V) : ℕ := (us.map (fun u => urnAt u v)).sum
+
+def urnMass (us : List (Urn V)) : ℕ := (us.map (fun u => u.leftSize + u.rightSize)).sum
+
+def urnCost (us : List (Urn V)) : ℕ := (us.map (fun u => max u.leftSize u.rightSize)).sum
+
+theorem urn_total_degree (us : List (Urn V)) : total (urnDegree us) = urnMass us := by
+  induction us with
+  | nil => simp [total,urnDegree,urnMass]
+  | cons u us ih =>
+    change (∑ v : V, urnAt u v + urnDegree us v) = u.leftSize + u.rightSize + urnMass us
+    rw [Finset.sum_add_distrib, show (∑ v : V, urnDegree us v) = urnMass us from ih]
+    simp [urnAt,Finset.sum_add_distrib,Finset.sum_ite_eq]
+
+private theorem one_urn_bound (a b : ℕ) :
+    a + b ≤ 2 * max a b ∧ (2 * max a b = a + b ↔ a = b) := by
+  rcases le_total a b with h | h
+  · rw [max_eq_right h]
+    omega
+  · rw [max_eq_left h]
+    omega
+
+theorem urn_mass_le_twice_cost (us : List (Urn V)) : urnMass us ≤ 2 * urnCost us := by
+  induction us with
+  | nil => simp [urnMass,urnCost]
+  | cons u us ih =>
+    have h := (one_urn_bound u.leftSize u.rightSize).1
+    change u.leftSize + u.rightSize + urnMass us ≤
+      2 * (max u.leftSize u.rightSize + urnCost us)
+    omega
+
+theorem average_cost_iff_equal_sizes (us : List (Urn V)) :
+    2 * urnCost us = urnMass us ↔ ∀ u ∈ us, u.leftSize = u.rightSize := by
+  induction us with
+  | nil => simp [urnCost, urnMass]
+  | cons u us ih =>
+    have hHead := one_urn_bound u.leftSize u.rightSize
+    have hTail := urn_mass_le_twice_cost us
+    change 2 * (max u.leftSize u.rightSize + urnCost us) =
+        u.leftSize + u.rightSize + urnMass us ↔ _
+    constructor
+    · intro h v hv
+      rcases List.mem_cons.mp hv with rfl | hv
+      · exact hHead.2.mp (by omega)
+      · exact ih.mp (by omega) v hv
+    · intro h
+      have hu := hHead.2.mpr (h u (by simp))
+      have ht := ih.mpr (fun v hv => h v (List.mem_cons_of_mem _ hv))
+      omega
+
+private def toEdge (u : Urn V) : Edge V := ⟨u.left,u.right,u.leftSize⟩
+
+private def ofEdge (e : Edge V) : Urn V := ⟨e.left,e.right,e.weight,e.weight⟩
+
+private theorem edges_of_equal {us : List (Urn V)}
+    (h : ∀ u ∈ us, u.leftSize = u.rightSize) : degree (us.map toEdge) = urnDegree us := by
+  funext v
+  induction us with
+  | nil => rfl
+  | cons u us ih =>
+    have hu := h u (by simp)
+    have ht := ih (fun u hu => h u (List.mem_cons_of_mem _ hu))
+    change edgeDegree (toEdge u) v + degree (us.map toEdge) v = urnAt u v + urnDegree us v
+    rw [ht]
+    simp [toEdge,edgeDegree,urnAt,hu]
+
+def AverageAttainable (b : V → ℕ) (n : ℕ) : Prop :=
+  ∃ us : List (Urn V), (∀ u ∈ us, 0 < u.leftSize ∧ 0 < u.rightSize) ∧
+    urnDegree us = b ∧ us.length = n ∧ 2 * urnCost us = total b
+
+theorem average_iff_edges (b : V → ℕ) (n : ℕ) : AverageAttainable b n ↔ EqualUrns b n := by
+  constructor
+  · rintro ⟨us, hpositive, hd, hl, hcost⟩
+    have hmass := urn_total_degree us
+    rw [hd] at hmass
+    have he := (average_cost_iff_equal_sizes us).mp (hcost.trans hmass)
+    refine ⟨us.map toEdge, ?_, (edges_of_equal he).trans hd, by simpa using hl⟩
+    intro e heE
+    obtain ⟨u,hu,rfl⟩ := List.mem_map.mp heE
+    exact (hpositive u hu).1
+  · rintro ⟨es,hp,hd,hl⟩
+    let us := es.map ofEdge
+    have hpositive (u : Urn V) (hu : u ∈ us) : 0 < u.leftSize ∧ 0 < u.rightSize := by
+      obtain ⟨e,he,rfl⟩ := List.mem_map.mp hu
+      exact ⟨hp e he,hp e he⟩
+    have heq (u : Urn V) (hu : u ∈ us) : u.leftSize = u.rightSize := by
+      obtain ⟨e,_,rfl⟩ := List.mem_map.mp hu
+      rfl
+    have hmap : us.map toEdge = es := by
+      simp [us, List.map_map, Function.comp_def, toEdge, ofEdge]
+    have hdegree := edges_of_equal heq
+    rw [hmap,hd] at hdegree
+    have hmass := urn_total_degree us
+    rw [← hdegree] at hmass
+    exact ⟨us,hpositive,hdegree.symm,by simpa [us] using hl,
+      ((average_cost_iff_equal_sizes us).mpr heq).trans hmass.symm⟩
+
+theorem average_attainable_iff (b : V → ℕ) (hb : ∀ v, 0 < b v) (n : ℕ) :
+    AverageAttainable b n ↔ total b % 2 = 0 ∧ 2 * n ≤ total b ∧
+      ∃ F : Finset (Part V), Packed F ∧ Balanced b F ∧ Fintype.card V ≤ n + F.card :=
+  (average_iff_edges b n).trans (equal_urns_iff b hb n)
+
+/-- For positive even inputs and one fewer urn than inputs, the decision problem
+is exactly equal subset sum on two disjoint nonempty sets. -/
+theorem one_fewer_urn_iff (b : V → ℕ) (hb : ∀ v, 0 < b v) (heven : ∀ v, b v % 2 = 0)
+    (hcard : 0 < Fintype.card V) :
+    AverageAttainable b (Fintype.card V - 1) ↔
+      ∃ A B : Finset V, Disjoint A B ∧ A.Nonempty ∧ B.Nonempty ∧
+        (∑ v ∈ A, b v) = ∑ v ∈ B, b v := by
+  rw [average_attainable_iff b hb]
+  constructor
+  · rintro ⟨_, _, F, hF, hB, hLower⟩
+    have hn : F.Nonempty := Finset.card_pos.mp (by omega)
+    obtain ⟨p,hp⟩ := hn
+    exact ⟨p.1,p.2,(hF.1 p hp).1,(hB p hp).1,(hB p hp).2.1,(hB p hp).2.2⟩
+  · rintro ⟨A,B,hd,hA,hB,hs⟩
+    have hev : total b % 2 = 0 := sum_even b Finset.univ (fun x _ => heven x)
+    have hTwo : 2 * Fintype.card V ≤ total b := by
+      have hpoint (x : V) : 2 ≤ b x := by have := hb x; have := heven x; omega
+      have hh := Finset.sum_le_sum (s := (Finset.univ : Finset V)) (fun x _ => hpoint x)
+      simpa [total, Finset.sum_const, Nat.mul_comm] using hh
+    let p : Part V := (A,B)
+    refine ⟨hev,by omega,{p},?_,?_,by simp; omega⟩
+    · constructor
+      · intro q hq
+        have hh := Finset.mem_singleton.mp hq
+        subst q
+        exact ⟨hd,⟨hA.choose,Finset.mem_union_left _ hA.choose_spec⟩⟩
+      · intro q hq r hr hn
+        exact (hn ((Finset.mem_singleton.mp hq).trans (Finset.mem_singleton.mp hr).symm)).elim
+    · intro q hq
+      have hh := Finset.mem_singleton.mp hq
+      subst q
+      exact ⟨hA,hB,hs⟩
+
 end MO212623
 
 #print axioms MO212623.total_degree
@@ -491,3 +877,9 @@ end MO212623
 #print axioms MO212623.balanced_certificate
 #print axioms MO212623.realize_pair
 #print axioms MO212623.realize_packing
+#print axioms MO212623.realize_even_subset
+#print axioms MO212623.extend_allocation
+#print axioms MO212623.equal_urns_iff
+#print axioms MO212623.balanced_pack_optimum
+#print axioms MO212623.average_attainable_iff
+#print axioms MO212623.one_fewer_urn_iff
