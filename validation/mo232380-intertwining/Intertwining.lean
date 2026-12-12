@@ -532,11 +532,15 @@ private theorem identity_of_eq_on_invertibles [CharZero K] {J L : Type*}
   have hconst : C.map (Polynomial.eval (0 : K)) = A := by
     simp [C, eval_charmatrix]
   have hdet (x : K) : det (C.map (Polynomial.eval x)) = (-A).charpoly.eval x := by
-    rw [C, eval_charmatrix, Matrix.eval_charpoly]
+    change det ((-A).charmatrix.map (Polynomial.eval x)) = _
+    rw [eval_charmatrix, Matrix.eval_charpoly]
   have hinf : {x : K | det (C.map (Polynomial.eval x)) ≠ 0}.Infinite := by
     apply (Polynomial.finite_setOfPred_isRoot (Matrix.charpoly_monic (-A)).ne_zero).infinite_compl.mono
-    intro x hx
-    exact fun h => hx (by simpa only [Polynomial.IsRoot, hdet] using h)
+    intro x hx h
+    have hroot : x ∈ {y : K | Polynomial.IsRoot (-A).charpoly y} := by
+      change (-A).charpoly.eval x = 0
+      exact (hdet x).symm.trans h
+    exact hx hroot
   have hpol : F C = G C := by
     apply Matrix.ext
     intro i j
@@ -588,7 +592,8 @@ private theorem det_scaledPermutation_ne_zero [CharZero K] (p : Equiv.Perm I) :
       by rw [← map_mul]; simp⟩
   have hP : IsUnit (Matrix.permMatrixHom (R := K) p) := ⟨P, rfl⟩
   have ht : IsUnit (2 : K) := isUnit_iff_ne_zero.mpr (by norm_num)
-  exact (Matrix.isUnit_iff_isUnit_det.mp ((ht.map (Matrix.scalar I)).mul hP)).ne_zero
+  have hA : IsUnit (scaledPermutation p : Matrix I I K) := (ht.map (Matrix.scalar I)).mul hP
+  exact ((Matrix.isUnit_iff_isUnit_det (scaledPermutation p : Matrix I I K)).mp hA).ne_zero
 
 /-- The two tests for actions initially given only on the general linear group. -/
 theorem equivariant_iff_two_GL_tests [CharZero K] (n : ℕ)
