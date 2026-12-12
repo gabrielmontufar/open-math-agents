@@ -64,6 +64,7 @@ jobs:
               "intertwining_closed_along_curves", "transvection_mem_of_one",
               "diagonal_mem_of_coordinate", "all_matrices_mem_of_elementary",
               "coordinate_diagonal_mem_of_two", "equivariant_iff_elementary_tests",
+              "scalar_mem_of_scaledPermutation", "transvections_mem_of_cyclic_pair",
           }
           if reports.keys() != expected:
               sys.exit("Missing or unexpected axiom reports.")

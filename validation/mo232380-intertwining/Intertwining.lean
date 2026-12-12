@@ -120,9 +120,12 @@ theorem transvection_mem_of_one [CharZero K] (H : Submonoid (Matrix I I K))
       exact H.mul_mem ih hone
   let curve : Matrix I I (Polynomial K) := transvection i j Polynomial.X
   have heval (x : K) : curve.map (Polynomial.eval x) = transvection i j x := by
-    ext u v
-    by_cases huv : u = v <;> by_cases hui : u = i <;> by_cases hvj : v = j <;>
-      simp [curve, transvection, Matrix.one_apply, Matrix.single, huv, hui, hvj, eq_comm]
+    apply Matrix.ext
+    intro u v
+    change Polynomial.eval x ((transvection i j Polynomial.X) u v) = _
+    simp only [transvection, Matrix.add_apply, Matrix.one_apply, Matrix.single_apply,
+      Polynomial.eval_add]
+    split_ifs <;> simp
   rw [← heval]
   apply hcurve curve (Set.range fun n : ℕ => (n : K))
   · exact Set.infinite_range_of_injective Nat.cast_injective
@@ -131,7 +134,7 @@ theorem transvection_mem_of_one [CharZero K] (H : Submonoid (Matrix I I K))
     exact hnat n
 
 /-- Scale coordinate `i` by `a` and act as the identity on all others. -/
-def coordinateDiagonal (i : I) (a : K) : Matrix I I K :=
+def coordinateDiagonal {R : Type*} [Zero R] [One R] (i : I) (a : R) : Matrix I I R :=
   diagonal (fun j => if j = i then a else 1)
 
 theorem diagonal_mem_of_coordinate (H : Submonoid (Matrix I I K))
@@ -165,36 +168,45 @@ private theorem infinite_two_powers [CharZero K] (m : ℕ) (hm : 0 < m) :
     (Set.range (fun n : ℕ => (2 : K) ^ (m * n))).Infinite := by
   apply Set.infinite_range_of_injective
   intro a b hab
+  change (2 : K) ^ (m * a) = (2 : K) ^ (m * b) at hab
   have hcast : (2 : ℕ) ^ (m * a) = (2 : ℕ) ^ (m * b) := by
     exact_mod_cast hab
   exact mul_left_cancel₀ (Nat.ne_of_gt hm) ((Nat.pow_right_inj (by decide)).mp hcast)
+
+private theorem coordinate_diagonal_mem_of_powers [CharZero K] (H : Submonoid (Matrix I I K))
+    (hcurve : ClosedAlongCurves H) (i : I) (m : ℕ) (hm : 0 < m)
+    (hn : ∀ n : ℕ, coordinateDiagonal i ((2 : K) ^ (m * n)) ∈ H) (a : K) :
+    coordinateDiagonal i a ∈ H := by
+  let curve : Matrix I I (Polynomial K) := coordinateDiagonal i Polynomial.X
+  have heval (x : K) : curve.map (Polynomial.eval x) = coordinateDiagonal i x := by
+    apply Matrix.ext
+    intro u v
+    change Polynomial.eval x ((coordinateDiagonal i Polynomial.X) u v) = _
+    simp only [coordinateDiagonal, diagonal_apply]
+    split_ifs <;> simp
+  rw [← heval]
+  apply hcurve curve (Set.range (fun n : ℕ => (2 : K) ^ (m * n))) (infinite_two_powers m hm)
+  rintro x ⟨n, rfl⟩
+  rw [heval]
+  exact hn n
 
 theorem coordinate_diagonal_mem_of_two [CharZero K] (H : Submonoid (Matrix I I K))
     (hcurve : ClosedAlongCurves H) (i : I)
     (htwo : coordinateDiagonal i (2 : K) ∈ H) (a : K) :
     coordinateDiagonal i a ∈ H := by
-  have hn (n : ℕ) : coordinateDiagonal i ((2 : K) ^ n) ∈ H := by
-    have heq : coordinateDiagonal i ((2 : K) ^ n) = coordinateDiagonal i (2 : K) ^ n := by
-      induction n with
-      | zero => simp [coordinateDiagonal]
-      | succ n ih =>
-        rw [pow_succ (coordinateDiagonal i (2 : K)), ← ih]
-        simp only [coordinateDiagonal, diagonal_mul_diagonal]
-        congr 1
-        funext j
-        by_cases hj : j = i <;> simp [hj, pow_succ]
-    rw [heq]
-    exact pow_mem htwo n
-  let curve : Matrix I I (Polynomial K) := coordinateDiagonal i Polynomial.X
-  have heval (x : K) : curve.map (Polynomial.eval x) = coordinateDiagonal i x := by
-    ext u v
-    by_cases huv : u = v <;> by_cases hui : u = i <;>
-      simp [curve, coordinateDiagonal, diagonal_apply, huv, hui]
-  rw [← heval]
-  apply hcurve curve (Set.range (fun n : ℕ => (2 : K) ^ (1 * n))) (infinite_two_powers 1 (by decide))
-  rintro x ⟨n, rfl⟩
-  rw [heval, one_mul]
-  exact hn n
+  refine coordinate_diagonal_mem_of_powers H hcurve i 1 (by decide) ?_ a
+  intro n
+  have heq : coordinateDiagonal i ((2 : K) ^ n) = coordinateDiagonal i (2 : K) ^ n := by
+    induction n with
+    | zero => simp [coordinateDiagonal]
+    | succ n ih =>
+      rw [pow_succ (coordinateDiagonal i (2 : K)), ← ih]
+      simp only [coordinateDiagonal, diagonal_mul_diagonal]
+      congr 1
+      funext j
+      by_cases hj : j = i <;> simp [hj, pow_succ]
+  rw [one_mul, heq]
+  exact pow_mem htwo n
 
 /-- Testing the displayed elementary matrices suffices for any two polynomial
 matrix actions. The off-diagonal evaluations all use parameter one, and the
@@ -212,7 +224,10 @@ theorem equivariant_iff_elementary_tests [CharZero K]
         ρW (transvection i j (1 : K)) * T = T * ρV (transvection i j 1)) ∧
       (∀ i : I, ρW (coordinateDiagonal i (2 : K)) * T = T * ρV (coordinateDiagonal i 2)) := by
   constructor
-  · exact fun h => ⟨fun _ => h _, fun _ => h _⟩
+  · intro h
+    refine ⟨?_, fun _ => h _⟩
+    intro i j _
+    exact h _
   · rintro ⟨htrans, hdiag⟩ A
     let H := intertwiningMonoid ρV ρW T
     have hcurve := intertwining_closed_along_curves ρV ρW pV pW hV hW T
@@ -221,11 +236,121 @@ theorem equivariant_iff_elementary_tests [CharZero K]
       (diagonal_mem_of_coordinate H
         (fun i a => coordinate_diagonal_mem_of_two H hcurve i (hdiag i) a)) A
 
+/-- A cycle moving every basis vector to the next, with a uniform factor of two. -/
+def scaledPermutation (p : Equiv.Perm I) : Matrix I I K :=
+  Matrix.scalar I (2 : K) * Matrix.permMatrixHom p
+
+private theorem scaledPermutation_pow (p : Equiv.Perm I) (k : ℕ) :
+    (scaledPermutation p : Matrix I I K) ^ k =
+      Matrix.scalar I ((2 : K) ^ k) * Matrix.permMatrixHom (p ^ k) := by
+  unfold scaledPermutation
+  rw [(Matrix.scalar_commute (2 : K) (fun a => mul_comm 2 a) _).mul_pow,
+    map_pow, map_pow]
+
+theorem scalar_mem_of_scaledPermutation [CharZero K] (H : Submonoid (Matrix I I K))
+    (hcurve : ClosedAlongCurves H) (p : Equiv.Perm I)
+    (hscaled : scaledPermutation p ∈ H) (a : K) : Matrix.scalar I a ∈ H := by
+  have hbase : Matrix.scalar I ((2 : K) ^ orderOf p) ∈ H := by
+    have hp := pow_mem hscaled (orderOf p)
+    simpa only [scaledPermutation_pow, pow_orderOf_eq_one, map_one, Matrix.mul_one] using hp
+  let curve : Matrix I I (Polynomial K) := Matrix.scalar I Polynomial.X
+  have heval (x : K) : curve.map (Polynomial.eval x) = Matrix.scalar I x := by
+    apply Matrix.ext
+    intro u v
+    by_cases huv : u = v <;> simp [curve, Matrix.scalar_apply, Matrix.diagonal_apply, huv]
+  rw [← heval]
+  apply hcurve curve (Set.range fun k : ℕ => (2 : K) ^ (orderOf p * k))
+    (infinite_two_powers (orderOf p) (orderOf_pos p))
+  rintro x ⟨k, rfl⟩
+  rw [heval, pow_mul, map_pow]
+  exact pow_mem hbase k
+
+private theorem conjugate_transvection (p : Equiv.Perm I) (i j : I) (a : K) :
+    (Matrix.permMatrixHom (R := K) p * transvection i j a) * Matrix.permMatrixHom p⁻¹ =
+      transvection (p i) (p j) a := by
+  change ((p⁻¹).toPEquiv.toMatrix * transvection i j a) * ((p⁻¹)⁻¹).toPEquiv.toMatrix = _
+  rw [inv_inv, PEquiv.toMatrix_toPEquiv_mul, PEquiv.mul_toMatrix_toPEquiv]
+  ext u v
+  change (transvection i j a) (p⁻¹ u) (p⁻¹ v) = (transvection (p i) (p j) a) u v
+  change (transvection i j a) (p.symm u) (p.symm v) = _
+  simp [transvection, Matrix.one_apply, Matrix.single_apply, Equiv.eq_symm_apply]
+
+private theorem transvection_step {i j k : I} (hij : i ≠ j) (hjk : j ≠ k)
+    (hik : i ≠ k) (s t : K) :
+    transvection i j s * transvection j k t =
+      (transvection i k (s * t) * transvection j k t) * transvection i j s := by
+  simp only [transvection, Matrix.mul_add, Matrix.add_mul, Matrix.mul_one, Matrix.one_mul,
+    Matrix.single_mul_single_same, Matrix.single_mul_single_of_ne, hij, hjk, hik,
+    Ne.symm hij, Ne.symm hjk, Ne.symm hik, add_zero, zero_add]
+  abel
+
+private theorem transvection_mem_of_path_step (H : Submonoid (Matrix I I K))
+    {i j k : I} (hij : i ≠ j) (hjk : j ≠ k) (hik : i ≠ k) (s : K)
+    (h₁ : ∀ a, transvection i j a ∈ H) (h₂ : ∀ a, transvection j k a ∈ H) :
+    transvection i k s ∈ H := by
+  have h := H.mul_mem (H.mul_mem (H.mul_mem (h₁ s) (h₂ 1)) (h₁ (-s))) (h₂ (-1))
+  rw [transvection_step hij hjk hik, mul_one] at h
+  rw [mul_assoc (transvection i k s * transvection j k 1),
+    transvection_mul_transvection_same i j hij, add_neg_cancel, transvection_zero, mul_one,
+    mul_assoc, transvection_mul_transvection_same j k hjk, add_neg_cancel, transvection_zero,
+    mul_one] at h
+  exact h
+
+theorem transvections_mem_of_cyclic_pair [CharZero K] (H : Submonoid (Matrix I I K))
+    (hcurve : ClosedAlongCurves H) (p : Equiv.Perm I) (start : I)
+    (hfixed : ∀ i, i ≠ p i) (hcycle : ∀ i j, ∃ k : ℕ, (p ^ k) i = j)
+    (hscaled : scaledPermutation p ∈ H)
+    (htrans : transvection start (p start) (1 : K) ∈ H) :
+    ∀ ⦃i j : I⦄, i ≠ j → ∀ a, transvection i j a ∈ H := by
+  have hscalar := scalar_mem_of_scaledPermutation H hcurve p hscaled
+  have hP : Matrix.permMatrixHom (R := K) p ∈ H := by
+    have hm := H.mul_mem (hscalar (2 : K)⁻¹) hscaled
+    rwa [scaledPermutation, ← mul_assoc, ← map_mul, inv_mul_cancel₀ (by norm_num : (2 : K) ≠ 0),
+      map_one, one_mul] at hm
+  have hQ : Matrix.permMatrixHom (R := K) p⁻¹ ∈ H := by
+    obtain ⟨k, hk⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt (orderOf_pos p))
+    have hpow : p ^ k * p = 1 := by rw [← pow_succ, ← hk, pow_orderOf_eq_one]
+    have hp : p ^ k = p⁻¹ := by
+      calc
+        p ^ k = (p ^ k * p) * p⁻¹ := by simp [mul_assoc]
+        _ = p⁻¹ := by simp [hpow]
+    rw [← hp, map_pow]
+    exact pow_mem hP k
+  have hshift (i j : I) (a : K) (hi : transvection i j a ∈ H) :
+      transvection (p i) (p j) a ∈ H := by
+    rw [← conjugate_transvection]
+    exact H.mul_mem (H.mul_mem hP hi) hQ
+  have hstep (k : ℕ) (i : I) : (p ^ (k + 1)) i = p ((p ^ k) i) := by
+    rw [pow_succ', Equiv.Perm.mul_apply]
+  have heach (k : ℕ) (a : K) :
+      transvection ((p ^ k) start) (p ((p ^ k) start)) a ∈ H := by
+    induction k with
+    | zero => simpa using transvection_mem_of_one H hcurve (hfixed start) htrans a
+    | succ k ih => rw [hstep]; exact hshift _ _ a ih
+  have hedge (i : I) (a : K) : transvection i (p i) a ∈ H := by
+    obtain ⟨k, hk⟩ := hcycle start i
+    simpa only [hk] using heach k a
+  have hpath (i : I) (k : ℕ) : i ≠ (p ^ k) i → ∀ a, transvection i ((p ^ k) i) a ∈ H := by
+    induction k with
+    | zero => simp
+    | succ k ih =>
+      rw [hstep]
+      intro hnext a
+      by_cases hmid : i = (p ^ k) i
+      · simpa only [← hmid] using hedge i a
+      · exact transvection_mem_of_path_step H hmid (hfixed _) hnext a (ih hmid) (hedge _)
+  intro i j hij a
+  obtain ⟨k, hk⟩ := hcycle i j
+  subst j
+  exact hpath i k hij a
+
 #print axioms intertwining_closed_along_curves
 #print axioms transvection_mem_of_one
 #print axioms diagonal_mem_of_coordinate
 #print axioms all_matrices_mem_of_elementary
 #print axioms coordinate_diagonal_mem_of_two
 #print axioms equivariant_iff_elementary_tests
+#print axioms scalar_mem_of_scaledPermutation
+#print axioms transvections_mem_of_cyclic_pair
 
 end MO232380
