@@ -372,8 +372,11 @@ private theorem two_coordinate_diagonal_factor {i j : I} (hij : i ≠ j)
           field_simp <;> ring
     · simp only [transvection_mul_apply_of_ne i j u v hui,
         transvection_mul_apply_of_ne j i u v huj]
-      by_cases huv : u = v <;>
+      by_cases huv : u = v
+      · subst v
         simp [Matrix.diagonal_apply, transvection, Matrix.one_apply, Matrix.single_apply,
+          hui, huj, Ne.symm hui, Ne.symm huj]
+      · simp [Matrix.diagonal_apply, transvection, Matrix.one_apply, Matrix.single_apply,
           huv, hui, huj, Ne.symm hui, Ne.symm huj]
 
 private theorem determinant_one_mem [Nontrivial I] (H : Submonoid (Matrix I I K))
@@ -497,6 +500,124 @@ theorem equivariant_iff_two_tests [CharZero K] (n : ℕ)
     abel
   exact equivariant_iff_cyclic_tests ρV ρW pV pW hV hW (cyclicShift n) 0 hfixed hcycle T
 
+private theorem eval_matrix_constants {J L : Type*} (D : Matrix J L K) (x : K) :
+    (D.map Polynomial.C).map (Polynomial.eval x) = D := by
+  apply Matrix.ext
+  intro i j
+  exact Polynomial.eval_C
+
+private theorem eval_matrix_product {J L N : Type*} [Fintype L]
+    (P : Matrix J L (Polynomial K)) (Q : Matrix L N (Polynomial K)) (x : K) :
+    (P * Q).map (Polynomial.eval x) = P.map (Polynomial.eval x) * Q.map (Polynomial.eval x) :=
+  Matrix.map_mul (f := Polynomial.evalRingHom x)
+
+private theorem eval_charmatrix (A : Matrix I I K) (x : K) :
+    A.charmatrix.map (Polynomial.eval x) = Matrix.scalar I x - A := by
+  apply Matrix.ext
+  intro i j
+  simp only [Matrix.map_apply, Matrix.charmatrix, RingHom.mapMatrix_apply, Matrix.sub_apply,
+    Matrix.scalar_apply, Polynomial.eval_sub, Polynomial.eval_C]
+  by_cases h : i = j <;> simp [Matrix.diagonal_apply, h]
+
+/-- Along a scalar shift, a matrix is invertible except at finitely many parameters.
+This extends polynomial identities on the invertible matrices to all matrices. -/
+private theorem identity_of_eq_on_invertibles [CharZero K] {J L : Type*}
+    (f g : Matrix I I K → Matrix J L K)
+    (F G : Matrix I I (Polynomial K) → Matrix J L (Polynomial K))
+    (hf : ∀ C x, (F C).map (Polynomial.eval x) = f (C.map (Polynomial.eval x)))
+    (hg : ∀ C x, (G C).map (Polynomial.eval x) = g (C.map (Polynomial.eval x)))
+    (heq : ∀ A, det A ≠ 0 → f A = g A) (A : Matrix I I K) :
+    f A = g A := by
+  let C := (-A).charmatrix
+  have hconst : C.map (Polynomial.eval (0 : K)) = A := by
+    simp [C, eval_charmatrix]
+  have hdet (x : K) : det (C.map (Polynomial.eval x)) = (-A).charpoly.eval x := by
+    rw [C, eval_charmatrix, Matrix.eval_charpoly]
+  have hinf : {x : K | det (C.map (Polynomial.eval x)) ≠ 0}.Infinite := by
+    apply (Polynomial.finite_setOfPred_isRoot (Matrix.charpoly_monic (-A)).ne_zero).infinite_compl.mono
+    intro x hx
+    exact fun h => hx (by simpa only [Polynomial.IsRoot, hdet] using h)
+  have hpol : F C = G C := by
+    apply Matrix.ext
+    intro i j
+    apply Polynomial.eq_of_infinite_eval_eq
+    apply hinf.mono
+    intro x hx
+    have hval : (F C).map (Polynomial.eval x) = (G C).map (Polynomial.eval x) := by
+      rw [hf, hg, heq _ hx]
+    exact congrArg (fun M : Matrix J L K => M i j) hval
+  simpa only [hf, hg, hconst] using congrArg (fun M : Matrix J L (Polynomial K) =>
+    M.map (Polynomial.eval 0)) hpol
+
+/-- Polynomial entries of a group action on the nonsingular matrices extend
+the same action multiplicatively to the full matrix monoid. -/
+def extendPolynomialAction [CharZero K]
+    (p : Matrix V V (MvPolynomial (I × I) K))
+    (hone : evaluatePolynomialMatrix p 1 = 1)
+    (hmul : ∀ A B, det A ≠ 0 → det B ≠ 0 →
+      evaluatePolynomialMatrix p (A * B) =
+        evaluatePolynomialMatrix p A * evaluatePolynomialMatrix p B) :
+    Matrix I I K →* Matrix V V K where
+  toFun := evaluatePolynomialMatrix p
+  map_one' := hone
+  map_mul' A B := by
+    have hright (B : Matrix I I K) (hB : det B ≠ 0) (A : Matrix I I K) :
+        evaluatePolynomialMatrix p (A * B) =
+          evaluatePolynomialMatrix p A * evaluatePolynomialMatrix p B := by
+      exact identity_of_eq_on_invertibles
+        (fun C => evaluatePolynomialMatrix p (C * B))
+        (fun C => evaluatePolynomialMatrix p C * evaluatePolynomialMatrix p B)
+        (fun C => substituteCurve p (C * B.map Polynomial.C))
+        (fun C => substituteCurve p C * (evaluatePolynomialMatrix p B).map Polynomial.C)
+        (by intros; simp only [evaluate_substituteCurve, eval_matrix_product, eval_matrix_constants])
+        (by intros; simp only [evaluate_substituteCurve, eval_matrix_product, eval_matrix_constants])
+        (fun C hC => hmul C B hC hB) A
+    exact identity_of_eq_on_invertibles
+      (fun C => evaluatePolynomialMatrix p (A * C))
+      (fun C => evaluatePolynomialMatrix p A * evaluatePolynomialMatrix p C)
+      (fun C => substituteCurve p (A.map Polynomial.C * C))
+      (fun C => (evaluatePolynomialMatrix p A).map Polynomial.C * substituteCurve p C)
+      (by intros; simp only [evaluate_substituteCurve, eval_matrix_product, eval_matrix_constants])
+      (by intros; simp only [evaluate_substituteCurve, eval_matrix_product, eval_matrix_constants])
+      (fun C hC => hright C hC A) B
+
+private theorem det_scaledPermutation_ne_zero [CharZero K] (p : Equiv.Perm I) :
+    det (scaledPermutation p : Matrix I I K) ≠ 0 := by
+  let P : Units (Matrix I I K) :=
+    ⟨Matrix.permMatrixHom p, Matrix.permMatrixHom p⁻¹, by rw [← map_mul]; simp,
+      by rw [← map_mul]; simp⟩
+  have hP : IsUnit (Matrix.permMatrixHom (R := K) p) := ⟨P, rfl⟩
+  have ht : IsUnit (2 : K) := isUnit_iff_ne_zero.mpr (by norm_num)
+  exact (Matrix.isUnit_iff_isUnit_det.mp ((ht.map (Matrix.scalar I)).mul hP)).ne_zero
+
+/-- The two tests for actions initially given only on the general linear group. -/
+theorem equivariant_iff_two_GL_tests [CharZero K] (n : ℕ)
+    (pV : Matrix V V (MvPolynomial (ZMod (n + 2) × ZMod (n + 2)) K))
+    (pW : Matrix W W (MvPolynomial (ZMod (n + 2) × ZMod (n + 2)) K))
+    (hV₁ : evaluatePolynomialMatrix pV 1 = 1) (hW₁ : evaluatePolynomialMatrix pW 1 = 1)
+    (hV : ∀ A B, det A ≠ 0 → det B ≠ 0 →
+      evaluatePolynomialMatrix pV (A * B) =
+        evaluatePolynomialMatrix pV A * evaluatePolynomialMatrix pV B)
+    (hW : ∀ A B, det A ≠ 0 → det B ≠ 0 →
+      evaluatePolynomialMatrix pW (A * B) =
+        evaluatePolynomialMatrix pW A * evaluatePolynomialMatrix pW B)
+    (T : Matrix W V K) :
+    (∀ A, det A ≠ 0 → evaluatePolynomialMatrix pW A * T = T * evaluatePolynomialMatrix pV A) ↔
+      (evaluatePolynomialMatrix pW (scaledPermutation (cyclicShift n)) * T =
+        T * evaluatePolynomialMatrix pV (scaledPermutation (cyclicShift n))) ∧
+      (evaluatePolynomialMatrix pW (transvection 0 1 (1 : K)) * T =
+        T * evaluatePolynomialMatrix pV (transvection 0 1 1)) := by
+  letI : Fact (1 < n + 2) := ⟨by omega⟩
+  constructor
+  · intro h
+    refine ⟨h _ (det_scaledPermutation_ne_zero (cyclicShift n)), h _ ?_⟩
+    rw [Matrix.det_transvection_of_ne 0 1 (Ne.symm one_ne_zero)]
+    exact one_ne_zero
+  · intro h A _
+    exact (equivariant_iff_two_tests n
+      (extendPolynomialAction pV hV₁ hV) (extendPolynomialAction pW hW₁ hW)
+      pV pW (fun _ => rfl) (fun _ => rfl) T).mpr h A
+
 #print axioms intertwining_closed_along_curves
 #print axioms transvection_mem_of_one
 #print axioms diagonal_mem_of_coordinate
@@ -508,5 +629,7 @@ theorem equivariant_iff_two_tests [CharZero K] (n : ℕ)
 #print axioms all_matrices_mem_of_cyclic_pair
 #print axioms equivariant_iff_cyclic_tests
 #print axioms equivariant_iff_two_tests
+#print axioms extendPolynomialAction
+#print axioms equivariant_iff_two_GL_tests
 
 end MO232380

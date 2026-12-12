@@ -66,7 +66,7 @@ jobs:
               "coordinate_diagonal_mem_of_two", "equivariant_iff_elementary_tests",
               "scalar_mem_of_scaledPermutation", "transvections_mem_of_cyclic_pair",
               "all_matrices_mem_of_cyclic_pair", "equivariant_iff_cyclic_tests",
-              "equivariant_iff_two_tests",
+              "equivariant_iff_two_tests", "extendPolynomialAction", "equivariant_iff_two_GL_tests",
           }
           if reports.keys() != expected:
               sys.exit("Missing or unexpected axiom reports.")
