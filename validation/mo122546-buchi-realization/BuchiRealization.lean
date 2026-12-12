@@ -101,7 +101,7 @@ theorem product_finite_subset (D : DFA α σ) (B : NFA α τ) :
   intro x hx
   obtain ⟨q, ha, hq⟩ := (productPart D B).mem_accepts.mp hx
   have mark : (test (q.1 ∈ D.accept) && (q.2.2 || test (q.2.1 ∈ B.accept))) = true := ha
-  have final : q.1 ∈ D.accept := (test_true _).mp (Bool.and_eq_true.mp mark).1
+  have final : q.1 ∈ D.accept := (test_true _).mp (Bool.and_eq_true_iff.mp mark).1
   exact D.mem_accepts.mpr (product_eval_state D B hq ▸ final)
 
 theorem product_buchi (D : DFA α σ) (B : NFA α τ) :
