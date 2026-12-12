@@ -76,16 +76,6 @@ theorem valid_nodup (G : SimpleGraph V) {A : Finset V} {w : List V}
     have hxA := hA x (List.mem_cons_of_mem _ hx)
     simp [move, hxv, hxA]
 
-theorem valid_mono (G : SimpleGraph V) {A B : Finset V} {w : List V}
-    (h : A ⊆ B) (hw : Valid G A w) : Valid G B w := by
-  induction w generalizing A B with
-  | nil => trivial
-  | cons v w ih =>
-    refine ⟨h hw.1, ih ?_ hw.2⟩
-    intro x hx
-    simp only [move, Finset.mem_union, Finset.mem_erase] at hx ⊢
-    exact hx.imp (fun hx => ⟨hx.1, h hx.2⟩) id
-
 theorem score_nonneg (e : V → ℝ) {w : List V} (he : ∀ v ∈ w, 0 ≤ e v) :
     0 ≤ score e w := by
   induction w with
@@ -148,7 +138,7 @@ theorem neighbor_potential {G : SimpleGraph V} {e : V → ℝ}
     have hv := pair_le_zero he (mem_near.mp hm.1)
     have hnonpos : e v ≤ 0 := by linarith [hm.2]
     rw [max_eq_right hnonpos]
-    exact he v P ⟨hP, fun x hx => mem_near.mp (Finset.mem_filter.mp hx).1⟩
+    exact he v P ⟨⟨u, hu⟩, fun x hx => mem_near.mp (Finset.mem_filter.mp hx).1⟩
   · have hnil : P = ∅ := Finset.not_nonempty_iff_eq_empty.mp hP
     simp [hnil, le_max_left]
 
@@ -224,9 +214,9 @@ theorem exists_best_star (G : SimpleGraph V) (w : V → ℝ)
     rw [starScore_excess]
     linarith
   · have hpos : 0 < (L.card : ℝ) + 1 := by positivity
-    have hmul : m * ((L.card : ℝ) + 1) = starScore w c L :=
-      (div_eq_iff hpos.ne').mp rfl
-    rw [starScore_excess, hmul, sub_self]
+    have hratio : starScore w c L / ((L.card : ℝ) + 1) = m := rfl
+    have hmul := (div_eq_iff hpos.ne').mp hratio
+    rw [starScore_excess, ← hmul, sub_self]
 
 theorem normalize_star {G : SimpleGraph V} {e : V → ℝ} (he : FeasibleExcess G e)
     {c : V} {L : Finset V} (hL : IsStar G c L) (hz : starScore e c L = 0) :
@@ -340,10 +330,7 @@ theorem arbitrary_length {G : SimpleGraph V} {e : V → ℝ} {c : V} {L : Finset
   let pref := L.toList.take (k % p)
   let blocks := repeatWord u (k / p)
   have hp : 0 < p := Nat.succ_pos _
-  have hrem : k % p ≤ L.card := by
-    have hh := Nat.mod_lt k hp
-    unfold p at hh
-    omega
+  have hrem : k % p ≤ L.card := Nat.lt_succ_iff.mp (Nat.mod_lt k hp)
   have hlen : u.length = p := by simp [u, p]
   have hprefix : pref.length = k % p := by
     simpa [pref, List.length_take] using Nat.min_eq_left hrem
@@ -506,7 +493,7 @@ theorem spent_as_sum {G : SimpleGraph V} {e : V → ℝ} (he : FeasibleExcess G 
     obtain ⟨ds, hd, hs⟩ := ih hw.2
     by_cases hz : loss G e A v = 0
     · exact ⟨ds, hd, by simpa [spent, hz] using hs⟩
-    · have hp : 0 < loss G e A v := lt_of_le_of_ne (loss_nonneg he hw.1) hz.symm
+    · have hp : 0 < loss G e A v := lt_of_le_of_ne (loss_nonneg he hw.1) (fun h => hz h.symm)
       refine ⟨loss G e A v :: ds, ?_, by simp [spent, hs]⟩
       intro d hm
       rcases List.mem_cons.mp hm with rfl | hm
@@ -657,7 +644,7 @@ structure IsMaximumScore (G : SimpleGraph V) (w : V → ℝ) (k : ℕ) (m : ℝ)
 periodic excess. The universal upper bound on that excess is attained on an
 arithmetic progression. -/
 theorem weighted_sequences (G : SimpleGraph V) (w : V → ℝ) (hG : ∃ a b, G.Adj a b) :
-    ∃ m c L (M : ℕ → ℝ), IsStar G c L ∧ m = starMean w c L ∧
+    ∃ (m : ℝ) (c : V) (L : Finset V) (M : ℕ → ℝ), IsStar G c L ∧ m = starMean w c L ∧
       (∀ a U, IsStar G a U → starMean w a U ≤ m) ∧
       (∀ k, IsMaximumScore G w k (M k)) ∧
       (∀ k, 0 ≤ M k - (k : ℝ) * m ∧ M k - (k : ℝ) * m ≤ cap (fun v => w v - m)) ∧
@@ -717,7 +704,7 @@ theorem weighted_sequences (G : SimpleGraph V) (w : V → ℝ) (hG : ∃ a b, G.
   · obtain ⟨i, p, hp, hp'⟩ := reached_eventually_periodic he
     refine ⟨i, p, hp, fun k hk => ?_⟩
     rw [hM, hM]
-    exact congrArg (fun R => (insert (0 : ℝ) (R.image (stateValue e))).max'
+    exact congrArg (fun R : Finset (Finset V × ℝ) => (insert (0 : ℝ) (R.image (stateValue e))).max'
       (Finset.insert_nonempty _ _)) (hp' k hk)
 
 end MO138287
