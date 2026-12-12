@@ -174,8 +174,9 @@ private theorem join_parts {F : Finset (Part V)} {es : List (Edge V)}
       · exact hF.2 x (hre x hx).1 z (hre z hz).1 hn
   · intro z hz f hf
     rcases Finset.mem_insert.mp hz with rfl | hz
-    · rcases List.mem_cons.mp hf with rfl | hf
-      · have hu : e.left ∈ w.1 := Finset.mem_union_left _ hl
+    · rcases List.mem_cons.mp hf with hfe | hf
+      · subst f
+        have hu : e.left ∈ w.1 := Finset.mem_union_left _ hl
         have hv : e.right ∈ w.2 := Finset.mem_union_right _ hr
         have hu' : e.left ∉ w.2 := fun h => Finset.disjoint_left.mp hwSides hu h
         have hv' : e.right ∉ w.1 := fun h => Finset.disjoint_left.mp hwSides h hv
@@ -184,8 +185,9 @@ private theorem join_parts {F : Finset (Part V)} {es : List (Edge V)}
         have H2 := hR f (hE q hq f hf)
         simp only [Respects, w, Finset.mem_union] at *
         tauto
-    · rcases List.mem_cons.mp hf with rfl | hf
-      · have hm := hre z hz
+    · rcases List.mem_cons.mp hf with hfe | hf
+      · subst f
+        have hm := hre z hz
         exact respects_outside e z
           (fun hu => Finset.disjoint_left.mp (hF.2 p hp z hm.1 hm.2.1.symm) ha hu)
           (fun hv => Finset.disjoint_left.mp (hF.2 q hq z hm.1 hm.2.2.symm) hb hv)
@@ -779,6 +781,7 @@ theorem urn_mass_le_twice_cost (us : List (Urn V)) : urnMass us ≤ 2 * urnCost 
       2 * (max u.leftSize u.rightSize + urnCost us)
     omega
 
+omit [DecidableEq V] [Fintype V] in
 theorem average_cost_iff_equal_sizes (us : List (Urn V)) :
     2 * urnCost us = urnMass us ↔ ∀ u ∈ us, u.leftSize = u.rightSize := by
   induction us with
