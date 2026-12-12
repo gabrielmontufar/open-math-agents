@@ -100,8 +100,9 @@ theorem product_finite_subset (D : DFA α σ) (B : NFA α τ) :
     (productPart D B).accepts ≤ D.accepts := by
   intro x hx
   obtain ⟨q, ha, hq⟩ := (productPart D B).mem_accepts.mp hx
-  rw [DFA.mem_accepts, ← product_eval_state D B hq]
-  exact (test_true _).mp (Bool.and_eq_true.mp ha).1
+  have mark : (test (q.1 ∈ D.accept) && (q.2.2 || test (q.2.1 ∈ B.accept))) = true := ha
+  have final : q.1 ∈ D.accept := (test_true _).mp (Bool.and_eq_true.mp mark).1
+  exact D.mem_accepts.mpr (product_eval_state D B hq ▸ final)
 
 theorem product_buchi (D : DFA α σ) (B : NFA α τ) :
     buchiLanguage (productPart D B) = buchiLanguage B ∩ limitLanguage D.accepts := by
@@ -201,6 +202,12 @@ private def separated (S : Set σ) (T : Set τ) : Set (σ ⊕ τ)
   | .inl s => s ∈ S
   | .inr t => t ∈ T
 
+@[simp] private theorem separated_left (S : Set σ) (T : Set τ) (s : σ) :
+    Sum.inl s ∈ separated S T ↔ s ∈ S := Iff.rfl
+
+@[simp] private theorem separated_right (S : Set σ) (T : Set τ) (t : τ) :
+    Sum.inr t ∈ separated S T ↔ t ∈ T := Iff.rfl
+
 private def sumPart (A : NFA α σ) (B : NFA α τ) : NFA α (σ ⊕ τ) where
   start := separated A.start B.start
   step
@@ -211,7 +218,7 @@ private def sumPart (A : NFA α σ) (B : NFA α τ) : NFA α (σ ⊕ τ) where
 private theorem sum_stepSet (A : NFA α σ) (B : NFA α τ) (S : Set σ) (T : Set τ) (a : α) :
     (sumPart A B).stepSet (separated S T) a = separated (A.stepSet S a) (B.stepSet T a) := by
   ext q
-  cases q <;> simp [NFA.mem_stepSet, sumPart, separated, Sum.exists]
+  cases q <;> simp [NFA.mem_stepSet, sumPart, Sum.exists]
 
 private theorem sum_evalFrom (A : NFA α σ) (B : NFA α τ) (S : Set σ) (T : Set τ) (x : List α) :
     (sumPart A B).evalFrom (separated S T) x = separated (A.evalFrom S x) (B.evalFrom T x) := by
@@ -226,7 +233,7 @@ private theorem sum_accepts (A : NFA α σ) (B : NFA α τ) :
   change (∃ q ∈ separated A.accept B.accept,
     q ∈ (sumPart A B).evalFrom (separated A.start B.start) x) ↔ x ∈ A.accepts ∨ x ∈ B.accepts
   rw [sum_evalFrom]
-  simp [Sum.exists, separated, NFA.mem_accepts]
+  simp [Sum.exists, NFA.mem_accepts]
 
 private theorem map_buchi {A : NFA α σ} {C : NFA α χ} (embed : σ → χ)
     (initial : ∀ s ∈ A.start, embed s ∈ C.start)
@@ -272,11 +279,11 @@ private theorem restrict_buchi {A : NFA α σ} {C : NFA α χ} (embed : σ → �
 
 private theorem left_moves (A : NFA α σ) (B : NFA α τ) (s : σ) (a : α) (z : σ ⊕ τ) :
     z ∈ (sumPart A B).step (.inl s) a ↔ ∃ t ∈ A.step s a, Sum.inl t = z := by
-  cases z <;> simp [sumPart, separated]
+  cases z <;> simp [sumPart]
 
 private theorem right_moves (A : NFA α σ) (B : NFA α τ) (s : τ) (a : α) (z : σ ⊕ τ) :
     z ∈ (sumPart A B).step (.inr s) a ↔ ∃ t ∈ B.step s a, Sum.inr t = z := by
-  cases z <;> simp [sumPart, separated]
+  cases z <;> simp [sumPart]
 
 private theorem sum_buchi (A : NFA α σ) (B : NFA α τ) :
     buchiLanguage (sumPart A B) = buchiLanguage A ∪ buchiLanguage B := by
