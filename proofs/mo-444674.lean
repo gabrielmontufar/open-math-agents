@@ -1,4 +1,5 @@
 import OMAStatements.S_mo_444674
+open Complex Set
 
 /-!
 `A = [[0,1],[2,1]]` has eigenvectors `(1,2)` (eigenvalue `2`) and `(1,-1)` (eigenvalue `-1`).
@@ -30,10 +31,10 @@ theorem decomp (t : ℂ) : t • systemMatrix = P * diagonal ![2 * t, -t] * P⁻
 
 theorem flow (t : ℂ) (z : Fin 2 → ℂ) :
     NormedSpace.exp (t • systemMatrix) *ᵥ z =
-      ![(z 0 + z 1) / 3 * Complex.exp (2 * t) + (2 * z 0 - z 1) / 3 * Complex.exp (-t),
-        2 * ((z 0 + z 1) / 3) * Complex.exp (2 * t) - (2 * z 0 - z 1) / 3 * Complex.exp (-t)] := by
+      ![(z 0 + z 1) / 3 * exp (2 * t) + (2 * z 0 - z 1) / 3 * exp (-t),
+        2 * ((z 0 + z 1) / 3) * exp (2 * t) - (2 * z 0 - z 1) / 3 * exp (-t)] := by
   rw [decomp, Matrix.exp_conj _ _ P_unit, Matrix.exp_diagonal, Q_eq, Pi.exp_def]
-  simp only [← Complex.exp_eq_exp_ℂ]
+  simp only [← exp_eq_exp_ℂ]
   funext i
   fin_cases i <;>
     simp [P, Q, Matrix.mul_apply, Matrix.vecMul_diagonal, Fin.sum_univ_two, Matrix.mulVec,
@@ -49,7 +50,7 @@ open OMA.S_mo_444674 OMA.P444674 in
 theorem OMA.solution : type_of% @OMA.S_mo_444674.main := by
   intro z₀ hz
   ext z
-  simp only [Set.mem_range, Set.mem_setOf_eq]
+  simp only [mem_range, mem_setOf_eq]
   set a := (z₀ 0 + z₀ 1) / 3
   set b := (2 * z₀ 0 - z₀ 1) / 3
   have hc0 : cubic z₀ = 27 * a * b ^ 2 := cubic_eq z₀
@@ -57,8 +58,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_444674.main := by
   · rintro ⟨t, rfl⟩
     rw [cubic_eq, cubic_eq, flow]
     simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
-    have e : Complex.exp (2 * t) * Complex.exp (-t) ^ 2 = 1 := by
-      rw [← Complex.exp_nat_mul, ← Complex.exp_add]; ring_nf; simp
+    have e : exp (2 * t) * exp (-t) ^ 2 = 1 := by
+      rw [← exp_nat_mul, ← exp_add]; ring_nf; simp
     linear_combination (27 * a * b ^ 2) * e
   · intro hzz
     set a' := (z 0 + z 1) / 3
@@ -67,13 +68,13 @@ theorem OMA.solution : type_of% @OMA.S_mo_444674.main := by
     have h1 : 27 * a' * b' ^ 2 = 27 * a * b ^ 2 := hcz.symm.trans (hzz.trans hc0)
     have hb : b ≠ 0 := by intro h; apply hz; rw [hc0, h]; ring
     have hb' : b' ≠ 0 := by intro h; apply hz; rw [hc0, ← h1, h]; ring
-    refine ⟨-Complex.log (b' / b), ?_⟩
-    have hexp1 : Complex.exp (-(-Complex.log (b' / b))) = b' / b := by
-      rw [neg_neg, Complex.exp_log (div_ne_zero hb' hb)]
-    have hexp2 : Complex.exp (2 * -Complex.log (b' / b)) = (b / b') ^ 2 := by
-      rw [show 2 * -Complex.log (b' / b) = -(2 * Complex.log (b' / b)) by ring,
-        Complex.exp_neg, show 2 * Complex.log (b' / b) = (2 : ℕ) * Complex.log (b' / b) by
-          norm_num, Complex.exp_nat_mul, Complex.exp_log (div_ne_zero hb' hb)]
+    refine ⟨-log (b' / b), ?_⟩
+    have hexp1 : exp (-(-log (b' / b))) = b' / b := by
+      rw [neg_neg, exp_log (div_ne_zero hb' hb)]
+    have hexp2 : exp (2 * -log (b' / b)) = (b / b') ^ 2 := by
+      rw [show 2 * -log (b' / b) = -(2 * log (b' / b)) by ring,
+        exp_neg, show 2 * log (b' / b) = (2 : ℕ) * log (b' / b) by
+          norm_num, exp_nat_mul, exp_log (div_ne_zero hb' hb)]
       field_simp
     rw [flow, hexp1, hexp2]
     have ha' : a' = a * b ^ 2 / b' ^ 2 := by
