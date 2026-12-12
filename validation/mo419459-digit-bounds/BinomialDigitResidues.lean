@@ -60,10 +60,12 @@ private theorem digits_lt_pow {p d : ℕ} (hd : d ≤ p) {k n : ℕ} (hn : n ∈
   | succ k ih =>
     obtain ⟨⟨q, a⟩, hqa, rfl⟩ := mem_image.mp hn
     obtain ⟨hq, ha⟩ := mem_product.mp hqa
-    have small := lt_of_lt_of_le (mem_range.mp ha) hd
-    have mult := Nat.mul_le_mul_left p (ih hq)
-    rw [Nat.mul_succ] at mult
-    have below : p * q + a < p * p ^ k := by omega
+    have small : a < p := lt_of_lt_of_le (mem_range.mp ha) hd
+    have qbound : q + 1 ≤ p ^ k := ih hq
+    have below : p * q + a < p * p ^ k := calc
+      p * q + a < p * q + p := Nat.add_lt_add_left small _
+      _ = p * (q + 1) := (Nat.mul_succ _ _).symm
+      _ ≤ p * p ^ k := Nat.mul_le_mul_left p qbound
     simpa only [pow_succ'] using below
 
 private theorem append_suffix {p d : ℕ} {k b u v : ℕ}
@@ -111,7 +113,7 @@ private theorem reachable_card {p d m : ℕ} [NeZero m] (hd : 2 ≤ d)
     (coprime : Nat.Coprime p m) (k : ℕ) :
     min m (k + 1) ≤ (reachable p d m k).card := by
   induction k with
-  | zero => simpa [reachable, digitSet] using (min_le_right m 1)
+  | zero => simp [reachable, digitSet]
   | succ k ih =>
     let u := ZMod.unitOfCoprime p coprime
     have cancel : Function.Injective (fun z : ZMod m => (p : ZMod m) * z) := by
@@ -211,7 +213,7 @@ private theorem small_choose {p n k : ℕ} (hp : p.Prime) (hn : n < p) (hk : k �
 private theorem central_step {p n : ℕ} (hp : p.Prime) :
     (¬ p ∣ central n) ↔
       n % p < (p + 1) / 2 ∧ ¬ p ∣ central (n / p) := by
-  letI : Fact p.Prime := ⟨hp⟩
+  let _ : Fact p.Prime := ⟨hp⟩
   let q := n / p
   let r := n % p
   have hr : r < p := Nat.mod_lt n hp.pos
@@ -228,7 +230,7 @@ private theorem central_step {p n : ℕ} (hp : p.Prime) :
     simp only [hp.dvd_mul, not_or, central]
     have small := small_choose hp no_carry (show r ≤ r + r by omega)
     have digit : r < (p + 1) / 2 := by omega
-    simp only [small, digit, true_and]
+    simp [small, digit]
   · have split : n + n = p * (q + q + 1) + (r + r - p) := by
       rw [Nat.mul_add, Nat.mul_add, Nat.mul_one]
       omega
@@ -256,7 +258,7 @@ def exceptional (p M X : ℕ) : Finset ℕ :=
 
 private theorem shift_prime_power (p m e X : ℕ) (hp : p.Prime) :
     exceptional p (p ^ e * m) X = exceptional p m X := by
-  letI : Fact p.Prime := ⟨hp⟩
+  let _ : Fact p.Prime := ⟨hp⟩
   ext n
   have hmod : central (p ^ e * (m * n)) ≡ central (m * n) [MOD p] := by
     unfold central
@@ -326,13 +328,13 @@ theorem two_sided_central {p M X : ℕ} (hp : p.Prime) (odd_prime : 2 < p) (hM :
   refine ⟨e, m, hm, coprime, eq, ?_, ?_⟩
   · intro k cut
     rw [eq, shift_prime_power p m e X hp]
-    letI : NeZero m := ⟨Nat.ne_of_gt hm⟩
+    let _ : NeZero m := ⟨Nat.ne_of_gt hm⟩
     exact lower_exceptional hp odd_prime coprime cut
   · intro ell cut
     rw [eq, shift_prime_power p m e X hp]
     exact upper_exceptional hp hm cut
 
-/-- Every positive central binomial coefficient at base two is even. -/
+/-- The central binomial coefficient is even at every positive index. -/
 theorem binary_central {n : ℕ} (hn : 0 < n) : 2 ∣ central n := by
   by_contra nondiv
   have bound (u : ℕ) : u < 2 ^ u := by
