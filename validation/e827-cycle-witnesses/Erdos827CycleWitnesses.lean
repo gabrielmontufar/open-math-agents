@@ -36,14 +36,17 @@ private theorem mapped_base {V W : Type} [DecidableEq V] [DecidableEq W]
     (label : V ↪ W) (a b : Finset V) :
     witnessBase {a.map label, b.map label} = (witnessBase {a, b}).map label := by
   ext v
-  rw [mem_base_pair, Finset.mem_map]
   constructor
-  · rintro (⟨ha, hb⟩ | ⟨hb, ha⟩)
+  · intro hv
+    apply Finset.mem_map.mpr
+    rcases mem_base_pair.mp hv with ⟨ha, hb⟩ | ⟨hb, ha⟩
     · obtain ⟨x, hx, rfl⟩ := Finset.mem_map.mp ha
       exact ⟨x, mem_base_pair.mpr (Or.inl ⟨hx, by simpa only [Finset.mem_map'] using hb⟩), rfl⟩
     · obtain ⟨x, hx, rfl⟩ := Finset.mem_map.mp hb
       exact ⟨x, mem_base_pair.mpr (Or.inr ⟨hx, by simpa only [Finset.mem_map'] using ha⟩), rfl⟩
-  · rintro ⟨x, hx, rfl⟩
+  · intro hv
+    obtain ⟨x, hx, rfl⟩ := Finset.mem_map.mp hv
+    apply mem_base_pair.mpr
     simpa only [Finset.mem_map'] using mem_base_pair.mp hx
 
 private def codedTriangle (u v : Fin 5) : Finset (Fin 5) := {4, u, v}
@@ -66,10 +69,10 @@ theorem cycle_witness_base {V : Type} [DecidableEq V] (label : Fin 5 ↪ V)
   simp only [oppositePairs, Finset.mem_insert, Finset.mem_singleton] at hc
   rcases hc with rfl | rfl
   · simp only [mapFinsets_apply, Finset.map_insert, Finset.map_singleton, mapped_base]
-    exact congrArg (Finset.map label)
+    simpa only [Finset.map_insert, Finset.map_singleton] using congrArg (Finset.map label)
       (show witnessBase {codedTriangle 0 1, codedTriangle 2 3} = {0, 1, 2, 3} by decide)
   · simp only [mapFinsets_apply, Finset.map_insert, Finset.map_singleton, mapped_base]
-    exact congrArg (Finset.map label)
+    simpa only [Finset.map_insert, Finset.map_singleton] using congrArg (Finset.map label)
       (show witnessBase {codedTriangle 1 2, codedTriangle 3 0} = {0, 1, 2, 3} by decide)
 
 private theorem opposite_pair_spec {V R : Type} [DecidableEq V] (label : Fin 5 ↪ V)
@@ -176,7 +179,8 @@ theorem witness_budget {B C W : Type} [DecidableEq B] [DecidableEq W]
     intro w hw hw'
     exact hbd ((picked_valid b hb w hw).1.symm.trans (picked_valid d hd w hw').1)
   have selected_count : selected.card = 2 * active.card := by
-    rw [selected, Finset.card_biUnion picked_disjoint, Finset.sum_const_nat picked_count, Nat.mul_comm]
+    change (active.biUnion picked).card = 2 * active.card
+    rw [Finset.card_biUnion picked_disjoint, Finset.sum_const_nat picked_count, Nat.mul_comm]
   have selected_valid : selected ⊆ target := by
     intro w hw
     obtain ⟨b, hb, hwb⟩ := Finset.mem_biUnion.mp hw
@@ -193,7 +197,8 @@ theorem witness_budget {B C W : Type} [DecidableEq B] [DecidableEq W]
         (octahedral c ∩ selected).card ≤ ∑ b ∈ bases c ∩ active, (picked b).card :=
       (Finset.card_le_card inside).trans Finset.card_biUnion_le
     rw [Finset.sum_const_nat (fun b hb => picked_count b (Finset.mem_inter.mp hb).2)] at fewer
-    have at_most_three := (Finset.card_le_card Finset.inter_subset_left).trans (bases_count c hc)
+    have at_most_three : (bases c ∩ active).card ≤ 3 :=
+      (Finset.card_le_card Finset.inter_subset_left).trans (bases_count c hc)
     have split := Finset.card_sdiff_add_card_inter (octahedral c) selected
     change (extra c).card + (octahedral c ∩ selected).card = (octahedral c).card at split
     rw [octahedral_count c hc] at split
