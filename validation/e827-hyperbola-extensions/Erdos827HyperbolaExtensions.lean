@@ -2,6 +2,8 @@ import FormalConjectures.ErdosProblems.«827»
 import RectangularHyperbolaRadius
 import Mathlib
 
+/-! Classification of the four-point subsets of six points on a normalized rectangular conic. -/
+
 open EuclideanGeometry
 open Finset
 open scoped BigOperators Classical
@@ -287,7 +289,7 @@ theorem not_distinct_radii_with_antipodal_pair {S : Finset ℝ} (four : S.card =
     intro eq
     have pre : ({a,b,c} : Finset ℝ) = {-a,b,c} := map_injective pointEmbedding eq
     have a_in : a ∈ ({-a,b,c} : Finset ℝ) := by rw [← pre]; simp
-    simpa [a_ne,hab,hac] using a_in
+    simp [a_ne,hab,hac] at a_in
   obtain ⟨r, p, hp⟩ := triple_has_circle (no_zero a ha) (no_zero b hb) (no_zero c hc)
   obtain ⟨s, q, hq⟩ := triple_has_circle (no_zero (-a) hna) (no_zero b hb) (no_zero c hc)
   have onP (x : ℝ) (hx : x ∈ ({a,b,c} : Finset ℝ)) : dist (normalizedPoint x) p = r :=
@@ -373,9 +375,11 @@ private theorem signedLabel_injective {thirdPair : Bool} {values : Fin 4 → ℝ
     (squares : Set.InjOn (fun i : Fin 4 => (values i)^2) (Set.range (classOf thirdPair))) :
     Function.Injective (signedLabel thirdPair values) := by
   intro i j equal
+  have eq_pow := congrArg (fun x : ℝ => x^2) equal
+  change (signedLabel thirdPair values i)^2 = (signedLabel thirdPair values j)^2 at eq_pow
+  rw [signedLabel_sq, signedLabel_sq] at eq_pow
   have equal_class : classOf thirdPair i = classOf thirdPair j :=
-    squares (Set.mem_range_self i) (Set.mem_range_self j)
-      (by simpa only [signedLabel_sq] using congrArg (fun x : ℝ => x^2) equal)
+    squares (Set.mem_range_self i) (Set.mem_range_self j) eq_pow
   rcases eq_or_partner thirdPair i j equal_class with eq | ⟨hi, rfl⟩
   · exact eq
   · exfalso
