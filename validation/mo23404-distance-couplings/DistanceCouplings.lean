@@ -1,0 +1,155 @@
+import Mathlib
+
+/-!
+# Certified bounds for a missing-coordinate distance
+
+The input d is the known squared contribution to the distance. The finite
+transport results apply to any grid, any nonnegative masses, and any potentials.
+-/
+
+open scoped BigOperators
+
+namespace MO23404
+
+noncomputable section
+
+variable {I J K : Type*} [Fintype I]
+
+def distance (d : ℝ) (w a u : I → ℝ) : ℝ :=
+  Real.sqrt (d + ∑ i, w i * (u i - a i) ^ 2)
+
+private def location (d : ℝ) (w a u : I → ℝ) : EuclideanSpace ℝ (Option I) :=
+  WithLp.toLp 2 (fun
+    | none => Real.sqrt d
+    | some i => Real.sqrt (w i) * (u i - a i))
+
+private theorem norm_location (d : ℝ) (hd : 0 ≤ d) (w a u : I → ℝ)
+    (hw : ∀ i, 0 ≤ w i) : ‖location d w a u‖ = distance d w a u := by
+  rw [EuclideanSpace.norm_eq, Fintype.sum_option]
+  simp [location, distance, Real.norm_eq_abs, sq_abs, mul_pow, Real.sq_sqrt, hd, hw]
+
+/-- The distance changes by at most the weighted Euclidean distance
+between the two choices of missing coordinates. -/
+theorem distance_abs_sub_le (d : ℝ) (hd : 0 ≤ d) (w a u v : I → ℝ)
+    (hw : ∀ i, 0 ≤ w i) :
+    |distance d w a u - distance d w a v| ≤ distance 0 w 0 (u - v) := by
+  have hsub : location d w a u - location d w a v = location 0 w 0 (u - v) := by
+    ext i
+    cases i <;> simp [location, PiLp.sub_apply, mul_sub] <;> ring
+  rw [← norm_location d hd w a u hw, ← norm_location d hd w a v hw,
+    ← norm_location 0 (by positivity) w 0 (u - v) hw, ← hsub]
+  exact abs_norm_sub_norm_le _ _
+
+/-- A rectangular cell with coordinate radii r has the indicated error
+when the expected-distance objective is evaluated at its center. -/
+theorem distance_cell_error (d : ℝ) (hd : 0 ≤ d) (w a u v r : I → ℝ)
+    (hw : ∀ i, 0 ≤ w i) (hr : ∀ i, |u i - v i| ≤ r i) :
+    |distance d w a u - distance d w a v| ≤ Real.sqrt (∑ i, w i * (r i) ^ 2) := by
+  apply (distance_abs_sub_le d hd w a u v hw).trans
+  apply Real.sqrt_le_sqrt
+  simp only [Pi.sub_apply, Pi.zero_apply, sub_zero, zero_add]
+  apply Finset.sum_le_sum
+  intro i _
+  have hnonneg : 0 ≤ r i := (abs_nonneg _).trans (hr i)
+  exact mul_le_mul_of_nonneg_left
+    (by simpa only [sq_abs] using (sq_le_sq₀ (abs_nonneg _) hnonneg).2 (hr i)) (hw i)
+
+variable [Fintype J]
+
+/-- A uniform error persists on taking any finite average of mass one. -/
+theorem expected_error (p f g : J → ℝ) (r : ℝ) (hp : ∀ j, 0 ≤ p j)
+    (hnorm : ∑ j, p j = 1) (h : ∀ j, |f j - g j| ≤ r) :
+    |(∑ j, p j * f j) - ∑ j, p j * g j| ≤ r := by
+  rw [← Finset.sum_sub_distrib]
+  simp only [← mul_sub]
+  calc
+    |∑ j, p j * (f j - g j)| ≤ ∑ j, |p j * (f j - g j)| :=
+      Finset.abs_sum_le_sum_abs _ _
+    _ ≤ ∑ j, p j * r := by
+      apply Finset.sum_le_sum
+      intro j _
+      rw [abs_mul, abs_of_nonneg (hp j)]
+      exact mul_le_mul_of_nonneg_left (h j) (hp j)
+    _ = r := by rw [← Finset.sum_mul, hnorm, one_mul]
+
+section Transport
+
+variable [DecidableEq I] [Fintype K] [DecidableEq K]
+
+def HasMarginals (p : (I → K) → ℝ) (m : I → K → ℝ) : Prop :=
+  ∀ i k, (∑ x : I → K, if x i = k then p x else 0) = m i k
+
+theorem expectation_of_potentials (p : (I → K) → ℝ) (m φ : I → K → ℝ)
+    (hm : HasMarginals p m) :
+    (∑ x : I → K, p x * (∑ i, φ i (x i))) = ∑ i, ∑ k, m i k * φ i k := by
+  simp only [Finset.mul_sum]
+  rw [Finset.sum_comm]
+  apply Finset.sum_congr rfl
+  intro i _
+  calc
+    (∑ x : I → K, p x * φ i (x i)) =
+        ∑ x : I → K, ∑ k : K, (if x i = k then p x else 0) * φ i k := by
+      apply Finset.sum_congr rfl
+      intro x _
+      symm
+      refine (Finset.sum_eq_single (x i) ?_ ?_).trans ?_
+      · intro k _ hk
+        simp [Ne.symm hk]
+      · simp
+      · simp
+    _ = ∑ k : K, m i k * φ i k := by
+      rw [Finset.sum_comm]
+      apply Finset.sum_congr rfl
+      intro k _
+      rw [← Finset.sum_mul, hm i k]
+
+/-- Pointwise lower and upper potentials certify bounds on every plan
+with the given marginals. -/
+theorem transport_dual_bounds (p : (I → K) → ℝ) (m lo hi : I → K → ℝ)
+    (cost : (I → K) → ℝ) (hp : ∀ x, 0 ≤ p x) (hm : HasMarginals p m)
+    (hlo : ∀ x, (∑ i, lo i (x i)) ≤ cost x) (hhi : ∀ x, cost x ≤ ∑ i, hi i (x i)) :
+    (∑ i, ∑ k, m i k * lo i k) ≤ ∑ x, p x * cost x ∧
+      (∑ x, p x * cost x) ≤ ∑ i, ∑ k, m i k * hi i k := by
+  rw [← expectation_of_potentials p m lo hm, ← expectation_of_potentials p m hi hm]
+  exact ⟨Finset.sum_le_sum (fun x _ => mul_le_mul_of_nonneg_left (hlo x) (hp x)),
+    Finset.sum_le_sum (fun x _ => mul_le_mul_of_nonneg_left (hhi x) (hp x))⟩
+
+end Transport
+
+def lowerEndpoint (a w : ℝ) : ℝ := w * (max (|a| - 1) 0) ^ 2
+def upperEndpoint (a w : ℝ) : ℝ := w * (|a| + 1) ^ 2
+def coordinateMean (a w : ℝ) : ℝ := w * (a ^ 2 + 1 / 3)
+
+/-- The mean of a squared translated uniform lies below its support midpoint. -/
+theorem twiceMean_le_endpoints (a w : ℝ) (hw : 0 ≤ w) :
+    2 * coordinateMean a w ≤ lowerEndpoint a w + upperEndpoint a w := by
+  unfold coordinateMean lowerEndpoint upperEndpoint
+  rw [← mul_add, ← mul_assoc, mul_comm 2 w, mul_assoc]
+  apply mul_le_mul_of_nonneg_left _ hw
+  have ha := abs_nonneg a
+  have hs := sq_abs a
+  by_cases h : |a| ≤ 1
+  · rw [max_eq_right (sub_nonpos.mpr h)]
+    nlinarith [mul_nonneg ha (sub_nonneg.mpr h)]
+  · rw [max_eq_left (sub_nonneg.mpr (le_of_lt (lt_of_not_ge h)))]
+    nlinarith
+
+/-- With all coordinate means at or below their support midpoints,
+the upper mean condition follows from the lower mean condition. -/
+theorem lower_mean_condition_suffices (l b m : I → ℝ)
+    (hm : ∀ i, 2 * m i ≤ l i + b i)
+    (hwidth : ∀ i, b i - l i ≤ (∑ j, m j) - ∑ j, l j) (i : I) :
+    ∑ j, m j ≤ (∑ j, b j) - (b i - l i) := by
+  have hsum := Finset.sum_le_sum (s := Finset.univ) (fun i _ => hm i)
+  rw [← Finset.mul_sum, Finset.sum_add_distrib] at hsum
+  linarith [hwidth i]
+
+#print axioms distance_abs_sub_le
+#print axioms distance_cell_error
+#print axioms expected_error
+#print axioms expectation_of_potentials
+#print axioms transport_dual_bounds
+#print axioms twiceMean_le_endpoints
+#print axioms lower_mean_condition_suffices
+
+end MO23404
