@@ -62,6 +62,9 @@ jobs:
           reports = dict(re.findall(pattern, log, re.MULTILINE))
           expected = {
               "merge_correct", "Band.correct",
+              "exists_balanced", "Band.tableWork_bound", "below_card_split",
+              "same_count_same_summary", "same_summary_without_departure",
+              "rectangle_eq_band", "singleton_rectangle", "optimum_from_scan",
           }
           if reports.keys() != expected:
               sys.exit("Missing or unexpected axiom reports.")
