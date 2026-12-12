@@ -397,8 +397,8 @@ theorem first_multiplier_formula {n m d : ℕ} (hn : 2 ≤ n) (hm : 0 < m) (hd :
   · obtain ⟨k,hk,hkK,hOcc⟩ := hK
     have hmem : K ∈ candidates := Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨by omega,h⟩,
       (prefixCount_pos_iff hn hm hd hJ).mpr ⟨k,hk,hkK,hOcc⟩⟩
-    exact Finset.min'_le candidates hne K hmem
-  · exact (Finset.min'_le candidates hne (bound n) hb).trans (le_of_not_ge h)
+    exact Finset.min'_le candidates K hmem
+  · exact (Finset.min'_le candidates (bound n) hb).trans (le_of_not_ge h)
 
 theorem coverage_via_prefix_counts {n m K : ℕ} (hn : 2 ≤ n) (hm : 0 < m) :
     Covers n m K ↔ ∀ d < n, 0 < prefixCount n m d (n.clog m) K := by
@@ -709,7 +709,10 @@ theorem fastFloorSum_correct (N M a b : ℕ) (hM : 0 < M) :
     dsimp only
     by_cases ha : 0 < a%M
     · rw [dif_pos ha]
-      have hsmall := ih (a%M) (Nat.mod_lt _ hM) _ _ _ ha
+      have hsmall :
+          fastFloorSum ((a%M*N+b%M)/M) (a%M) M ((a%M*N+b%M)%M) =
+            floorSum ((a%M*N+b%M)/M) (a%M) M ((a%M*N+b%M)%M) :=
+        ih (a%M) (Nat.mod_lt _ hM) ((a%M*N+b%M)/M) M ((a%M*N+b%M)%M) ha
       rw [hsmall, ←floorSum_swap N M (a%M) (b%M) hM (Nat.mod_lt _ hM)]
     · have ha0 : a%M=0 := by omega
       simp [ha0,floorSum,Nat.div_eq_of_lt (Nat.mod_lt b hM)]
