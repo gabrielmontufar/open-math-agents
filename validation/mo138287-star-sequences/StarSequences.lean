@@ -219,6 +219,7 @@ theorem exists_best_star (G : SimpleGraph V) (w : V → ℝ)
     have hle : starMean w v U ≤ m := hm (v, U)
       (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hU⟩)
     have hpos : 0 < (U.card : ℝ) + 1 := by positivity
+    change starScore w v U / ((U.card : ℝ) + 1) ≤ m at hle
     have hmul := (div_le_iff₀ hpos).mp hle
     rw [starScore_excess]
     linarith
@@ -256,16 +257,12 @@ theorem normalize_star {G : SimpleGraph V} {e : V → ℝ} (he : FeasibleExcess 
     unfold starScore at hz
     have heq : e u + e c = 0 := by linarith
     have hu0 : e u ≤ 0 := by linarith [lt_of_not_ge hc]
-    exact ⟨u, {c}, ⟨by simp, by simpa using G.symm (hL.adj u hu)⟩,
+    exact ⟨u, {c}, ⟨by simp, by simpa using G.adj_symm (hL.adj u hu)⟩,
       by simpa [starScore] using heq, hu0, by simpa using (lt_of_not_ge hc).le⟩
 
 theorem score_toList (e : V → ℝ) (L : Finset V) :
     score e L.toList = ∑ u ∈ L, e u := by
-  unfold score
-  first
-  | exact Finset.sum_toList
-  | exact Finset.sum_toList L e
-  | exact?
+  exact Finset.sum_map_toList L e
 
 theorem star_center_not_mem {G : SimpleGraph V} {c : V} {L : Finset V}
     (hL : IsStar G c L) : c ∉ L.toList := by
@@ -285,7 +282,7 @@ theorem leaves_first {G : SimpleGraph V} {c : V} {L A : Finset V}
     | cons u us =>
       have hm : u ∈ L := Finset.mem_toList.mp (by simp [hlist])
       have hca : c ∈ move G A u :=
-        Finset.mem_union_right _ (mem_near.mpr (G.symm (hL.adj u hm)))
+        Finset.mem_union_right _ (mem_near.mpr (G.adj_symm (hL.adj u hm)))
       have htail : c ∉ us := by
         intro h
         exact (star_center_not_mem hL) (by rw [hlist]; exact List.mem_cons_of_mem _ h)
@@ -353,13 +350,14 @@ theorem arbitrary_length {G : SimpleGraph V} {e : V → ℝ} {c : V} {L : Finset
   have hzero : score e u = 0 := by
     rw [show u = L.toList ++ [c] from rfl, score_append, score_toList]
     change (∑ v ∈ L, e v) + (e c + 0) = 0
-    linarith [hz]
+    unfold starScore at hz
+    linarith
   obtain ⟨hb, hs⟩ := repeat_state G u (fun A => L ⊆ A)
     (fun A hA => leaves_first hL hA) (k / p) Finset.univ (Finset.subset_univ _)
   have hm : ∀ v ∈ pref, v ∈ L := fun v hv =>
     Finset.mem_toList.mp (List.mem_of_mem_take hv)
   have hv : Valid G (endAt G Finset.univ blocks) pref :=
-    valid_nodup G (L.nodup_toList.take _) (fun v hv => hs (hm v hv))
+    valid_nodup G ((List.take_sublist _ _).nodup L.nodup_toList) (fun v hv => hs (hm v hv))
   refine ⟨blocks ++ pref, ?_, (valid_append G _ _ _).mpr ⟨hb, hv⟩, ?_⟩
   · rw [List.length_append, show blocks.length = k / p * p by simp [blocks, hlen], hprefix]
     simpa [Nat.mul_comm, Nat.add_comm] using Nat.mod_add_div k p
@@ -567,6 +565,7 @@ theorem fixed_finite_cover {G : SimpleGraph V} {e : V → ℝ} (he : FeasibleExc
     have hmul := mul_le_mul_of_nonneg_right hcast ht.le
     linarith
   refine Finset.mem_product.mpr ⟨Finset.mem_univ _, ?_⟩
+  change spent G e Finset.univ w ∈ sumsUpTo D N
   rw [← hs]
   exact sum_mem_sumsUpTo D N hd hlen
 
