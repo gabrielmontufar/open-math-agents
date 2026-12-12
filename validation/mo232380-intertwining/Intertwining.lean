@@ -356,13 +356,25 @@ private theorem two_coordinate_diagonal_factor {i j : I} (hij : i ≠ j)
         (transvection i j (-1) * (transvection j i 1 * transvection i j (-1))))) := by
   have hji := Ne.symm hij
   ext u v
-  by_cases hui : u = i <;> by_cases huj : u = j <;>
-    by_cases hvi : v = i <;> by_cases hvj : v = j <;>
-    try subst u <;> try subst v <;>
-    simp_all only [transvection_mul_apply_same, transvection_mul_apply_of_ne]
-  all_goals
-    simp_all [Matrix.diagonal_apply, transvection, Matrix.one_apply, Matrix.single_apply] <;>
-      field_simp <;> ring
+  by_cases hui : u = i
+  · subst u
+    simp only [transvection_mul_apply_same, transvection_mul_apply_of_ne i j j v hji,
+      transvection_mul_apply_of_ne j i i v hij]
+    by_cases hvi : i = v <;> by_cases hvj : j = v <;>
+      simp_all [Matrix.diagonal_apply, transvection, Matrix.one_apply, Matrix.single_apply] <;>
+        field_simp <;> ring
+  · by_cases huj : u = j
+    · subst u
+      simp only [transvection_mul_apply_same, transvection_mul_apply_of_ne i j j v hji,
+        transvection_mul_apply_of_ne j i i v hij]
+      by_cases hvi : i = v <;> by_cases hvj : j = v <;>
+        simp_all [Matrix.diagonal_apply, transvection, Matrix.one_apply, Matrix.single_apply] <;>
+          field_simp <;> ring
+    · simp only [transvection_mul_apply_of_ne i j u v hui,
+        transvection_mul_apply_of_ne j i u v huj]
+      by_cases huv : u = v <;>
+        simp [Matrix.diagonal_apply, transvection, Matrix.one_apply, Matrix.single_apply,
+          huv, hui, huj, Ne.symm hui, Ne.symm huj]
 
 private theorem determinant_one_mem [Nontrivial I] (H : Submonoid (Matrix I I K))
     (htrans : ∀ ⦃i j : I⦄, i ≠ j → ∀ a, transvection i j a ∈ H)
@@ -413,8 +425,7 @@ theorem all_matrices_mem_of_cyclic_pair [CharZero K] [Nontrivial I]
   have hdet : det B = 1 := by
     dsimp only [B]
     rw [Matrix.det_mul, det_coordinateDiagonal, Matrix.scalar_apply, Matrix.det_diagonal]
-    simp only [Finset.prod_const, Finset.card_univ, ← inv_pow,
-      inv_mul_cancel₀ (pow_ne_zero _ ht)]
+    rw [Finset.prod_const, Finset.card_univ, ← mul_pow, inv_mul_cancel₀ ht, one_pow]
   have hb := H.mul_mem (hscalar t) (determinant_one_mem H helem B hdet)
   change Matrix.scalar I t * (Matrix.scalar I t⁻¹ *
     coordinateDiagonal i (t ^ Fintype.card I)) ∈ H at hb
