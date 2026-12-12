@@ -1,12 +1,13 @@
 import OMAStatements.S_mo_358029
 import Mathlib
+open Complex
 
 open Complex in
-theorem OMA.aux358029 (c : ℂ) (hper : Complex.exp (c * (2 * Real.pi)) = 1) (hc : c + I ≠ 0)
-    (hper2 : Complex.exp ((c + I) * (2 * Real.pi)) = 1) :
+theorem OMA.aux358029 (c : ℂ) (hper : exp (c * (2 * Real.pi)) = 1) (hc : c + I ≠ 0)
+    (hper2 : exp ((c + I) * (2 * Real.pi)) = 1) :
     (∫ t in (0 : ℝ)..2 * Real.pi, ∫ s in (0 : ℝ)..2 * Real.pi,
-      (OMA.S_mo_358029.G t s : ℂ) * (Complex.exp (c * s) * Complex.exp (Complex.I * t))) = 0 := by
-  obtain ⟨F, hF⟩ : ∃ F : ℝ → ℂ, ∀ u, F u = (OMA.S_mo_358029.G u 0 : ℂ) * Complex.exp (-(c * u)) :=
+      (OMA.S_mo_358029.G t s : ℂ) * (exp (c * s) * exp (Complex.I * t))) = 0 := by
+  obtain ⟨F, hF⟩ : ∃ F : ℝ → ℂ, ∀ u, F u = (OMA.S_mo_358029.G u 0 : ℂ) * exp (-(c * u)) :=
     ⟨_, fun _ => rfl⟩
   have hG : ∀ t s : ℝ, OMA.S_mo_358029.G t s = OMA.S_mo_358029.G (t - s) 0 := by
     intro t s; simp [OMA.S_mo_358029.G]
@@ -21,21 +22,21 @@ theorem OMA.aux358029 (c : ℂ) (hper : Complex.exp (c * (2 * Real.pi)) = 1) (hc
     congr 1
     have : -(c * ((u + 2 * Real.pi : ℝ) : ℂ)) = -(c * u) + -(c * (2 * Real.pi)) := by
       push_cast; ring
-    rw [this, Complex.exp_add, Complex.exp_neg (c * (2 * Real.pi)), hper]
+    rw [this, exp_add, exp_neg (c * (2 * Real.pi)), hper]
     simp
   have key : ∀ t : ℝ, (∫ s in (0 : ℝ)..2 * Real.pi,
-      (OMA.S_mo_358029.G t s : ℂ) * (Complex.exp (c * s) * Complex.exp (Complex.I * t))) =
-      (∫ u in (0 : ℝ)..2 * Real.pi, F u) * Complex.exp ((c + I) * t) := by
+      (OMA.S_mo_358029.G t s : ℂ) * (exp (c * s) * exp (Complex.I * t))) =
+      (∫ u in (0 : ℝ)..2 * Real.pi, F u) * exp ((c + I) * t) := by
     intro t
-    have e : ∀ s : ℝ, (OMA.S_mo_358029.G t s : ℂ) * (Complex.exp (c * s) * Complex.exp (Complex.I * t))
-        = (fun u : ℝ => F u * Complex.exp ((c + I) * t)) (t - s) := by
+    have e : ∀ s : ℝ, (OMA.S_mo_358029.G t s : ℂ) * (exp (c * s) * exp (Complex.I * t))
+        = (fun u : ℝ => F u * exp ((c + I) * t)) (t - s) := by
       intro s
       simp only [hF]
-      rw [hG t s, mul_assoc, ← Complex.exp_add, ← Complex.exp_add]
+      rw [hG t s, mul_assoc, ← exp_add, ← exp_add]
       congr 2
       push_cast; ring
     simp_rw [e]
-    rw [intervalIntegral.integral_comp_sub_left (fun u : ℝ => F u * Complex.exp ((c + I) * t)) t,
+    rw [intervalIntegral.integral_comp_sub_left (fun u : ℝ => F u * exp ((c + I) * t)) t,
       intervalIntegral.integral_mul_const]
     congr 1
     have := hFp.intervalIntegral_add_eq (t - 2 * Real.pi) 0
@@ -57,20 +58,20 @@ theorem OMA.solution : type_of% @OMA.S_mo_358029.main := by
     exact (h1.sub intervalIntegrable_const).const_mul _
   · have := OMA.aux358029 Complex.I (by
       rw [show Complex.I * (2 * (Real.pi : ℂ)) = 2 * Real.pi * Complex.I by ring]
-      exact Complex.exp_two_pi_mul_I) (by
+      exact exp_two_pi_mul_I) (by
         intro h
-        have := congrArg Complex.im h
+        have := congrArg im h
         simp at this) (by
       rw [show (Complex.I + Complex.I) * (2 * (Real.pi : ℂ)) = ((2 : ℕ) : ℂ) * (2 * Real.pi * Complex.I) by push_cast; ring]
-      exact Complex.exp_nat_mul_two_pi_mul_I 2)
+      exact exp_nat_mul_two_pi_mul_I 2)
     exact this
   · have := OMA.aux358029 (2 * Complex.I) (by
       rw [show 2 * Complex.I * (2 * (Real.pi : ℂ)) = ((2 : ℕ) : ℂ) * (2 * Real.pi * Complex.I) by push_cast; ring]
-      exact Complex.exp_nat_mul_two_pi_mul_I 2) (by
+      exact exp_nat_mul_two_pi_mul_I 2) (by
         intro h
-        have := congrArg Complex.im h
+        have := congrArg im h
         simp at this
         norm_num at this) (by
       rw [show (2 * Complex.I + Complex.I) * (2 * (Real.pi : ℂ)) = ((3 : ℕ) : ℂ) * (2 * Real.pi * Complex.I) by push_cast; ring]
-      exact Complex.exp_nat_mul_two_pi_mul_I 3)
+      exact exp_nat_mul_two_pi_mul_I 3)
     exact this

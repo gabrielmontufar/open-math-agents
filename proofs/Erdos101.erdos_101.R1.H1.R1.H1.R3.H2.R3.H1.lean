@@ -1,4 +1,5 @@
 import OMAReductions.R_Erdos101_erdos_101_R1_H1_R1_H1_R3_H2_R3
+open Finset
 
 -- Step Erdos101.erdos_101.R1.H1.R1.H1.R3.H2.R3.H1: hypothesis H1 of reduction Erdos101.erdos_101.R1.H1.R1.H1.R3.H2.R3
 -- Credit: @davidtorcivia
@@ -27,7 +28,7 @@ lemma fix_other {β : Type*} (v : Fin 12 → β) (f : β → Fin 12) (b : β) (h
 
 lemma key {β : Type*} [Fintype β] [DecidableEq β] (v : Fin 12 → β) (hv : Function.Injective v) :
     Fintype.card (β → Fin 12) ≤
-      (Finset.univ.filter (fun g : β → Fin 12 => ∀ i, g (v i) = i)).card * 12 ^ 12 := by
+      (univ.filter (fun g : β → Fin 12 => ∀ i, g (v i) = i)).card * 12 ^ 12 := by
   classical
   have h1 : Fintype.card (β → Fin 12) ≤
       Fintype.card ({g : β → Fin 12 // ∀ i, g (v i) = i} × (Fin 12 → Fin 12)) := by
@@ -52,31 +53,31 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H1_R1_H1_R3_H2_R3.H1 := by
   let P : AffineSubspace ℝ (EuclideanSpace ℝ (Fin 2)) → (B → Fin 12) → Prop :=
     fun L f => ∀ i, ∀ h : w L i ∈ B, f ⟨w L i, h⟩ = i
   have hgood : ∀ L ∈ A, Fintype.card (B → Fin 12) ≤
-      (Finset.univ.filter (fun f : B → Fin 12 => P L f)).card * 12 ^ 12 := by
+      (univ.filter (fun f : B → Fin 12 => P L f)).card * 12 ^ 12 := by
     intro L hL
     have hk := OMA.CC.key (β := B) (fun i => ⟨w L i, (hw L hL).2 i⟩)
       (fun i j hij => (hw L hL).1 (congrArg Subtype.val hij))
-    refine hk.trans (Nat.mul_le_mul_right _ (Finset.card_le_card ?_))
+    refine hk.trans (Nat.mul_le_mul_right _ (card_le_card ?_))
     intro g hg
-    rw [Finset.mem_filter] at hg ⊢
+    rw [mem_filter] at hg ⊢
     exact ⟨hg.1, fun i h => hg.2 i⟩
   have hsum : ∑ _f : B → Fin 12, A.card ≤
       ∑ f : B → Fin 12, 12 ^ 12 * (A.filter (fun L => P L f)).card := by
     have e1 : ∑ f : B → Fin 12, 12 ^ 12 * (A.filter (fun L => P L f)).card =
-        ∑ L ∈ A, (Finset.univ.filter (fun f : B → Fin 12 => P L f)).card * 12 ^ 12 := by
-      simp_rw [Finset.card_filter, Finset.mul_sum, Finset.sum_mul]
-      rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl (fun L _ => Finset.sum_congr rfl (fun f _ => ?_))
+        ∑ L ∈ A, (univ.filter (fun f : B → Fin 12 => P L f)).card * 12 ^ 12 := by
+      simp_rw [card_filter, mul_sum, sum_mul]
+      rw [sum_comm]
+      refine sum_congr rfl (fun L _ => sum_congr rfl (fun f _ => ?_))
       ring
-    rw [e1, Finset.sum_const, Finset.card_univ, smul_eq_mul, mul_comm]
+    rw [e1, sum_const, card_univ, smul_eq_mul, mul_comm]
     calc A.card * Fintype.card (B → Fin 12) = ∑ _L ∈ A, Fintype.card (B → Fin 12) := by
-          rw [Finset.sum_const, smul_eq_mul]
-      _ ≤ _ := Finset.sum_le_sum hgood
-  obtain ⟨f, -, hf⟩ := Finset.exists_le_of_sum_le
-    (Finset.univ_nonempty (α := B → Fin 12)) hsum
-  refine ⟨fun a => if h : a ∈ B then f ⟨a, h⟩ else 0, hf.trans (Nat.mul_le_mul_left _ (Finset.card_le_card ?_))⟩
+          rw [sum_const, smul_eq_mul]
+      _ ≤ _ := sum_le_sum hgood
+  obtain ⟨f, -, hf⟩ := exists_le_of_sum_le
+    (univ_nonempty (α := B → Fin 12)) hsum
+  refine ⟨fun a => if h : a ∈ B then f ⟨a, h⟩ else 0, hf.trans (Nat.mul_le_mul_left _ (card_le_card ?_))⟩
   intro L hL
-  rw [Finset.mem_filter] at hL ⊢
+  rw [mem_filter] at hL ⊢
   refine ⟨hL.1, fun i => ?_⟩
   have hmem : w L i ∈ B := (hw L hL.1).2 i
   show (if h : w L i ∈ B then f ⟨w L i, h⟩ else 0) = i

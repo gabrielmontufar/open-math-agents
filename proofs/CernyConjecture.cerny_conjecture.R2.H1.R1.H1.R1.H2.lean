@@ -1,4 +1,5 @@
 import OMAReductions.R_CernyConjecture_cerny_conjecture_R2_H1_R1_H1_R1
+open Finset
 -- Credit: @Oceanswave
 
 /-!
@@ -16,37 +17,37 @@ theorem OMA.solution : OMA.R_CernyConjecture_cerny_conjecture_R2_H1_R1_H1_R1.H2 
       ∑ a : α, Nat.card {q : σ // M.step q a ∈ T} = Fintype.card α * Nat.card T := by
     intro T
     have h1 : ∑ a : α, Nat.card {q : σ // M.step q a ∈ T} =
-        ((Finset.univ : Finset (σ × α)).filter (fun t => M.step t.1 t.2 ∈ T)).card := by
-      simp_rw [Nat.card_eq_fintype_card, Fintype.card_subtype, Finset.card_filter]
+        ((univ : Finset (σ × α)).filter (fun t => M.step t.1 t.2 ∈ T)).card := by
+      simp_rw [Nat.card_eq_fintype_card, Fintype.card_subtype, card_filter]
       exact (Fintype.sum_prod_type_right
         (fun t : σ × α => if M.step t.1 t.2 ∈ T then (1 : ℕ) else 0)).symm
-    have h2 : ((Finset.univ : Finset (σ × α)).filter (fun t => M.step t.1 t.2 ∈ T)).card =
-        ∑ r ∈ (Finset.univ : Finset σ).filter (fun r => r ∈ T),
-          ((Finset.univ : Finset (σ × α)).filter (fun t => M.step t.1 t.2 = r)).card := by
-      rw [Finset.sum_card_fiberwise_eq_card_filter (Finset.univ : Finset (σ × α))
-        ((Finset.univ : Finset σ).filter (fun r => r ∈ T)) (fun t => M.step t.1 t.2)]
+    have h2 : ((univ : Finset (σ × α)).filter (fun t => M.step t.1 t.2 ∈ T)).card =
+        ∑ r ∈ (univ : Finset σ).filter (fun r => r ∈ T),
+          ((univ : Finset (σ × α)).filter (fun t => M.step t.1 t.2 = r)).card := by
+      rw [sum_card_fiberwise_eq_card_filter (univ : Finset (σ × α))
+        ((univ : Finset σ).filter (fun r => r ∈ T)) (fun t => M.step t.1 t.2)]
       congr 1
       ext t
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+      simp only [mem_filter, mem_univ, true_and]
     have h3 : ∀ r : σ,
-        ((Finset.univ : Finset (σ × α)).filter (fun t => M.step t.1 t.2 = r)).card =
+        ((univ : Finset (σ × α)).filter (fun t => M.step t.1 t.2 = r)).card =
           Fintype.card α := by
       intro r
       have hr := heul r
       rwa [Nat.card_eq_fintype_card, Fintype.card_subtype] at hr
     rw [h1, h2]
     calc
-      ∑ r ∈ (Finset.univ : Finset σ).filter (fun r => r ∈ T),
-          ((Finset.univ : Finset (σ × α)).filter (fun t => M.step t.1 t.2 = r)).card
-        = ∑ _r ∈ (Finset.univ : Finset σ).filter (fun r => r ∈ T), Fintype.card α :=
-          Finset.sum_congr rfl (fun r _ => h3 r)
-      _ = ((Finset.univ : Finset σ).filter (fun r => r ∈ T)).card * Fintype.card α := by
-          rw [Finset.sum_const, smul_eq_mul]
+      ∑ r ∈ (univ : Finset σ).filter (fun r => r ∈ T),
+          ((univ : Finset (σ × α)).filter (fun t => M.step t.1 t.2 = r)).card
+        = ∑ _r ∈ (univ : Finset σ).filter (fun r => r ∈ T), Fintype.card α :=
+          sum_congr rfl (fun r _ => h3 r)
+      _ = ((univ : Finset σ).filter (fun r => r ∈ T)).card * Fintype.card α := by
+          rw [sum_const, smul_eq_mul]
       _ = Fintype.card α * Nat.card T := by
           rw [mul_comm, Nat.card_eq_fintype_card, Fintype.card_subtype]
   induction m with
   | zero =>
-    simp only [List.ofFn_zero, DFA.evalFrom_nil, Finset.sum_const, Finset.card_univ,
+    simp only [List.ofFn_zero, DFA.evalFrom_nil, sum_const, card_univ,
       Fintype.card_fun, Fintype.card_fin, pow_zero, smul_eq_mul, one_mul]
   | succ m ih =>
     have hsplit :
@@ -64,4 +65,4 @@ theorem OMA.solution : OMA.R_CernyConjecture_cerny_conjecture_R2_H1_R1_H1_R1.H2 
           Fintype.card α * Nat.card {q : σ // M.evalFrom q (List.ofFn u) ∈ S} :=
       fun u => hstep {r : σ | M.evalFrom r (List.ofFn u) ∈ S}
     simp_rw [hinner]
-    rw [← Finset.mul_sum, ih, ← mul_assoc, ← pow_succ']
+    rw [← mul_sum, ih, ← mul_assoc, ← pow_succ']
