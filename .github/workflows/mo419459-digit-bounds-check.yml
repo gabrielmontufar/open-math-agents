@@ -62,6 +62,7 @@ jobs:
           reports = dict(re.findall(pattern, log, re.MULTILINE))
           expected = {
               "card_digits", "residue_at_depth", "lower_residue_count",
+              "digits_iff_central", "two_sided_central", "binary_central",
           }
           if reports.keys() != expected:
               sys.exit("Missing or unexpected axiom reports.")
