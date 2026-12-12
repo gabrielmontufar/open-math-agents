@@ -13,21 +13,25 @@ private theorem card_filter_indicators {α : Type} (s : Finset α) (p : α → P
   rw [← sum_filter]
   simp
 
-/-- Every near-complete six-set requires at least two collisions outside the pairs
+/-- Every near-complete six-set requires at least three collisions outside the pairs
 selected for the four-cycle faces. The same remaining pair is used at most m times. -/
 theorem residual_collision_charge {H W : Type} [DecidableEq W]
     (near : Finset H) (allPairs picked : Finset W) (pairs : H → Finset W) (m : ℕ)
     (picked_inside : picked ⊆ allPairs) (inside : ∀ C ∈ near, pairs C ⊆ allPairs)
     (four : ∀ C ∈ near, 4 ≤ (pairs C).card)
+    (five_if_picked : ∀ C ∈ near, 0 < (pairs C ∩ picked).card → 5 ≤ (pairs C).card)
     (at_most_two_picked : ∀ C ∈ near, (pairs C ∩ picked).card ≤ 2)
     (multiplicity : ∀ s ∈ allPairs \ picked, (near.filter (fun C => s ∈ pairs C)).card ≤ m) :
-    2 * near.card ≤ m * (allPairs.card - picked.card) := by
+    3 * near.card ≤ m * (allPairs.card - picked.card) := by
   classical
-  have minimum (C : H) (hC : C ∈ near) : 2 ≤ (pairs C \ picked).card := by
+  have minimum (C : H) (hC : C ∈ near) : 3 ≤ (pairs C \ picked).card := by
     have count := card_sdiff_add_card_inter (pairs C) picked
-    have many := four C hC
-    have at_most_two := at_most_two_picked C hC
-    omega
+    by_cases used : 0 < (pairs C ∩ picked).card
+    · have many := five_if_picked C hC used
+      have at_most_two := at_most_two_picked C hC
+      omega
+    · have many := four C hC
+      omega
   have filtered (C : H) (hC : C ∈ near) :
       pairs C \ picked = (allPairs \ picked).filter (fun s => s ∈ pairs C) := by
     ext s
@@ -35,7 +39,7 @@ theorem residual_collision_charge {H W : Type} [DecidableEq W]
     exact ⟨fun h => ⟨⟨inside C hC h.1,h.2⟩,h.1⟩,
       fun h => ⟨h.2,h.1.2⟩⟩
   calc
-    2 * near.card = ∑ _C ∈ near, (2 : ℕ) := by simp [Nat.mul_comm]
+    3 * near.card = ∑ _C ∈ near, (3 : ℕ) := by simp [Nat.mul_comm]
     _ ≤ ∑ C ∈ near, (pairs C \ picked).card := sum_le_sum minimum
     _ = ∑ C ∈ near, ∑ s ∈ allPairs \ picked, if s ∈ pairs C then 1 else 0 := by
       apply sum_congr rfl
@@ -51,7 +55,7 @@ theorem residual_collision_charge {H W : Type} [DecidableEq W]
 
 private theorem absorb_multiplicity (m X k : ℕ)
     (cost : 3*m*(m-1) ≤ X) (slack : 17*X+60*k ≤ 5040) :
-    36*m*k ≤ 180*k+44*X := by
+    24*m*k ≤ 180*k+44*X := by
   have m_small : m ≤ 10 := by
     by_contra! large
     have hm : 11 ≤ m := by omega
@@ -74,7 +78,7 @@ theorem cycle_near_complete_bound
     (pairs : 2*A+6*complete ≤ K)
     (complete_count : incidences ≤ 20*complete)
     (degree_count : H = 0 → 8*Q ≤ 2*incidences+31080+5*X+13*F+6*L)
-    (charge : H = 0 → 2*L ≤ m*(K-2*A))
+    (charge : H = 0 → 3*L ≤ m*(K-2*A))
     (multiplicity_cost : 3*m*(m-1) ≤ X) :
     D ≤ 12436 := by
   by_contra! large
@@ -87,9 +91,9 @@ theorem cycle_near_complete_bound
   have outside_pairs : 24*incidences ≤ 80*k := by omega
   have extension_cost : 72*L ≤ 180*k+44*X := by
     calc
-      _ = 36*(2*L) := by ring
-      _ ≤ 36*(m*k) := Nat.mul_le_mul_left _ (charge no_orthocentric)
-      _ = 36*m*k := by ring
+      _ = 24*(3*L) := by ring
+      _ ≤ 24*(m*k) := Nat.mul_le_mul_left _ (charge no_orthocentric)
+      _ = 24*m*k := by ring
       _ ≤ _ := absorb
   have degree := degree_count no_orthocentric
   have nearly : 96*Q + 520*A ≤ 372960+13*B := by omega
