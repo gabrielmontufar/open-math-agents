@@ -1,4 +1,5 @@
 import OMAReductions.R_Mandelbrot_MLC_general_exponent_R1_H2_R1
+open Complex
 
 -- Credit: @Oceanswave
 
@@ -13,24 +14,24 @@ neighborhoods from `0 ≤ c.im` to all `c ∈ multibrotSet n`, then transfers to
 open Filter Topology
 
 private lemma iter_conj_multibrot (n : ℕ) (c : ℂ) (k : ℕ) :
-    (fun z : ℂ => z ^ n + Complex.conjLIE c)^[k] 0 =
-      Complex.conjLIE ((fun z : ℂ => z ^ n + c)^[k] 0) := by
+    (fun z : ℂ => z ^ n + conjLIE c)^[k] 0 =
+      conjLIE ((fun z : ℂ => z ^ n + c)^[k] 0) := by
   induction k with
   | zero => simp
   | succ k ih =>
     rw [Function.iterate_succ_apply', Function.iterate_succ_apply', ih]
-    simp only [Complex.conjLIE_apply, map_add, map_pow]
+    simp only [conjLIE_apply, map_add, map_pow]
 
 private lemma conj_mem_multibrotSet {n : ℕ} (hn : 2 ≤ n) {c : ℂ}
     (hc : c ∈ Mandelbrot.multibrotSet n) :
-    Complex.conjLIE c ∈ Mandelbrot.multibrotSet n := by
+    conjLIE c ∈ Mandelbrot.multibrotSet n := by
   rw [Mandelbrot.multibrotSet_eq hn] at hc ⊢
   intro k
-  rw [iter_conj_multibrot, Complex.conjLIE.norm_map]
+  rw [iter_conj_multibrot, conjLIE.norm_map]
   exact hc k
 
-private lemma conj_conjLIE (z : ℂ) : Complex.conjLIE (Complex.conjLIE z) = z := by
-  apply Complex.ext <;> simp [Complex.conjLIE_apply]
+private lemma conj_conjLIE (z : ℂ) : conjLIE (conjLIE z) = z := by
+  apply ext <;> simp [conjLIE_apply]
 
 theorem OMA.solution : OMA.R_Mandelbrot_MLC_general_exponent_R1_H2_R1.H1 := by
   intro h2 n hn
@@ -42,25 +43,25 @@ theorem OMA.solution : OMA.R_Mandelbrot_MLC_general_exponent_R1_H2_R1.H1 := by
     intro c hc m
     rcases le_or_gt 0 c.im with him | him
     · exact h2 n hn c hc him m
-    · set c' : ℂ := Complex.conjLIE c
+    · set c' : ℂ := conjLIE c
       have hc' : c' ∈ Mandelbrot.multibrotSet n := conj_mem_multibrotSet hn hc
       have hc'_im : 0 ≤ c'.im := by
-        simp only [c', Complex.conjLIE_apply, Complex.conj_im]
+        simp only [c', conjLIE_apply, conj_im]
         linarith
       obtain ⟨U', δ, hδ, hU'_conn, hsub_U', hU'_sub⟩ := h2 n hn c' hc' hc'_im m
-      refine ⟨Complex.conjLIE '' U', δ, hδ,
-        hU'_conn.image Complex.conjLIE Complex.conjLIE.continuous.continuousOn, ?_, ?_⟩
+      refine ⟨conjLIE '' U', δ, hδ,
+        hU'_conn.image conjLIE conjLIE.continuous.continuousOn, ?_, ?_⟩
       · rintro z ⟨hzM, hzball⟩
-        refine ⟨Complex.conjLIE z, hsub_U' ⟨conj_mem_multibrotSet hn hzM, ?_⟩, conj_conjLIE z⟩
+        refine ⟨conjLIE z, hsub_U' ⟨conj_mem_multibrotSet hn hzM, ?_⟩, conj_conjLIE z⟩
         rw [Metric.mem_ball] at hzball ⊢
-        rwa [Complex.conjLIE.dist_map]
+        rwa [conjLIE.dist_map]
       · rintro _ ⟨w, hwU', rfl⟩
         obtain ⟨hwM, hwball⟩ := hU'_sub hwU'
         refine ⟨conj_mem_multibrotSet hn hwM, ?_⟩
         rw [Metric.mem_ball] at hwball ⊢
-        calc dist (Complex.conjLIE w) c
-            = dist (Complex.conjLIE w) (Complex.conjLIE c') := by rw [conj_conjLIE]
-          _ = dist w c' := Complex.conjLIE.dist_map w c'
+        calc dist (conjLIE w) c
+            = dist (conjLIE w) (conjLIE c') := by rw [conj_conjLIE]
+          _ = dist w c' := conjLIE.dist_map w c'
           _ < 1 / ((m : ℝ) + 1) := hwball
   rw [locallyConnectedSpace_iff_connected_subsets]
   intro x W hW
