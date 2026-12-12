@@ -32,6 +32,7 @@ def Positive (es : List (Edge V)) : Prop := ∀ e ∈ es, 0 < e.weight
 @[simp] theorem degree_append (es fs : List (Edge V)) (v : V) :
     degree (es ++ fs) v = degree es v + degree fs v := by simp [degree]
 
+omit [DecidableEq V] in
 theorem positive_append {es fs : List (Edge V)} (he : Positive es) (hf : Positive fs) :
     Positive (es ++ fs) := fun e h => (List.mem_append.mp h).elim (he e) (hf e)
 
@@ -56,6 +57,7 @@ theorem total_degree [Fintype V] (es : List (Edge V)) :
     rw [ih, mul_add]
     omega
 
+omit [DecidableEq V] in
 theorem length_le_mass {es : List (Edge V)} (he : Positive es) : es.length ≤ mass es := by
   induction es with
   | nil => simp [mass]
@@ -111,8 +113,9 @@ private theorem drop_part {F : Finset (Part V)} {es : List (Edge V)}
       F.card ≤ H.card + 1 := by
   refine ⟨F.erase p, packed_subset hF (Finset.erase_subset _ _), ?_, ?_⟩
   · intro q hq f hf
-    rcases List.mem_cons.mp hf with rfl | hf
-    · exact respects_outside e q (hout q hq).1 (hout q hq).2
+    rcases List.mem_cons.mp hf with hfe | hf
+    · subst f
+      exact respects_outside e q (hout q hq).1 (hout q hq).2
     · exact hE q (Finset.mem_of_mem_erase hq) f hf
   · rw [Finset.card_erase_of_mem hp, Nat.sub_add_cancel (Finset.card_pos.mpr ⟨p,hp⟩)]
  
@@ -218,8 +221,9 @@ theorem insert_edge_certificate {F : Finset (Part V)} {es : List (Edge V)}
         fun hx => Finset.disjoint_left.mp (hF.2 q hq p hpF hn.symm) hb hx⟩
     · refine ⟨F, hF, ?_, by omega⟩
       intro p hp f hf
-      rcases List.mem_cons.mp hf with rfl | hf
-      · exact respects_outside e p (fun hx => hL ⟨p,hp,hx⟩) (fun hx => hR ⟨p,hp,hx⟩)
+      rcases List.mem_cons.mp hf with hfe | hf
+      · subst f
+        exact respects_outside e p (fun hx => hL ⟨p,hp,hx⟩) (fun hx => hR ⟨p,hp,hx⟩)
       · exact hE p hp f hf
 
 theorem edge_list_certificate [Fintype V] (es : List (Edge V)) :
@@ -259,8 +263,8 @@ theorem respected_balance {es : List (Edge V)} {p : Part V}
     have he := h e (by simp)
     have hr := ih (fun f hf => h f (List.mem_cons_of_mem _ hf))
     simp only [List.map_cons, List.sum_cons]
-    rw [hr, he.1, he.2]
-    ac_rfl
+    rw [hr]
+    simp only [he.1, he.2, add_comm]
 
 theorem balanced_certificate [Fintype V] {es : List (Edge V)} {b : V → ℕ}
     (hb : ∀ v, 0 < b v) (hdeg : degree es = b) :
@@ -290,9 +294,11 @@ private def load (xs : List (V × ℕ)) (v : V) : ℕ :=
 
 private def PositiveLoads (xs : List (V × ℕ)) : Prop := ∀ x ∈ xs, 0 < x.2
 
+omit [DecidableEq V] in
 private theorem loads_tail {p : V × ℕ} {xs : List (V × ℕ)} (h : PositiveLoads (p :: xs)) :
     PositiveLoads xs := fun x hx => h x (List.mem_cons_of_mem _ hx)
 
+omit [DecidableEq V] in
 private theorem loads_cons {v : V} {a : ℕ} {xs : List (V × ℕ)}
     (ha : 0 < a) (hx : PositiveLoads xs) : PositiveLoads ((v,a) :: xs) := by
   intro q hq
@@ -300,6 +306,7 @@ private theorem loads_cons {v : V} {a : ℕ} {xs : List (V × ℕ)}
   · exact ha
   · exact hx q hq
 
+omit [DecidableEq V] in
 private theorem demand_pos {p : V × ℕ} {xs : List (V × ℕ)} (h : PositiveLoads (p :: xs)) :
     0 < demand (p :: xs) := by
   have hp := h p (by simp)
@@ -361,9 +368,9 @@ private theorem transport (xs ys : List (V × ℕ)) (hx : PositiveLoads xs) (hy 
             have hxne : xs ≠ [] := by
               intro h
               rw [h] at hz
-              simp [demand,zs] at hz
+              simp [demand] at hz
               omega
-            have hp := List.length_pos.mpr hxne
+            have hp := List.length_pos_of_ne_nil hxne
             omega
         · have hz : demand xs = demand ys := by omega
           have hlt : xs.length + ys.length < k := by omega
@@ -403,9 +410,9 @@ private theorem transport (xs ys : List (V × ℕ)) (hx : PositiveLoads xs) (hy 
             have hyne : ys ≠ [] := by
               intro h
               rw [h] at hz
-              simp [demand,zs] at hz
+              simp [demand] at hz
               omega
-            have hp := List.length_pos.mpr hyne
+            have hp := List.length_pos_of_ne_nil hyne
             omega
 
 def restrict (b : V → ℕ) (S : Finset V) (v : V) : ℕ := if v ∈ S then b v else 0
@@ -421,15 +428,17 @@ theorem restrict_union (b : V → ℕ) {A B : Finset V}
 private def stubs (b : V → ℕ) (A : Finset V) : List (V × ℕ) :=
   A.toList.map (fun v => (v,b v))
 
+omit [DecidableEq V] in
 private theorem stubs_positive (b : V → ℕ) (A : Finset V) (hb : ∀ v ∈ A, 0 < b v) :
     PositiveLoads (stubs b A) := by
   intro x hx
   obtain ⟨v,hv,rfl⟩ := List.mem_map.mp hx
   exact hb v (Finset.mem_toList.mp hv)
 
+omit [DecidableEq V] in
 private theorem demand_stubs (b : V → ℕ) (A : Finset V) :
     demand (stubs b A) = ∑ v ∈ A, b v := by
-  simpa [demand, stubs, List.map_map, Function.comp_def] using Finset.sum_map_toList A b
+  simp [demand, stubs, List.map_map, Function.comp_def, Finset.sum_map_toList]
 
 private theorem load_stubs (b : V → ℕ) (A : Finset V) (v : V) :
     load (stubs b A) v = restrict b A v := by
@@ -482,8 +491,10 @@ theorem realize_packing (b : V → ℕ) (hb : ∀ v, 0 < b v) (F : Finset (Part 
       rw [show cover (insert p F) = vertices p ∪ cover F from Finset.biUnion_insert, restrict_union b hsep]
     · rw [show cover (insert p F) = vertices p ∪ cover F from Finset.biUnion_insert,
         Finset.card_union_of_disjoint hsep, Finset.card_insert_of_notMem hn, List.length_append]
-      exact by omega
+      change fs.length + 1 ≤ (vertices p).card at hl
+      omega
 
+omit [DecidableEq V] in
 private theorem positive_cons {e : Edge V} {es : List (Edge V)}
     (hw : 0 < e.weight) (he : Positive es) : Positive (e :: es) := by
   intro f hf
@@ -497,7 +508,7 @@ private theorem restrict_erase_add (b : V → ℕ) {S : Finset V} {u : V}
   by_cases h : u = v
   · subst v
     simp [restrict,hu]
-  · have hn : v ≠ u := h.symm
+  · have hn : v ≠ u := fun he => h he.symm
     simp [restrict,Finset.mem_erase,h,hn]
 
 private theorem sum_even (b : V → ℕ) (S : Finset V) (hb : ∀ x ∈ S, b x % 2 = 0) :
@@ -607,7 +618,7 @@ private theorem split_edge {es : List (Edge V)} (he : Positive es) (h : es.lengt
     · let f : Edge V := ⟨e.left,e.right,1⟩
       let g : Edge V := ⟨e.left,e.right,e.weight-1⟩
       have hg : 0 < g.weight := by change 0 < e.weight-1; omega
-      refine ⟨f :: g :: es, positive_cons (by decide) (positive_cons hg ht), ?_, ?_, by simp⟩
+      refine ⟨f :: g :: es, positive_cons (by change 0 < (1 : ℕ); decide) (positive_cons hg ht), ?_, ?_, by simp⟩
       · funext v
         change edgeDegree f v + (edgeDegree g v + degree es v) =
             edgeDegree e v + degree es v
@@ -683,7 +694,7 @@ theorem equal_urns_iff (b : V → ℕ) (hb : ∀ v, 0 < b v) (n : ℕ) :
       omega
     obtain ⟨fs,hf,hfd,hfLen⟩ := realize_even_subset b hb B hEvenB
     let gs := es ++ fs
-    have hg := positive_append he hf
+    have hg : Positive gs := positive_append he hf
     have hgd : degree gs = b := by
       funext v
       change degree (es ++ fs) v = b v
@@ -695,13 +706,14 @@ theorem equal_urns_iff (b : V → ℕ) (hb : ∀ v, 0 < b v) (n : ℕ) :
       rw [← Finset.card_union_of_disjoint hAB, hUn]
       simp
     have hl : gs.length ≤ n := by
-      change es.length + fs.length ≤ n
+      change (es ++ fs).length ≤ n
+      rw [List.length_append]
       change es.length + F.card ≤ A.card at heLen
       omega
     have hgm := total_degree gs
     rw [hgd] at hgm
     change total b = 2 * mass gs at hgm
-    obtain ⟨zs,hz,hzd,hzLen⟩ := extend_allocation hg (n - gs.length) (by omega)
+    obtain ⟨zs,hz,hzd,hzLen⟩ := extend_allocation (es := gs) hg (n - gs.length) (by omega)
     exact ⟨zs,hz,hzd.trans hgd,by omega⟩
 
 /-- Existence and sharpness of the maximum packing of disjoint balanced pairs. -/
@@ -745,7 +757,7 @@ theorem urn_total_degree (us : List (Urn V)) : total (urnDegree us) = urnMass us
   induction us with
   | nil => simp [total,urnDegree,urnMass]
   | cons u us ih =>
-    change (∑ v : V, urnAt u v + urnDegree us v) = u.leftSize + u.rightSize + urnMass us
+    change (∑ v : V, (urnAt u v + urnDegree us v)) = u.leftSize + u.rightSize + urnMass us
     rw [Finset.sum_add_distrib, show (∑ v : V, urnDegree us v) = urnMass us from ih]
     simp [urnAt,Finset.sum_add_distrib,Finset.sum_ite_eq]
 
@@ -757,6 +769,7 @@ private theorem one_urn_bound (a b : ℕ) :
   · rw [max_eq_left h]
     omega
 
+omit [DecidableEq V] [Fintype V] in
 theorem urn_mass_le_twice_cost (us : List (Urn V)) : urnMass us ≤ 2 * urnCost us := by
   induction us with
   | nil => simp [urnMass,urnCost]
@@ -789,6 +802,7 @@ private def toEdge (u : Urn V) : Edge V := ⟨u.left,u.right,u.leftSize⟩
 
 private def ofEdge (e : Edge V) : Urn V := ⟨e.left,e.right,e.weight,e.weight⟩
 
+omit [Fintype V] in
 private theorem edges_of_equal {us : List (Urn V)}
     (h : ∀ u ∈ us, u.leftSize = u.rightSize) : degree (us.map toEdge) = urnDegree us := by
   funext v
