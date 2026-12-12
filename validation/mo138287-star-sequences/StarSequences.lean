@@ -397,6 +397,7 @@ theorem attained_bound {G : SimpleGraph V} {e : V → ℝ} {c : V} {L : Finset V
 /-- The greatest possible excess of a valid word from the initial availability. -/
 def cap (e : V → ℝ) : ℝ := potential e (Finset.univ : Finset V)
 
+/-- Update reachable states, keeping accumulated loss within the initial potential. -/
 def next (G : SimpleGraph V) (e : V → ℝ) (R : Finset (Finset V × ℝ)) :
     Finset (Finset V × ℝ) := by
   classical
@@ -509,6 +510,7 @@ theorem lower_sum_by_length (t : ℝ) {ds : List ℝ} (hds : ∀ d ∈ ds, t ≤
     have htail := ih (fun x hx => hds x (List.mem_cons_of_mem _ hx))
     simpa [add_mul, add_comm] using add_le_add hd htail
 
+/-- Sums of at most the given number of entries from a finite set, allowing repetition. -/
 def sumsUpTo (D : Finset ℝ) : ℕ → Finset ℝ
   | 0 => {0}
   | n + 1 => by
