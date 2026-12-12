@@ -1,5 +1,6 @@
 import OMAStatements.S_mo_326099
 import Mathlib
+open Finset
 
 namespace OMA.P326099
 
@@ -8,7 +9,7 @@ open OMA.S_mo_326099
 theorem prim (q : ℕ) (hq : q ≠ 0) : IsPrimitiveRoot (phase q) q :=
   Complex.isPrimitiveRoot_exp q hq
 
-noncomputable def Asum (D q h : ℕ) : ℂ := ∑ d ∈ Finset.range D, phase q ^ ((d + 1) * (h + 1))
+noncomputable def Asum (D q h : ℕ) : ℂ := ∑ d ∈ range D, phase q ^ ((d + 1) * (h + 1))
 
 theorem Asum_zero (q m h : ℕ) (hq : q ≠ 0) (hh : h + 1 < q) : Asum (q * m) q h = 0 := by
   have hp := prim q hq
@@ -17,15 +18,15 @@ theorem Asum_zero (q m h : ℕ) (hq : q ≠ 0) (hh : h + 1 < q) : Asum (q * m) q
   have hwq : w ^ (q * m) = 1 := by
     rw [hw, ← pow_mul, show (h + 1) * (q * m) = q * ((h + 1) * m) by ring, pow_mul, hp.pow_eq_one,
       one_pow]
-  have hA : Asum (q * m) q h = w * ∑ d ∈ Finset.range (q * m), w ^ d := by
+  have hA : Asum (q * m) q h = w * ∑ d ∈ range (q * m), w ^ d := by
     unfold Asum
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun d _ => ?_
+    rw [mul_sum]
+    refine sum_congr rfl fun d _ => ?_
     rw [hw, ← pow_mul, ← pow_add]
     congr 1; ring
   have hg := geom_sum_mul w (q * m)
   rw [hwq, sub_self] at hg
-  have : ∑ d ∈ Finset.range (q * m), w ^ d = 0 := by
+  have : ∑ d ∈ range (q * m), w ^ d = 0 := by
     rcases mul_eq_zero.mp hg with h0 | h0
     · exact h0
     · exact absurd (sub_eq_zero.mp h0) hw1
@@ -34,38 +35,38 @@ theorem Asum_zero (q m h : ℕ) (hq : q ≠ 0) (hh : h + 1 < q) : Asum (q * m) q
 theorem Asum_top (D q : ℕ) (hq : q ≠ 0) : Asum D q (q - 1) = D := by
   have hp := prim q hq
   unfold Asum
-  have : ∀ d ∈ Finset.range D, phase q ^ ((d + 1) * (q - 1 + 1)) = 1 := by
+  have : ∀ d ∈ range D, phase q ^ ((d + 1) * (q - 1 + 1)) = 1 := by
     intro d _
     rw [Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.mpr hq), mul_comm, pow_mul, hp.pow_eq_one,
       one_pow]
-  rw [Finset.sum_congr rfl this]
+  rw [sum_congr rfl this]
   simp
 
 theorem rearr (D q : ℕ) : weightedSum D q =
-    ∑ h ∈ Finset.range q, ∑ h' ∈ Finset.range q,
+    ∑ h ∈ range q, ∑ h' ∈ range q,
       (Nat.gcd ((h + 1) + (h' + 1)) q : ℂ) * Asum D q h * Asum D q h' := by
   unfold weightedSum Asum
-  simp only [Finset.mul_sum, Finset.sum_mul, pow_add, mul_assoc]
-  conv_lhs => enter [2, d]; rw [Finset.sum_comm]
-  conv_lhs => rw [Finset.sum_comm]
-  conv_lhs => enter [2, h, 2, d]; rw [Finset.sum_comm]
-  conv_lhs => enter [2, h]; rw [Finset.sum_comm]
-  conv_lhs => enter [2, h, 2, h']; rw [Finset.sum_comm]
+  simp only [mul_sum, sum_mul, pow_add, mul_assoc]
+  conv_lhs => enter [2, d]; rw [sum_comm]
+  conv_lhs => rw [sum_comm]
+  conv_lhs => enter [2, h, 2, d]; rw [sum_comm]
+  conv_lhs => enter [2, h]; rw [sum_comm]
+  conv_lhs => enter [2, h, 2, h']; rw [sum_comm]
 
 theorem value (q m : ℕ) (hq : q ≠ 0) :
     weightedSum (q * m) q = (q : ℂ) * ((q * m : ℕ) : ℂ) * ((q * m : ℕ) : ℂ) := by
   rw [rearr]
-  have hq1 : q - 1 ∈ Finset.range q := Finset.mem_range.mpr (by omega)
-  rw [Finset.sum_eq_single (q - 1)]
-  · rw [Finset.sum_eq_single (q - 1)]
+  have hq1 : q - 1 ∈ range q := mem_range.mpr (by omega)
+  rw [sum_eq_single (q - 1)]
+  · rw [sum_eq_single (q - 1)]
     · rw [Asum_top _ _ hq, Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.mpr hq)]
       simp
     · intro h' hh' hne
-      rw [Asum_zero q m h' hq (by have := Finset.mem_range.mp hh'; omega), mul_zero]
+      rw [Asum_zero q m h' hq (by have := mem_range.mp hh'; omega), mul_zero]
     · intro h; exact absurd hq1 h
   · intro h hh hne
-    refine Finset.sum_eq_zero fun h' _ => ?_
-    rw [Asum_zero q m h hq (by have := Finset.mem_range.mp hh; omega), mul_zero, zero_mul]
+    refine sum_eq_zero fun h' _ => ?_
+    rw [Asum_zero q m h hq (by have := mem_range.mp hh; omega), mul_zero, zero_mul]
   · intro h; exact absurd hq1 h
 
 end OMA.P326099

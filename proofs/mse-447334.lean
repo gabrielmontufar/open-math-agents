@@ -1,5 +1,6 @@
 import OMAStatements.S_mse_447334
 import Mathlib
+open Finset
 
 namespace OMA.Aux447334
 
@@ -34,16 +35,16 @@ open OMA.S_mse_447334 OMA.Aux447334 in
 theorem OMA.solution : type_of% @OMA.S_mse_447334.main := by
   intro C N
   classical
-  obtain ⟨k, hk⟩ := crt (fun c => c.1) (Finset.range (C + 1) ×ˢ Finset.range (C + 1))
-  obtain ⟨k', hk'⟩ := crt (fun c => c.2) (Finset.range (C + 1) ×ˢ Finset.range (C + 1))
-  have hQpos : 0 < ∏ c ∈ Finset.range (C + 1) ×ˢ Finset.range (C + 1), q c :=
-    Finset.prod_pos (fun c _ => (q_prime c).pos)
-  obtain ⟨Q, hQ⟩ : ∃ Q : ℕ, Q = ∏ c ∈ Finset.range (C + 1) ×ˢ Finset.range (C + 1), q c := ⟨_, rfl⟩
+  obtain ⟨k, hk⟩ := crt (fun c => c.1) (range (C + 1) ×ˢ range (C + 1))
+  obtain ⟨k', hk'⟩ := crt (fun c => c.2) (range (C + 1) ×ˢ range (C + 1))
+  have hQpos : 0 < ∏ c ∈ range (C + 1) ×ˢ range (C + 1), q c :=
+    prod_pos (fun c _ => (q_prime c).pos)
+  obtain ⟨Q, hQ⟩ : ∃ Q : ℕ, Q = ∏ c ∈ range (C + 1) ×ˢ range (C + 1), q c := ⟨_, rfl⟩
   have hQ1 : 1 ≤ Q := by rw [hQ]; exact hQpos
-  have hdvd : ∀ c ∈ Finset.range (C + 1) ×ˢ Finset.range (C + 1), q c ∣ Q := by
+  have hdvd : ∀ c ∈ range (C + 1) ×ˢ range (C + 1), q c ∣ Q := by
     intro c hc
     rw [hQ]
-    exact Finset.dvd_prod_of_mem q hc
+    exact dvd_prod_of_mem q hc
   obtain ⟨n, hn⟩ : ∃ n : ℕ, n = k + (N + C + 1) * Q := ⟨_, rfl⟩
   obtain ⟨n', hn'⟩ : ∃ n' : ℕ, n' = k' + n * Q := ⟨_, rfl⟩
   have hnge : N + C + 1 ≤ n := by
@@ -52,14 +53,14 @@ theorem OMA.solution : type_of% @OMA.S_mse_447334.main := by
   have hn'ge : n ≤ n' := by
     have : n ≤ n * Q := Nat.le_mul_of_pos_right _ hQ1
     omega
-  have hmod : ∀ c ∈ Finset.range (C + 1) ×ˢ Finset.range (C + 1), n ≡ c.1 [MOD q c] := by
+  have hmod : ∀ c ∈ range (C + 1) ×ˢ range (C + 1), n ≡ c.1 [MOD q c] := by
     intro c hc
     have h0 : (N + C + 1) * Q ≡ 0 [MOD q c] :=
       Nat.modEq_zero_iff_dvd.mpr (Dvd.dvd.mul_left (hdvd c hc) _)
     have h1 : k + (N + C + 1) * Q ≡ c.1 + 0 [MOD q c] := Nat.ModEq.add (hk c hc) h0
     rw [hn]
     simpa using h1
-  have hmod' : ∀ c ∈ Finset.range (C + 1) ×ˢ Finset.range (C + 1), n' ≡ c.2 [MOD q c] := by
+  have hmod' : ∀ c ∈ range (C + 1) ×ˢ range (C + 1), n' ≡ c.2 [MOD q c] := by
     intro c hc
     have h0 : n * Q ≡ 0 [MOD q c] :=
       Nat.modEq_zero_iff_dvd.mpr (Dvd.dvd.mul_left (hdvd c hc) _)
@@ -74,8 +75,8 @@ theorem OMA.solution : type_of% @OMA.S_mse_447334.main := by
   have hbad : ∀ e : ℕ, e ≤ C → ¬ Good n e := by
     intro e he hG
     obtain ⟨p, p', hp, hp', h1, h2, h3, h4, hcop⟩ := hG n' hn'ge
-    have hc : (n - p, n' - p') ∈ Finset.range (C + 1) ×ˢ Finset.range (C + 1) := by
-      rw [Finset.mem_product, Finset.mem_range, Finset.mem_range]
+    have hc : (n - p, n' - p') ∈ range (C + 1) ×ˢ range (C + 1) := by
+      rw [mem_product, mem_range, mem_range]
       constructor <;> omega
     have hdp : q (n - p, n' - p') ∣ p :=
       dvd_of_modEq_sub (by omega) (hmod _ hc)

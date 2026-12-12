@@ -1,4 +1,5 @@
 import OMAStatements.S_oeis_a349536
+open Finset
 
 open OMA.S_oeis_a349536
 
@@ -6,8 +7,8 @@ private noncomputable instance : DecidablePred IsHyp :=
   fun z => Classical.propDecidable (IsHyp z)
 
 private theorem bounded_iff (z : ℕ) :
-    (∃ x ∈ Finset.range z, ∃ y ∈ Finset.range z, 0 < x ∧ 0 < y ∧ x^2+y^2=z^2) ↔ IsHyp z := by
-  simp only [Finset.mem_range, IsHyp]
+    (∃ x ∈ range z, ∃ y ∈ range z, 0 < x ∧ 0 < y ∧ x^2+y^2=z^2) ↔ IsHyp z := by
+  simp only [mem_range, IsHyp]
 
 private theorem hyp_infinite : (Set.ofPred IsHyp).Infinite := by
   apply Set.infinite_of_injective_forall_mem (f := fun j : ℕ => 5*(j+1)) (by
@@ -21,9 +22,9 @@ private theorem count_of_valid {z : ℕ} (s : Finset (ℕ × ℕ))
     (hs : ∀ p ∈ s, p.1 < z ∧ p.2 < z ∧ 0 < p.1 ∧ p.1 < p.2 ∧ p.1^2+p.2^2=z^2) :
     s.card ≤ T z := by
   unfold T
-  apply Finset.card_le_card
+  apply card_le_card
   intro p hp
-  simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_range]
+  simp only [mem_filter, mem_product, mem_range]
   obtain ⟨h1,h2,h3,h4,h5⟩ := hs p hp
   exact ⟨⟨h1,h2⟩,h3,h4,h5⟩
 
@@ -33,7 +34,7 @@ private theorem three_triples : 3 ≤ T 65 := by
   rw [← hcard]
   apply count_of_valid
   intro p hp
-  simp only [s, Finset.mem_insert, Finset.mem_singleton] at hp
+  simp only [s, mem_insert, mem_singleton] at hp
   rcases hp with rfl | rfl | rfl <;> decide +kernel
 
 private theorem impossible (j : ℕ) (hjlo : 1 ≤ j) (hh : h (j+1) = 65) :
@@ -47,10 +48,10 @@ private theorem impossible (j : ℕ) (hjlo : 1 ≤ j) (hh : h (j+1) = 65) :
   norm_num [hm] at he
   have hsubset : insert 65 (Finset.Icc 1 (h j)) ⊆ Finset.Icc 1 65 := by
     intro i hi
-    simp only [Finset.mem_insert, Finset.mem_Icc] at hi ⊢
+    simp only [mem_insert, mem_Icc] at hi ⊢
     rcases hi with rfl | hi <;> omega
-  have hadd := Finset.sum_le_sum_of_subset (f := T) hsubset
-  rw [Finset.sum_insert (by simp; omega)] at hadd
+  have hadd := sum_le_sum_of_subset (f := T) hsubset
+  rw [sum_insert (by simp; omega)] at hadd
   have hdiff : T 65 + a j ≤ a (j+1) := by
     unfold a
     rw [hh]
@@ -59,17 +60,17 @@ private theorem impossible (j : ℕ) (hjlo : 1 ≤ j) (hh : h (j+1) = 65) :
   omega
 
 private theorem count_bound (z : ℕ) (s : Finset ℕ)
-    (hrange : s ⊆ Finset.range z) (hskip : ∀ t ∈ s, ¬ IsHyp t) :
+    (hrange : s ⊆ range z) (hskip : ∀ t ∈ s, ¬ IsHyp t) :
     Nat.count IsHyp z ≤ z - s.card := by
   rw [Nat.count_eq_card_filter_range]
   calc
-    _ ≤ (Finset.range z \ s).card := by
-      apply Finset.card_le_card
+    _ ≤ (range z \ s).card := by
+      apply card_le_card
       intro t ht
-      obtain ⟨h1,h2⟩ := Finset.mem_filter.mp ht
-      exact Finset.mem_sdiff.mpr ⟨h1, fun h3 => hskip t h3 h2⟩
+      obtain ⟨h1,h2⟩ := mem_filter.mp ht
+      exact mem_sdiff.mpr ⟨h1, fun h3 => hskip t h3 h2⟩
     _ = z - s.card := by
-      rw [Finset.card_sdiff, Finset.inter_eq_left.mpr hrange, Finset.card_range]
+      rw [card_sdiff, inter_eq_left.mpr hrange, card_range]
 
 private theorem five_is_hyp : IsHyp 5 :=
   ⟨3, by decide, 4, by decide, by decide, by decide, by decide⟩
@@ -82,15 +83,15 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a349536.main) := by
   generalize hj : Nat.count IsHyp 65 = j
   have hjlo : 1 ≤ j := by
     rw [← hj, Nat.count_eq_card_filter_range]
-    apply Finset.card_pos.mpr
-    exact ⟨5, Finset.mem_filter.mpr ⟨by decide, five_is_hyp⟩⟩
+    apply card_pos.mpr
+    exact ⟨5, mem_filter.mpr ⟨by decide, five_is_hyp⟩⟩
   have hjhi : j < 58 := by
     let s : Finset ℕ := {0,1,2,3,4,6,7,8}
     have hcard : s.card = 8 := by decide
-    have hrange : s ⊆ Finset.range 65 := by
+    have hrange : s ⊆ range 65 := by
       intro z hz
       simp [s] at hz
-      exact Finset.mem_range.mpr (by omega)
+      exact mem_range.mpr (by omega)
     have hskip : ∀ z ∈ s, ¬ IsHyp z := by
       intro z hz
       have hn : z ≤ 8 := by simp [s] at hz; omega
