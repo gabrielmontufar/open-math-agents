@@ -198,6 +198,7 @@ def UpperSize (maximum : ℕ) (P : Setoid V) : Prop :=
 def Fits (minimum maximum : ℕ) (P : Setoid V) : Prop :=
   Nontrivial P ∧ LowerSize minimum P ∧ UpperSize maximum P
 
+omit [Fintype V] in
 private theorem separated_of_le {Q P : Setoid V} (h : Q ≤ P) (sep : Separated P) :
     Separated Q := by
   obtain ⟨x, y, different⟩ := sep
@@ -322,9 +323,9 @@ theorem boundedSearch_complete (weight : V → V → R) (minimum maximum fuel : 
     have large_enough := lowerSize_of_le Q_C size.2.1
     by_cases small_enough : UpperSize maximum C
     · exact Or.inl ⟨nontrivial, large_enough, small_enough⟩
-    · have over : ∃ x, maximum < (members C x).card := by
+    · have oversized : ∃ x, maximum < (members C x).card := by
         simpa only [UpperSize, not_forall, not_le] using small_enough
-      obtain ⟨x, excess⟩ := over
+      obtain ⟨x, excess⟩ := oversized
       obtain ⟨S, nonempty, proper, Q_D⟩ := oversize_cut Q_C size.2.2 x excess
       let D := C ⊓ splitBy S
       have D_P : D ≤ P := inf_le_left.trans C_P
