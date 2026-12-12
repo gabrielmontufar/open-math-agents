@@ -1,5 +1,6 @@
 import OMAStatements.S_mo_304943
 import Mathlib
+open Real
 
 /-! At order zero on the real line, the bounded cusp has a nonvanishing
 one-half Hölder quotient at the origin. Every continuously differentiable
@@ -9,19 +10,19 @@ open Set Filter
 open scoped Topology
 open OMA.S_mo_304943
 
-private noncomputable def cusp (x : ℝ) : ℝ := min (Real.sqrt |x|) 1
+private noncomputable def cusp (x : ℝ) : ℝ := min (√ |x|) 1
 
 private lemma cusp_bound (x y : ℝ) :
-    |cusp x - cusp y| ≤ Real.sqrt |x - y| := by
+    |cusp x - cusp y| ≤ √ |x - y| := by
   have step (s t : ℝ) (ht : 0 ≤ t) (h : s ≤ t + |x-y|) :
-      Real.sqrt s ≤ Real.sqrt t + Real.sqrt |x-y| := by
-    apply Real.sqrt_le_iff.mpr
+      √ s ≤ √ t + √ |x-y| := by
+    apply sqrt_le_iff.mpr
     refine ⟨by positivity, ?_⟩
-    nlinarith [Real.sq_sqrt ht, Real.sq_sqrt (abs_nonneg (x-y)),
-      mul_nonneg (Real.sqrt_nonneg t) (Real.sqrt_nonneg |x-y|)]
+    nlinarith [sq_sqrt ht, sq_sqrt (abs_nonneg (x-y)),
+      mul_nonneg (sqrt_nonneg t) (sqrt_nonneg |x-y|)]
   have tri := abs_abs_sub_abs_le_abs_sub x y
   have hab := abs_le.mp tri
-  have hroot : abs (Real.sqrt |x| - Real.sqrt |y|) ≤ Real.sqrt |x-y| := by
+  have hroot : abs (√ |x| - √ |y|) ≤ √ |x-y| := by
     apply abs_le.mpr
     constructor
     · linarith [step |y| |x| (abs_nonneg _) (by linarith)]
@@ -36,11 +37,11 @@ private lemma cusp_holder : BoundaryZeroHolder 0 (1/2) univ cusp := by
     exact (show Continuous cusp by unfold cusp; fun_prop).continuousOn
   · intro j hj x _
     obtain rfl : j = 0 := Nat.eq_zero_of_le_zero hj
-    rw [norm_iteratedFDerivWithin_zero, Real.norm_eq_abs, abs_of_nonneg (by exact le_min (Real.sqrt_nonneg _) zero_le_one : 0 ≤ cusp x)]
+    rw [norm_iteratedFDerivWithin_zero, norm_eq_abs, abs_of_nonneg (by exact le_min (sqrt_nonneg _) zero_le_one : 0 ≤ cusp x)]
     exact min_le_right ..
   · intro x _ y _
     simpa only [iteratedFDerivWithin_zero_eq_comp, Function.comp_apply, ← map_sub,
-      LinearIsometryEquiv.norm_map, Real.norm_eq_abs, one_mul, Real.dist_eq, ← Real.sqrt_eq_rpow] using cusp_bound x y
+      LinearIsometryEquiv.norm_map, norm_eq_abs, one_mul, dist_eq, ← sqrt_eq_rpow] using cusp_bound x y
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_304943.main) := by
   intro h
@@ -54,13 +55,13 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_304943.main) := by
   have hud : u < δ := hu'.trans_le (min_le_left ..)
   have hu1 : u < 1 := (hu'.trans_le (min_le_right ..)).trans_le (min_le_left ..)
   have huK : u * (2 * ((K:ℝ)+1)) < 1 := (lt_div_iff₀ (by positivity)).mp ((hu'.trans_le (min_le_right ..)).trans_le (min_le_right ..))
-  have huU : u^2 ∈ U := hball (by rw [Metric.mem_ball, Real.dist_eq, sub_zero, abs_of_nonneg (sq_nonneg u)]; nlinarith [mul_pos hu (sub_pos.mpr hu1)])
+  have huU : u^2 ∈ U := hball (by rw [Metric.mem_ball, dist_eq, sub_zero, abs_of_nonneg (sq_nonneg u)]; nlinarith [mul_pos hu (sub_pos.mpr hu1)])
   have hl := hlip.dist_le_mul _ huU 0 (mem_of_mem_nhds hU)
-  simp only [Real.dist_eq, sub_zero, abs_of_nonneg (sq_nonneg u)] at hl
+  simp only [dist_eq, sub_zero, abs_of_nonneg (sq_nonneg u)] at hl
   have hc := hclose.2 (u^2) (by simp) 0 (by simp)
   simp only [iteratedFDerivWithin_zero_eq_comp, Function.comp_apply, ← map_sub,
-    LinearIsometryEquiv.norm_map, Real.norm_eq_abs, Real.dist_eq, sub_zero, ← Real.sqrt_eq_rpow,
-    abs_of_nonneg (sq_nonneg u), Real.sqrt_sq hu.le, cusp, abs_zero, Real.sqrt_zero,
+    LinearIsometryEquiv.norm_map, norm_eq_abs, dist_eq, sub_zero, ← sqrt_eq_rpow,
+    abs_of_nonneg (sq_nonneg u), sqrt_sq hu.le, cusp, abs_zero, sqrt_zero,
     min_eq_left hu1.le, min_eq_left zero_le_one, zero_sub, sub_neg_eq_add] at hc
   have hlinear := (abs_le.mp hc).2
   have hdiff := (le_abs_self (g (u^2) - g 0)).trans hl
