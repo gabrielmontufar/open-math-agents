@@ -393,9 +393,9 @@ theorem first_multiplier_formula {n m d : ℕ} (hn : 2 ≤ n) (hm : 0 < m) (hd :
   refine ⟨(prefixCount_pos_iff hn hm hd hJ).mp (Finset.mem_filter.mp hIn).2, ?_⟩
   intro K hK
   by_cases h : K ≤ bound n
-  · obtain ⟨k,hk,hkK,_⟩ := hK
+   · obtain ⟨k,hk,hkK,hOcc⟩ := hK
     have hmem : K ∈ candidates := Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨by omega,h⟩,
-      (prefixCount_pos_iff hn hm hd hJ).mpr hK⟩
+       (prefixCount_pos_iff hn hm hd hJ).mpr ⟨k,hk,hkK,hOcc⟩⟩
     exact Finset.min'_le candidates K hmem
   · exact (Finset.min'_le candidates (bound n) hb).trans (le_of_not_ge h)
 
@@ -598,16 +598,7 @@ private theorem reflect_sum (N : ℕ) (f : ℕ → ℕ) :
     rfl
 
 private theorem sum_indices (N : ℕ) : (∑ i ∈ Finset.range N, i) = N*(N-1)/2 := by
-  have h : (∑ i ∈ Finset.range N, (N-1-i)+i) = N*(N-1) := by
-    calc
-      _ = ∑ i ∈ Finset.range N, (N-1) := by
-        apply Finset.sum_congr rfl
-        intro i hi
-        have hh := Finset.mem_range.mp hi
-        omega
-      _ = _ := by simp
-  rw [Finset.sum_add_distrib,reflect_sum] at h
-  omega
+  exact Finset.sum_range_id N
 
 theorem floorSum_extract (N M a b : ℕ) (hM : 0 < M) :
     floorSum N M a b =
@@ -623,11 +614,13 @@ theorem floorSum_extract (N M a b : ℕ) (hM : 0 < M) :
     calc
       _ = (a/M) * (∑ i ∈ Finset.range N, i) := by rw [Finset.mul_sum]
       _ = _ := by rw [sum_indices]
-  have hconst : (∑ i ∈ Finset.range N, b/M) = (b/M)*N := by simp
+  have hconst : (∑ i ∈ Finset.range N, b/M) = (b/M)*N := by
+    calc
+      _ = N*(b/M) := by simp
+      _ = _ := Nat.mul_comm _ _
   unfold floorSum
   simp only [h,Finset.sum_add_distrib]
   rw [hlin,hconst]
-  ring
 
 /-- After reducing the offset modulo M, exchange the roles of the numerator
 slope and denominator by counting the same integer points in the other order. -/
@@ -691,7 +684,7 @@ theorem floorSum_swap (N M a b : ℕ) (hM : 0 < M) (hb : b < M) :
             simp only [hh]
           _ = R/a := count_initial hRquot
       _ = floorSum q a M r := by
-        simpa [floorSum] using reflect_sum q (fun j => (j*M+r)/a)
+        simpa [floorSum,Nat.mul_comm] using reflect_sum q (fun j => (M*j+r)/a)
 
 /-- Compute a floor sum by reducing the slope and offset and then decreasing
 the denominator as in Euclid's algorithm. -/
@@ -712,12 +705,13 @@ theorem fastFloorSum_correct (N M a b : ℕ) (hM : 0 < M) :
   induction M using Nat.strong_induction_on generalizing N a b with
   | h M ih =>
     rw [fastFloorSum, dif_pos hM, floorSum_extract N M a b hM]
+    dsimp only
     by_cases ha : 0 < a%M
-    · rw [if_pos ha, ih (a%M) (Nat.mod_lt _ hM) _ _ _ ha,
-        ←floorSum_swap N M (a%M) (b%M) hM (Nat.mod_lt _ hM)]
+    · rw [if_pos ha]
+      have hsmall := ih (a%M) (Nat.mod_lt _ hM) _ _ _ ha
+      rw [hsmall, ←floorSum_swap N M (a%M) (b%M) hM (Nat.mod_lt _ hM)]
     · have ha0 : a%M=0 := by omega
-      rw [if_neg ha,ha0]
-      simp [floorSum, Nat.div_eq_of_lt (Nat.mod_lt b hM)]
+      simp [ha0,floorSum,Nat.div_eq_of_lt (Nat.mod_lt b hM)]
 
 theorem position_count_via_algorithm {n m d j K : ℕ} (hn : 2 ≤ n) (hd : d < n) :
     let B := n^j
