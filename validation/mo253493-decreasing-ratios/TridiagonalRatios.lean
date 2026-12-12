@@ -16,7 +16,7 @@ private theorem deriv_nonpos_at_min {f : ℝ → ℝ} {d x T : ℝ} (hx : 0 < x)
     (hxT : x ≤ T) (hm : IsMinOn f (Icc 0 T) x) (hd : HasDerivAt f d x) :
     d ≤ 0 := by
   have hseg : openSegment ℝ x 0 ⊆ Icc 0 T :=
-    openSegment_subset_segment.trans ((convex_Icc (0 : ℝ) T).segment_subset
+    (openSegment_subset_segment ℝ x 0).trans ((convex_Icc (0 : ℝ) T).segment_subset
       ⟨hx.le, hxT⟩ ⟨le_rfl, hx.le.trans hxT⟩)
   have hcone := sub_mem_posTangentConeAt_of_openSegment_subset hseg
   have hh := hm.localize.hasFDerivWithinAt_nonneg hd.hasFDerivAt.hasFDerivWithinAt hcone
@@ -65,9 +65,8 @@ theorem chain_nonneg (n : ℕ) (u du L C R : ℝ → ℕ → ℝ) {T : ℝ} (hT 
   let dv (s : ℝ) (j : ℕ) := Real.exp (-K * s) * (du s j - K * u s j)
   have hDv (s : ℝ) (hs : s ∈ Icc 0 T) (j : ℕ) (hj : j ∈ J) :
       HasDerivAt (fun r => v r j) (dv s j) s := by
-    convert (exp_linear_deriv (-K) s).mul (hderiv s hs j hj) using 1
-    dsimp [dv]
-    ring
+    convert (exp_linear_deriv (-K) s).mul (hderiv s hs j hj) using 1 <;>
+      (try dsimp [dv, v]) <;> ring
   have hmin (j : {j : ℕ // j ∈ J}) :
       ∃ s ∈ Icc 0 T, IsMinOn (fun r => v r j) (Icc 0 T) s :=
     isCompact_Icc.exists_isMinOn hinterval
@@ -102,7 +101,7 @@ theorem chain_nonneg (n : ℕ) (u du L C R : ℝ → ℕ → ℝ) {T : ℝ} (hT 
       L s j * v s ((j : ℕ) - 1) + (C s j - K) * v s j +
         R s j * v s ((j : ℕ) + 1) ≤ dv s j := by
     convert mul_le_mul_of_nonneg_left (sub_le_sub_right (hsuper s hs j j.2) (K * u s j))
-      (Real.exp_nonneg (-K * s)) using 1 <;> dsimp [v, dv] <;> ring
+      (Real.exp_nonneg (-K * s)) using 1 <;> (try dsimp [v, dv]) <;> ring
   have hcouple := hcoeff s hs j j.2
   have hleft' := mul_le_mul_of_nonneg_left hleft hcouple.1
   have hright' := mul_le_mul_of_nonneg_left hright hcouple.2
@@ -159,7 +158,7 @@ theorem defect_stencil (a b d x₀ x₁ x₂ x₃ x₄ : ℝ) (hx : x₂ ≠ 0) 
       (b * x₁ / x₂) * defect x₂ x₃ x₄ := by
   unfold defect
   field_simp
-  <;> ring
+  ring
 
 def rate (a c : ℝ) (j : ℕ) : ℝ := a * (j : ℝ) + c
 
@@ -195,14 +194,14 @@ theorem chain_exponential_lower {n : ℕ} {a c b : ℝ} {y : ℝ → ℕ → ℝ
     dsimp [u, du, chainSlope]
     nlinarith only [mul_nonneg hb (hp s (j - 1)), mul_nonneg hb (hp s (j + 1))]
   have h0 (j : ℕ) (hj : j ∈ Finset.Icc 1 n) : 0 ≤ u 0 j := by
-    simp [u, P, truncatedExp, hj, hy.initial j hj]
+    simp [u, P, truncatedExp, Finset.mem_Icc.mp hj, hy.initial j hj]
   have hEnds (s : ℝ) (hs : s ∈ Icc 0 t) : 0 ≤ u s 0 ∧ 0 ≤ u s (n + 1) := by
     have he := hy.boundary s hs.1
     simp [u, P, truncatedExp, Finset.mem_Icc, he.1, he.2]
   have h := chain_nonneg n u du (fun _ _ => b) (fun _ j => rate a c j) (fun _ _ => b)
     ht hderiv hs (fun _ _ _ _ => ⟨hb,hb⟩) (fun _ _ => continuousOn_const) h0 hEnds
     t ⟨ht,le_rfl⟩ i hi
-  exact sub_nonneg.mp (by simpa [u, P, truncatedExp, hi] using h)
+  simpa [u, P, truncatedExp, Finset.mem_Icc.mp hi] using h
 
 theorem chain_positive {n : ℕ} {a c b : ℝ} {y : ℝ → ℕ → ℝ}
     (hy : IsChainSolution n a c b y) (hb : 0 ≤ b) {t : ℝ} (ht : 0 ≤ t)
@@ -237,7 +236,12 @@ theorem sequenceDefect_deriv {n : ℕ} {a c b : ℝ} {y : ℝ → ℕ → ℝ}
   have h2 : j + 2 ∈ Finset.Icc 1 (n + 2) := Finset.mem_Icc.mpr ⟨by omega, by omega⟩
   have hcalc : HasDerivAt (fun s => sequenceDefect y s j)
       (2 * y t (j + 1) * d (j + 1) - (d j * y t (j + 2) + y t j * d (j + 2))) t := by
-    simpa [sequenceDefect, defect, d] using
+    have hw : (fun s => sequenceDefect y s j) =
+        ((fun s => y s (j + 1)) ^ 2 - (fun s => y s j) * (fun s => y s (j + 2))) := by
+      funext s
+      rfl
+    rw [hw]
+    simpa [d] using
       ((hy.deriv t ht _ h1).pow 2).sub ((hy.deriv t ht _ h0).mul (hy.deriv t ht _ h2))
   have hr0 : rate a c j = rate a c (j + 1) - a := by
     simp [rate, Nat.cast_add]
@@ -385,11 +389,11 @@ theorem tridiagonal_mulVec {n : ℕ} (a c b : ℝ) (v : Fin n → ℝ) (i : Fin 
         omega
       simp [padded, hk, he]
   simp only [tridiagonal, Matrix.mulVec, dotProduct, Matrix.of_apply, add_mul,
-    ite_mul, zero_mul, Finset.sum_add_distrib, Finset.sum_ite_eq', Finset.sum_ite_eq,
+    ite_mul, zero_mul, Finset.sum_add_distrib, Finset.sum_ite_eq,
     Finset.mem_univ, if_true]
   rw [hleft, hright]
   simp [chainSlope, padded_at, Nat.add_assoc]
-  <;> ring
+  ring
 
 private def entryCLM {ι : Type*} [Fintype ι] (i j : ι) :
     Matrix ι ι ℝ →L[ℝ] ℝ :=
@@ -402,7 +406,7 @@ theorem exp_mulVec_deriv {ι : Type*} [Fintype ι] [DecidableEq ι]
   have h (j : ι) : HasDerivAt (fun s : ℝ => NormedSpace.exp (s • A) i j)
       ((A * NormedSpace.exp (t • A)) i j) t :=
     (entryCLM i j).hasFDerivAt.comp_hasDerivAt _
-      (NormedSpace.hasDerivAt_exp_smul_const' A t)
+      (hasDerivAt_exp_smul_const' A t)
   rw [Matrix.mulVec_mulVec]
   exact HasDerivAt.fun_sum (fun j _ => (h j).mul_const (v j))
 
@@ -429,7 +433,9 @@ theorem padded_is_chain_solution (n : ℕ) (a c b : ℝ) :
     change HasDerivAt (fun s => expVector n a c b s i)
       ((tridiagonal n a c b).mulVec (expVector n a c b t) i) t at h
     rw [tridiagonal_mulVec, hj'] at h
-    simpa [paddedSolution, padded, hj, i] using h
+    change HasDerivAt (fun s => padded (expVector n a c b s) j)
+      (chainSlope a c b (padded (expVector n a c b t)) j) t
+    simpa [padded, hj, i] using h
 
 /-- For each triple of consecutive coordinates of the tridiagonal matrix
 exponential applied to the all-ones vector, the second quotient is smaller. -/
