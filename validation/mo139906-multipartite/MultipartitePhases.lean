@@ -49,10 +49,6 @@ private theorem unit_mul {z w : ℂ} (hz : UnitPhase z) (hw : UnitPhase w) : Uni
   unfold UnitPhase at *
   rw [Complex.normSq_mul, hz, hw, mul_one]
 
-private theorem unit_ne_zero {z : ℂ} (h : UnitPhase z) : z ≠ 0 := by
-  intro hz
-  simpa [UnitPhase, hz] using h
-
 theorem common_real_direction {z w : ℂ} (hz : UnitPhase z) (hw : UnitPhase w)
     {c d : ℝ} (hc : c ≠ 0) (h : (c : ℂ) * z = (d : ℂ) * w) : SignOf w z := by
   have hcd := congrArg Complex.normSq h
@@ -486,8 +482,14 @@ def partLabel {r b : ℕ} {k : Fin b → ℕ} : Vertex r k → Fin r ⊕ Fin b
 /-- The graph whose edges join vertices from distinct parts. -/
 def multipartiteGraph (r : ℕ) {b : ℕ} (k : Fin b → ℕ) : SimpleGraph (Vertex r k) where
   Adj x y := partLabel x ≠ partLabel y
-  symm := ⟨fun h => Ne.symm h⟩
-  loopless := ⟨fun _ => ne_irrefl _⟩
+  symm := by
+    constructor
+    intro x y h
+    exact Ne.symm h
+  loopless := by
+    constructor
+    intro x h
+    exact h rfl
 
 def closedSum {V : Type*} [Fintype V] (G : SimpleGraph V) (z : V → ℂ) (x : V) : ℂ := by
   classical
