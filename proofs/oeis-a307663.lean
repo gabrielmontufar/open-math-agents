@@ -1,23 +1,24 @@
 import OMAStatements.S_oeis_a307663
+open Finset
 
 namespace OMA.S_oeis_a307663
 
 /-- Helper: `c i = Sum_{j=1..i} binomial(i,j)/j`, indexed over `range`. -/
-def c (i : ℕ) : ℚ := ∑ j ∈ Finset.range i, (i.choose (j + 1) : ℚ) / ((j : ℚ) + 1)
+def c (i : ℕ) : ℚ := ∑ j ∈ range i, (i.choose (j + 1) : ℚ) / ((j : ℚ) + 1)
 
 lemma shift (f : ℕ → ℚ) (i : ℕ) :
-    ∑ j ∈ Finset.Icc 1 i, f j = ∑ j ∈ Finset.range i, f (j + 1) := by
+    ∑ j ∈ Finset.Icc 1 i, f j = ∑ j ∈ range i, f (j + 1) := by
   induction i with
   | zero => simp
-  | succ k ih => rw [Finset.sum_Icc_succ_top (by omega), ih, Finset.sum_range_succ]
+  | succ k ih => rw [sum_Icc_succ_top (by omega), ih, sum_range_succ]
 
 lemma c_succ (i : ℕ) : c (i + 1) = c i + (2 ^ (i + 1) - 1) / ((i : ℚ) + 1) := by
-  have h1 : ∀ j ∈ Finset.range (i + 1),
+  have h1 : ∀ j ∈ range (i + 1),
       (((i + 1).choose (j + 1) : ℕ) : ℚ) / ((j : ℚ) + 1)
         = (i.choose j : ℚ) / ((j : ℚ) + 1) + (i.choose (j + 1) : ℚ) / ((j : ℚ) + 1) := by
     intro j _
     rw [Nat.choose_succ_succ', Nat.cast_add, add_div]
-  have h2 : ∀ j ∈ Finset.range (i + 1),
+  have h2 : ∀ j ∈ range (i + 1),
       (i.choose j : ℚ) / ((j : ℚ) + 1) = ((i + 1).choose (j + 1) : ℚ) / ((i : ℚ) + 1) := by
     intro j _
     have h0 : (i + 1) * i.choose j = (i + 1).choose (j + 1) * (j + 1) :=
@@ -26,18 +27,18 @@ lemma c_succ (i : ℕ) : c (i + 1) = c i + (2 ^ (i + 1) - 1) / ((i : ℚ) + 1) :
       exact_mod_cast h0
     rw [div_eq_div_iff (by positivity) (by positivity)]
     linear_combination hq
-  have h3 : (∑ j ∈ Finset.range (i + 1), ((i + 1).choose (j + 1) : ℚ)) = 2 ^ (i + 1) - 1 := by
+  have h3 : (∑ j ∈ range (i + 1), ((i + 1).choose (j + 1) : ℚ)) = 2 ^ (i + 1) - 1 := by
     have h4 := Nat.sum_range_choose (i + 1)
-    rw [Finset.sum_range_succ'] at h4
+    rw [sum_range_succ'] at h4
     simp only [Nat.choose_zero_right] at h4
-    have h5 : ((∑ j ∈ Finset.range (i + 1), (i + 1).choose (j + 1) : ℕ) : ℚ) + 1
+    have h5 : ((∑ j ∈ range (i + 1), (i + 1).choose (j + 1) : ℕ) : ℚ) + 1
         = 2 ^ (i + 1) := by exact_mod_cast h4
     push_cast at h5
     linarith
   unfold c
-  rw [Finset.sum_congr rfl h1, Finset.sum_add_distrib, Finset.sum_congr rfl h2,
-    ← Finset.sum_div, h3,
-    Finset.sum_range_succ (fun j => (i.choose (j + 1) : ℚ) / ((j : ℚ) + 1)),
+  rw [sum_congr rfl h1, sum_add_distrib, sum_congr rfl h2,
+    ← sum_div, h3,
+    sum_range_succ (fun j => (i.choose (j + 1) : ℚ) / ((j : ℚ) + 1)),
     Nat.choose_succ_self]
   simp only [Nat.cast_zero, zero_div, add_zero]
   ring
@@ -46,28 +47,28 @@ lemma inner (i : ℕ) :
     ∑ j ∈ Finset.Icc 1 i, (i.choose j : ℚ) * (i : ℚ) / (j : ℚ) = (i : ℚ) * c i := by
   rw [shift]
   unfold c
-  rw [Finset.mul_sum]
-  refine Finset.sum_congr rfl (fun j _ => ?_)
+  rw [mul_sum]
+  refine sum_congr rfl (fun j _ => ?_)
   push_cast
   ring
 
 lemma outer (n : ℕ) :
     ∑ i ∈ Finset.Icc 1 n, ∑ j ∈ Finset.Icc 1 i, (i.choose j : ℚ) * (i : ℚ) / (j : ℚ)
-      = ∑ i ∈ Finset.range n, ((i : ℚ) + 1) * c (i + 1) := by
+      = ∑ i ∈ range n, ((i : ℚ) + 1) * c (i + 1) := by
   rw [shift]
-  refine Finset.sum_congr rfl (fun i _ => ?_)
+  refine sum_congr rfl (fun i _ => ?_)
   rw [inner]
   push_cast
   ring
 
 lemma closed (n : ℕ) :
-    ∑ i ∈ Finset.range n, ((i : ℚ) + 1) * c (i + 1)
+    ∑ i ∈ range n, ((i : ℚ) + 1) * c (i + 1)
       = (n : ℚ) * ((n : ℚ) + 1) / 2 * c n - ((n : ℚ) - 2) * 2 ^ n - 2
         + (n : ℚ) * ((n : ℚ) - 1) / 4 := by
   induction n with
   | zero => norm_num [c]
   | succ k ih =>
-    rw [Finset.sum_range_succ, ih, c_succ]
+    rw [sum_range_succ, ih, c_succ]
     push_cast
     field_simp (disch := positivity)
     ring
