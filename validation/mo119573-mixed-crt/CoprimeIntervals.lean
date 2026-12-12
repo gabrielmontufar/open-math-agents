@@ -122,7 +122,7 @@ private theorem card_digitBox {L : ℕ} (B : Fin L → ℕ) (hb : ∀ i, 0 < B i
     (digitBox B hb j).card = layerBudget B j := by
   rw [digitBox, Fintype.card_piFinset]
   rw [← Finset.prod_erase_mul _ _ (Finset.mem_univ j)]
-  simp only [if_pos rfl, Finset.card_singleton, mul_one, layerBudget]
+  simp only [if_pos (rfl : j = j), if_true, Finset.card_singleton, mul_one, layerBudget]
   apply Finset.prod_congr rfl
   intro i hi
   simp [Finset.ne_of_mem_erase hi]
@@ -316,7 +316,7 @@ theorem multiplesIn_card_lower (p H : ℕ) (hp : 0 < p) (x : ℤ) :
     constructor
     · apply Finset.mem_Ioc.2
       constructor
-      · exact hq₁.trans_le (mul_le_mul_of_nonneg_right (by have := i.val; omega) hp'.le)
+      · exact hq₁.trans_le (mul_le_mul_of_nonneg_right (by omega) hp'.le)
       · have hi : (i.val : ℤ) + 1 ≤ ((H / p : ℕ) : ℤ) := by have := i.isLt; omega
         calc
           y i ≤ (q + ((H / p : ℕ) : ℤ)) * (p : ℤ) :=
@@ -399,7 +399,7 @@ theorem exists_single_occupied (P H : ℕ) (hP : 0 < P) (hPH : P ≤ H) (hH : H 
     intro hz
     have hh := (Nat.div_lt_iff_lt_mul hP).1 (show H / P < 1 by omega)
     omega
-  have hL : H / P = 1 := by omega
+  have hL : H / P = 1 := le_antisymm (Nat.lt_succ_iff.mp hLlt) (Nat.pos_of_ne_zero hL₀)
   obtain ⟨x, hx, hcard⟩ := exists_uniform_interval P H H (H + 1) hP (by omega) S hcop hlo
     (fun p hp => (hhi p hp).trans (by omega)) (fun _ => by simp [hL])
   obtain ⟨p, hp⟩ := hne
