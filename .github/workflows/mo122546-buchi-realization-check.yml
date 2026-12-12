@@ -1,0 +1,76 @@
+name: Check finite and Buchi recognition for MO122546
+on:
+  push:
+    branches: [codex/mo122546-buchi-realization-20261212]
+permissions:
+  contents: read
+jobs:
+  check:
+    if: github.repository == 'gabrielmontufar/open-math-agents'
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: validation/mo122546-buchi-realization
+      - name: Set up the pinned Lean and Mathlib versions
+        shell: bash
+        run: |
+          set -euo pipefail
+          work=/mnt/oma-mo122546-buchi-realization
+          sudo install -d -o "$(id -u)" -g "$(id -g)" "$work"
+          git init -q "$work/fc"
+          git -C "$work/fc" remote add origin https://github.com/google-deepmind/formal-conjectures.git
+          git -C "$work/fc" fetch -q --depth=1 origin 9097e2f90e66d2f6244209cb1c07f7120d17ec53
+          git -C "$work/fc" checkout -q --detach FETCH_HEAD
+          cd "$work/fc"
+          [[ "$(<lean-toolchain)" == leanprover/lean4:v4.33.1 ]]
+          mathlib="$(python3 -c 'import json; print(next(p["rev"] for p in json.load(open("lake-manifest.json"))["packages"] if p["name"] == "mathlib"))')"
+          [[ "$mathlib" == 0df444a360eaa60ab8c11dca51a86af692955474 ]]
+          curl -fsSL --retry 3 --retry-max-time 60 \
+            'https://releases.lean-lang.org/lean4/v4.33.1/lean-4.33.1-linux.tar.zst' \
+            -o "$work/lean.tar.zst"
+          mkdir "$work/lean"
+          tar --zstd -xf "$work/lean.tar.zst" --strip-components=1 -C "$work/lean"
+          rm "$work/lean.tar.zst"
+          export PATH="$work/lean/bin:$PATH"
+          printf '%s\n' "$work/lean/bin" >> "$GITHUB_PATH"
+          lean --version
+          lake exe cache get Mathlib
+      - name: Check Buchi realization and audit its axioms
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -c 0
+          cd /mnt/oma-mo122546-buchi-realization/fc
+          src="$GITHUB_WORKSPACE/validation/mo122546-buchi-realization"
+          log="$RUNNER_TEMP/mo122546-buchi-realization-axioms.txt"
+          lake env bash -c '
+            set -euo pipefail
+            src="$1"
+            export LEAN_PATH="$src:$LEAN_PATH"
+            lean -DautoImplicit=false -j 1 -M 11000 --root="$src" -o "$src/BuchiSynchronization.olean" "$src/BuchiSynchronization.lean"
+            lean -DautoImplicit=false -j 1 -M 11000 --root="$src" "$src/BuchiRealization.lean"
+          ' -- "$src" | tee "$log"
+          python3 - "$log" <<'PY'
+          import pathlib
+          import re
+          import sys
+
+          log = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
+          pattern = r"^'MO122546\.(?:Realization\.)?([^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)$"
+          reports = dict(re.findall(pattern, log, re.MULTILINE))
+          expected = {
+              "infinitely_many_marks", "profile_append_assoc", "deterministic_buchi_eq_limit",
+              "product_finite_subset", "product_buchi",
+          }
+          if reports.keys() != expected:
+              sys.exit("Missing or unexpected axiom reports.")
+          allowed = {"propext", "Classical.choice", "Quot.sound"}
+          for name, report in sorted(reports.items()):
+              axioms = {item.strip() for item in report.split(",")} - {""}
+              if unknown := axioms - allowed:
+                  sys.exit(f"{name} uses unsupported axioms: {sorted(unknown)}")
+          print(f"Checked permitted axioms for {len(reports)} theorems.")
+          PY
