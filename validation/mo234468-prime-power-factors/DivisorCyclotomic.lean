@@ -137,7 +137,9 @@ theorem layers_length (p : ℕ) (xs : List ℕ) (a : ℕ) :
     (layers p xs a).length = (a+1) * xs.length := by
   induction a with
   | zero => simp [layers]
-  | succ a ih => simp [layers,ih,Nat.succ_mul, Nat.add_comm]
+  | succ a ih =>
+    simp [layers,ih,Nat.succ_mul, Nat.add_comm]
+    ring
 
 private theorem count_zero_layers (p : ℕ) (xs : List ℕ) (a : ℕ)
     (hU : ∀ x ∈ xs, x % p ≠ 0) :
@@ -165,12 +167,21 @@ theorem uniform_prime_order (p a : ℕ) (xs : List ℕ) (hp : 2 ≤ p) (hxs : xs
     have hs :
         (∑ r ∈ Finset.range p, countMod p r (layers p xs a)) = p*(a*xs.length) := by
       rw [Finset.sum_congr rfl he]
-      simp [Finset.sum_const, nsmul_eq_mul]
+      simp [Finset.sum_const]
     rw [count_sum p hp0, layers_length, ← Nat.mul_assoc] at hs
     have hpa : a+1 = p*a := Nat.eq_of_mul_eq_mul_right hlen hs
     have h' : (p-1)*a = 1 := by rw [Nat.sub_mul, one_mul, ← hpa, Nat.add_sub_cancel_left]
-    obtain ⟨h₁,h₂⟩ := Nat.mul_eq_one.mp h'
-    exact ⟨by omega, h₂⟩
+    have ha : a ≤ 1 := by
+      have hc := Nat.mul_le_mul_right a (show 1≤p-1 by omega)
+      rwa [one_mul,h'] at hc
+    have ha1 : a = 1 := by
+      by_contra hne
+      have hzero : a = 0 := by omega
+      simp [hzero] at h'
+    have hp2 : p = 2 := by
+      rw [ha1,mul_one] at h'
+      omega
+    exact ⟨hp2, ha1⟩
   · rintro ⟨rfl,rfl⟩
     intro r hr k hk
     have hr0 : r = 0 := by omega
@@ -214,9 +225,10 @@ theorem layers_uniform_iff (p a s : ℕ) (xs : List ℕ) (hp : 2 ≤ p) (hxs : x
       · intro h
         simpa [layers] using h.1 0 (by simp) (by omega)
     | succ a =>
-      rw [layers, pow_succ', uniform_append_scale p (p^s) hp0 xs _ hU, ih a]
+      rw [layers, pow_succ', uniform_append_scale p (p^s) hp0 xs _ hU]
       constructor
-      · rintro ⟨hbase,hrest,hend⟩
+      · rintro ⟨hbase,hs⟩
+        obtain ⟨hrest,hend⟩ := (ih a).mp hs
         refine ⟨?_, by omega⟩
         intro j hj hj'
         cases j with
@@ -224,9 +236,11 @@ theorem layers_uniform_iff (p a s : ℕ) (xs : List ℕ) (hp : 2 ≤ p) (hxs : x
         | succ k =>
           simpa only [Nat.succ_sub_succ_eq_sub] using hrest k (by omega) (by omega)
       · rintro ⟨h,hend⟩
-        refine ⟨?_,?_,by omega⟩
+        constructor
         · simpa only [Nat.sub_zero,pow_succ'] using h 0 (by omega) (by omega)
-        · intro j hj hj'
+        · apply (ih a).mpr
+          refine ⟨?_, by omega⟩
+          intro j hj hj'
           simpa only [Nat.succ_sub_succ_eq_sub] using h (j+1) (by omega) (by omega)
 
 open Polynomial
@@ -335,11 +349,11 @@ theorem coeff_geom_block {p q r k : ℕ} {Q : ℤ[X]}
   · exact coeff_X_pow_mul Q (k*q) r
   · rcases lt_or_gt_of_ne hne with h | h
     · have hg := Nat.mul_le_mul_right q (Nat.succ_le_of_lt h)
-      rw [Nat.add_mul, one_mul] at hg
+      rw [Nat.succ_mul] at hg
       rw [coeff_X_pow_mul', if_pos (by omega)]
       exact hQ _ (by omega)
     · have hg := Nat.mul_le_mul_right q (Nat.succ_le_of_lt h)
-      rw [Nat.add_mul, one_mul] at hg
+      rw [Nat.succ_mul] at hg
       rw [coeff_X_pow_mul', if_neg (by omega)]
 
 private theorem coeff_geom_outside {p q n : ℕ} {Q : ℤ[X]}
@@ -349,7 +363,7 @@ private theorem coeff_geom_outside {p q n : ℕ} {Q : ℤ[X]}
   apply Finset.sum_eq_zero
   intro k hk
   have h := Nat.mul_le_mul_right q (Nat.succ_le_of_lt (Finset.mem_range.mp hk))
-  rw [Nat.add_mul, one_mul] at h
+  rw [Nat.succ_mul] at h
   rw [coeff_X_pow_mul', if_pos (by omega)]
   exact hQ _ (by omega)
 
@@ -360,7 +374,7 @@ private theorem coeff_trunc (P : ℤ[X]) (q r : ℕ) :
     (trunc P q).coeff r = if r<q then P.coeff r else 0 := by
   classical
   rw [trunc,finsetSum_coeff]
-  simp [coeff_monomial, Finset.sum_ite_eq', Finset.sum_ite_eq, eq_comm]
+  simp [coeff_monomial, Finset.sum_ite_eq, eq_comm]
 
 /-- On a polynomial supported below p*q, divisibility by the geometric
 factor is exactly equality of coefficients within each q-spaced block. -/
@@ -378,7 +392,8 @@ theorem geom_dvd_iff {p q : ℕ} {P : ℤ[X]} (hp : 0 < p) (hq : 0 < q)
           rw [h, coeff_zero] at hc
           exact zero_ne_one hc
         rw [hPQ,natDegree_mul hn hz,geom_natDegree p q hp hq]
-      have hsplit : (p-1)*q+q=p*q := by rw [← Nat.succ_mul, Nat.sub_add_cancel (by omega : 1≤p)]
+      have hsplit : (p-1)*q+q=p*q := by
+        rw [← Nat.succ_mul, show (p-1).succ = p by omega]
       have hQ : ∀ j ≥ q, Q.coeff j = 0 := fun j hj => coeff_eq_zero_of_natDegree_lt (by omega)
       rw [hPQ, coeff_geom_block hq hQ hr hk]
       have hh := coeff_geom_block hq hQ hr (k:=0) hp
@@ -466,9 +481,9 @@ theorem sum_divisor_layers {A : Type*} [AddCommMonoid A] {p b : ℕ}
     rw [layers,List.map_append,List.sum_append, Finset.sum_map_toList,List.map_map,ih,
       divisor_split hp hpb, Finset.sum_union (divisor_split_disjoint hpb a)]
     congr 1
-    rw [Finset.sum_image]
-    intro u _ v _ h
-    exact Nat.eq_of_mul_eq_mul_left hp.pos h
+    have hInj : Set.InjOn (fun x : ℕ => p*x) ↑((p^a*b).divisors) :=
+      fun _ _ _ _ h => Nat.eq_of_mul_eq_mul_left hp.pos h
+    simp only [Finset.sum_image hInj, Function.comp_apply]
 
 theorem divisor_expPoly_layers {p b : ℕ} (hp : p.Prime) (hpb : ¬ p ∣ b) (a : ℕ) :
     expPoly (layers p b.divisors.toList a) = divisorPoly (p^a*b) :=
