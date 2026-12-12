@@ -380,25 +380,29 @@ theorem two_large_parts_with_singletons {r b : ℕ} (k : Fin b → ℕ)
 
 private theorem only_one_large_no_singleton (k : Fin 1 → ℕ) : ¬ ForcesSigns 0 1 k := by
   let u : Fin 0 → ℂ := Fin.elim0
-  let v : Parts k := fun _ j => if j.val = 0 then 1 else Complex.I
+  let v : Parts k := fun _ j => if j = 0 then 1 else Complex.I
   have hvalid : Valid u v := by
     refine ⟨fun s => Fin.elim0 s, ?_⟩
     intro i j
     have hi : i = 0 := Subsingleton.elim _ _
     subst i
     refine ⟨?_, ?_⟩
-    · by_cases h : j.val = 0
+    · by_cases h : j = 0
       · simpa [v, h] using unit_one
       · simpa [v, h] using unit_I
     · have hout : total u v - partSum v 0 = 0 := by simp [total, Fin.sum_univ_one]
       rw [hout, add_zero]
       exact self_multiple _
   let j : Fin (k 0 + 2) := ⟨1, by omega⟩
+  have hj : j ≠ 0 := by
+    intro h
+    have hv := congrArg Fin.val h
+    norm_num [j] at hv
   intro hF
   obtain ⟨z, _, _, hpart⟩ := hF u v hvalid
   have hz : z.im = 0 := (real_iff_of_sign (hpart 0 0)).1 (by simp [v])
   have hbad : (v 0 j).im = 0 := (real_iff_of_sign (hpart 0 j)).2 hz
-  norm_num [v, j] at hbad
+  norm_num [v, hj] at hbad
 
 private theorem two_large_no_singletons {b : ℕ} (k : Fin b → ℕ)
     (hb : 2 ≤ b) : ¬ ForcesSigns 0 b k := by
@@ -461,6 +465,175 @@ theorem multipartite_classification (r b : ℕ) (k : Fin b → ℕ) :
     · exact complete_forces_signs r k
     · exact one_part_odd_forces_signs hr k
 
+theorem unitPhase_iff_norm (z : ℂ) : UnitPhase z ↔ ‖z‖ = 1 := by
+  unfold UnitPhase
+  rw [Complex.normSq_eq_norm_sq]
+  constructor
+  · intro h
+    rcases mul_eq_zero.mp (show (‖z‖ - 1) * (‖z‖ + 1) = 0 by nlinarith) with h' | h'
+    · linarith
+    · linarith [norm_nonneg z]
+  · intro h
+    rw [h, one_pow]
+
+abbrev Vertex (r : ℕ) {b : ℕ} (k : Fin b → ℕ) :=
+  Fin r ⊕ (Σ i : Fin b, Fin (k i + 2))
+
+def partLabel {r b : ℕ} {k : Fin b → ℕ} : Vertex r k → Fin r ⊕ Fin b
+  | .inl s => .inl s
+  | .inr x => .inr x.1
+
+/-- The graph whose edges join vertices from distinct parts. -/
+def multipartiteGraph (r : ℕ) {b : ℕ} (k : Fin b → ℕ) : SimpleGraph (Vertex r k) where
+  Adj x y := partLabel x ≠ partLabel y
+  symm := ⟨fun h => Ne.symm h⟩
+  loopless := ⟨fun _ => ne_irrefl _⟩
+
+def closedSum {V : Type*} [Fintype V] (G : SimpleGraph V) (z : V → ℂ) (x : V) : ℂ := by
+  classical
+  exact z x + ∑ y, if G.Adj x y then z y else 0
+
+def GraphForcesSigns {V : Type*} [Fintype V] (G : SimpleGraph V) : Prop :=
+  ∀ z : V → ℂ, (∀ v, UnitPhase (z v) ∧ RealMultiple (closedSum G z v) (z v)) →
+    ∃ w : ℂ, UnitPhase w ∧ ∀ v, SignOf (z v) w
+
+def phaseAt {r b : ℕ} {k : Fin b → ℕ} (u : Fin r → ℂ) (v : Parts k) : Vertex r k → ℂ
+  | .inl s => u s
+  | .inr x => v x.1 x.2
+
+private theorem sum_phaseAt {r b : ℕ} {k : Fin b → ℕ} (u : Fin r → ℂ) (v : Parts k) :
+    (∑ x : Vertex r k, phaseAt u v x) = total u v := by
+  rw [Fintype.sum_sum_type, Fintype.sum_sigma] <;> rfl
+
+private theorem closedSum_eq_total_sub_part {r b : ℕ} {k : Fin b → ℕ}
+    (u : Fin r → ℂ) (v : Parts k) (x : Vertex r k) :
+    closedSum (multipartiteGraph r k) (phaseAt u v) x =
+      phaseAt u v x + (total u v -
+        ∑ y : Vertex r k, if partLabel y = partLabel x then phaseAt u v y else 0) := by
+  classical
+  rw [closedSum, ← sum_phaseAt u v, ← Finset.sum_sub_distrib]
+  congr 1
+  apply Finset.sum_congr rfl
+  intro y _
+  by_cases h : partLabel y = partLabel x
+  · have hn : ¬ (multipartiteGraph r k).Adj x y := fun hne => hne h.symm
+    rw [if_neg hn, if_pos h, sub_self]
+  · have ha : (multipartiteGraph r k).Adj x y := Ne.symm h
+    rw [if_pos ha, if_neg h, sub_zero]
+
+theorem closedSum_singleton {r b : ℕ} {k : Fin b → ℕ}
+    (u : Fin r → ℂ) (v : Parts k) (s : Fin r) :
+    closedSum (multipartiteGraph r k) (phaseAt u v) (.inl s) = total u v := by
+  classical
+  rw [closedSum_eq_total_sub_part]
+  have hs : (∑ y : Vertex r k, if partLabel y = partLabel (Sum.inl s : Vertex r k)
+      then phaseAt u v y else 0) = u s := by
+    rw [Fintype.sum_sum_type]
+    simp [partLabel, phaseAt]
+  rw [hs]
+  change u s + (total u v - u s) = total u v
+  ring
+
+theorem closedSum_large {r b : ℕ} {k : Fin b → ℕ}
+    (u : Fin r → ℂ) (v : Parts k) (i : Fin b) (j : Fin (k i + 2)) :
+    closedSum (multipartiteGraph r k) (phaseAt u v) (.inr ⟨i, j⟩) =
+      v i j + (total u v - partSum v i) := by
+  classical
+  rw [closedSum_eq_total_sub_part]
+  have hs : (∑ y : Vertex r k, if partLabel y = partLabel (Sum.inr ⟨i, j⟩ : Vertex r k)
+      then phaseAt u v y else 0) = partSum v i := by
+    rw [Fintype.sum_sum_type, Fintype.sum_sigma]
+    simp only [partLabel, phaseAt, reduceCtorEq, if_false, Finset.sum_const_zero,
+      zero_add, Sum.inr.injEq]
+    have hh (l : Fin b) :
+        (∑ x : Fin (k l + 2), if l = i then v l x else 0) =
+          if l = i then partSum v l else 0 := by
+      by_cases h : l = i <;> simp [h, partSum]
+    simp_rw [hh]
+    simp
+  rw [hs] <;> rfl
+
+private theorem valid_iff_graph {r b : ℕ} {k : Fin b → ℕ}
+    (u : Fin r → ℂ) (v : Parts k) :
+    Valid u v ↔ ∀ x, UnitPhase (phaseAt u v x) ∧
+      RealMultiple (closedSum (multipartiteGraph r k) (phaseAt u v) x) (phaseAt u v x) := by
+  constructor
+  · intro h x
+    cases x with
+    | inl s => simpa only [phaseAt, closedSum_singleton] using h.1 s
+    | inr w => obtain ⟨i, j⟩ := w; simpa only [phaseAt, closedSum_large] using h.2 i j
+  · intro h
+    constructor
+    · intro s
+      simpa only [phaseAt, closedSum_singleton] using h (.inl s)
+    · intro i j
+      simpa only [phaseAt, closedSum_large] using h (.inr ⟨i, j⟩)
+
+private theorem antipodal_iff_graph {r b : ℕ} {k : Fin b → ℕ}
+    (u : Fin r → ℂ) (v : Parts k) :
+    Antipodal u v ↔ ∃ w : ℂ, UnitPhase w ∧ ∀ x, SignOf (phaseAt u v x) w := by
+  constructor
+  · rintro ⟨w, hw, hs, hp⟩
+    refine ⟨w, hw, ?_⟩
+    intro x
+    cases x with
+    | inl s => exact hs s
+    | inr t => exact hp t.1 t.2
+  · rintro ⟨w, hw, h⟩
+    exact ⟨w, hw, fun s => h (.inl s), fun i j => h (.inr ⟨i, j⟩)⟩
+
+theorem multipartite_graph_classification (r b : ℕ) (k : Fin b → ℕ) :
+    GraphForcesSigns (multipartiteGraph r k) ↔ b = 0 ∨ (b = 1 ∧ r % 2 = 1) := by
+  rw [← multipartite_classification r b k]
+  constructor
+  · intro h u v huv
+    exact (antipodal_iff_graph u v).2 (h _ ((valid_iff_graph u v).1 huv))
+  · intro h z hz
+    let u (s : Fin r) := z (.inl s)
+    let v : Parts k := fun i j => z (.inr ⟨i, j⟩)
+    have hphase : phaseAt u v = z := by
+      funext x
+      cases x <;> rfl
+    rw [← hphase] at hz ⊢
+    exact (antipodal_iff_graph u v).1 (h u v ((valid_iff_graph u v).2 hz))
+
+/-- Deleting a matching of b edges from the complete graph leaves b
+parts of size two. The remaining r vertices are singleton parts. -/
+theorem deleted_matching_classification (r b : ℕ) :
+    GraphForcesSigns (multipartiteGraph r (fun _ : Fin b => 0)) ↔
+      b = 0 ∨ (b = 1 ∧ r % 2 = 1) :=
+  multipartite_graph_classification r b _
+
+private theorem graphForcesSigns_map {A B : Type*} [Fintype A] [Fintype B]
+    (G : SimpleGraph A) (H : SimpleGraph B) (e : A ≃ B)
+    (he : ∀ x y, H.Adj (e x) (e y) ↔ G.Adj x y)
+    (h : GraphForcesSigns G) : GraphForcesSigns H := by
+  classical
+  intro z hz
+  have hclosed (x : A) : closedSum G (z ∘ e) x = closedSum H z (e x) := by
+    unfold closedSum
+    simp only [Function.comp_apply]
+    congr 1
+    calc
+      (∑ y : A, if G.Adj x y then z (e y) else 0) =
+          ∑ y : A, if H.Adj (e x) (e y) then z (e y) else 0 := by simp only [he]
+      _ = ∑ y : B, if H.Adj (e x) y then z y else 0 := by
+        simpa only [Function.comp_apply] using
+          e.sum_comp (fun y => if H.Adj (e x) y then z y else 0)
+  have hp (x : A) : UnitPhase ((z ∘ e) x) ∧ RealMultiple (closedSum G (z ∘ e) x) ((z ∘ e) x) := by
+    rw [hclosed]
+    exact hz (e x)
+  obtain ⟨w, hw, hsign⟩ := h _ hp
+  exact ⟨w, hw, fun y => by simpa only [Function.comp_apply, e.apply_symm_apply] using hsign (e.symm y)⟩
+
+theorem graphForcesSigns_relabel {A B : Type*} [Fintype A] [Fintype B]
+    (G : SimpleGraph A) (H : SimpleGraph B) (e : A ≃ B)
+    (he : ∀ x y, H.Adj (e x) (e y) ↔ G.Adj x y) :
+    GraphForcesSigns G ↔ GraphForcesSigns H := by
+  refine ⟨graphForcesSigns_map G H e he, graphForcesSigns_map H G e.symm ?_⟩
+  intro x y
+  simpa only [e.apply_symm_apply] using (he (e.symm x) (e.symm y)).symm
+
 #print axioms common_real_direction
 #print axioms complete_forces_signs
 #print axioms one_part_odd_forces_signs
@@ -469,5 +642,11 @@ theorem multipartite_classification (r b : ℕ) (k : Fin b → ℕ) :
 #print axioms counter_one_active
 #print axioms two_large_parts_with_singletons
 #print axioms multipartite_classification
+#print axioms closedSum_singleton
+#print axioms closedSum_large
+#print axioms multipartite_graph_classification
+#print axioms deleted_matching_classification
+#print axioms unitPhase_iff_norm
+#print axioms graphForcesSigns_relabel
 
 end MO139906
