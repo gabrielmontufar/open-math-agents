@@ -273,12 +273,8 @@ open MeasureTheory in
 /-- A uniform interval of radius r has centered second moment r²/3. -/
 theorem centered_interval_second_moment (c r : ℝ) (hr : 0 < r) :
     (∫ x in (c - r)..(c + r), (x - c) ^ 2) / (2 * r) = r ^ 2 / 3 := by
-  have hder (x : ℝ) : HasDerivAt (fun y : ℝ => (y - c) ^ 3 / 3) ((x - c) ^ 2) x := by
-    convert (((hasDerivAt_id x).sub_const c).pow 3).div_const 3 using 1 <;> ring
-  have hint : IntervalIntegrable (fun x : ℝ => (x - c) ^ 2) volume (c - r) (c + r) :=
-    ((continuous_id.sub continuous_const).pow 2).intervalIntegrable _ _
-  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun x _ => hder x) hint]
-  field_simp [hr.ne'] <;> ring
+  rw [intervalIntegral.integral_comp_sub_right (fun x : ℝ => x ^ 2) c, integral_pow]
+  norm_num <;> field_simp [hr.ne'] <;> ring
 
 #print axioms distance_abs_sub_le
 #print axioms distance_cell_error
