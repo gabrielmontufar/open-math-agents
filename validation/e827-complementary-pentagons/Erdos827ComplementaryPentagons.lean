@@ -210,6 +210,130 @@ theorem complementary_cycle_centers
     rw [factor, normSq_mul, norm_first]
   exact fun i => (bnorm i).trans (bnorm 0).symm
 
+
+private theorem origin_chord_centers {b a z : ℂ} {R : ℝ}
+    (nonzero : b ≠ 0) (different : a ≠ z)
+    (a_norm : normSq a = R) (z_norm : normSq z = R)
+    (a_chord : normSq (b-a) = R) (z_chord : normSq (b-z) = R) :
+    a + z = b := by
+  have real_half {w : ℂ} (equal : normSq (b-w) = normSq w) : (w/b).re = 1/2 := by
+    have shift : w/b-1 = -((b-w)/b) := by field_simp [nonzero] <;> ring
+    have square : normSq (w/b-1) = normSq (w/b) := by
+      rw [shift, normSq_neg, normSq_div, normSq_div, equal]
+    rw [normSq_sub, normSq_one, map_one, mul_one] at square
+    linarith only [square]
+  have ha := real_half (a_chord.trans a_norm.symm)
+  have hz := real_half (z_chord.trans z_norm.symm)
+  have imag_sq : (a/b).im^2 = (z/b).im^2 := by
+    have equal : normSq (a/b) = normSq (z/b) := by
+      rw [normSq_div, normSq_div, a_norm, z_norm]
+    rw [normSq_apply, normSq_apply, ha, hz] at equal
+    linarith only [equal]
+  have im_opposite : (a/b).im = -(z/b).im := by
+    rcases sq_eq_sq_iff_eq_or_eq_neg.mp imag_sq with same | opposite
+    · exfalso
+      apply different
+      have eq : a/b = z/b := Complex.ext (ha.trans hz.symm) same
+      have scaled := congrArg (fun w : ℂ => w*b) eq
+      simpa only [div_mul_cancel₀ _ nonzero] using scaled
+    · exact opposite
+  have sum : a/b + z/b = 1 := by
+    apply Complex.ext
+    · rw [Complex.add_re, Complex.one_re, ha, hz]
+      norm_num
+    · rw [Complex.add_im, Complex.one_im, im_opposite]
+      ring
+  rw [← add_div] at sum
+  exact (div_eq_one_iff_eq nonzero).mp sum
+
+/-- A five-vertex fan in general position cannot have complementary monochromatic
+five-cycles of distinct radii. The apex is at the origin and the circle data are
+given in squared distances. -/
+theorem no_complementary_five_cycles (b : Fin 5 ↪ ℂ) (nonzero : ∀ i, b i ≠ 0)
+    (no_four : ∀ Q : Finset ℂ, Q ⊆ insert 0 ((Finset.univ : Finset (Fin 5)).map b) →
+      Q.card = 4 → ∀ center r, ¬ ∀ p ∈ Q, normSq (p-center) = r)
+    {R S : ℝ} (Rpos : 0 < R) (different : R ≠ S)
+    (first_cycle : ∀ i, ∃ center : ℂ,
+      normSq center = R ∧ normSq (b i-center) = R ∧ normSq (b (i+1)-center) = R)
+    (second_cycle : ∀ i, ∃ center : ℂ,
+      normSq center = S ∧ normSq (b i-center) = S ∧ normSq (b (i+2)-center) = S) : False := by
+  classical
+  choose first hfirst using first_cycle
+  choose second hsecond using second_cycle
+  have leaves_in (i : Fin 5) : b i ∈ (Finset.univ : Finset (Fin 5)).map b :=
+    Finset.mem_map.mpr ⟨i, Finset.mem_univ _, rfl⟩
+  have three (i j k : Fin 5) (hij : i ≠ j) (hik : i ≠ k) (hjk : j ≠ k)
+      (center : ℂ) (r : ℝ) (origin : normSq center = r)
+      (hi : normSq (b i-center) = r) (hj : normSq (b j-center) = r)
+      (hk : normSq (b k-center) = r) : False := by
+    have subset : ({0, b i, b j, b k} : Finset ℂ) ⊆
+        insert 0 ((Finset.univ : Finset (Fin 5)).map b) := by
+      intro p hp
+      simp only [Finset.mem_insert, Finset.mem_singleton] at hp
+      rcases hp with rfl | rfl | rfl | rfl
+      · simp
+      · exact Finset.mem_insert_of_mem (leaves_in i)
+      · exact Finset.mem_insert_of_mem (leaves_in j)
+      · exact Finset.mem_insert_of_mem (leaves_in k)
+    have four : ({0, b i, b j, b k} : Finset ℂ).card = 4 := by
+      simp [Ne.symm (nonzero i), Ne.symm (nonzero j), Ne.symm (nonzero k),
+        b.injective.ne hij, b.injective.ne hik, b.injective.ne hjk]
+    apply no_four _ subset four center r
+    intro p hp
+    simp only [Finset.mem_insert, Finset.mem_singleton] at hp
+    rcases hp with rfl | rfl | rfl | rfl
+    · simpa only [zero_sub, normSq_neg] using origin
+    · exact hi
+    · exact hj
+    · exact hk
+  have first_inj : Function.Injective first := by
+    intro i j eq
+    by_contra hij
+    have next_ne : i ≠ i+1 := by fin_cases i <;> decide
+    by_cases hj : j = i+1
+    · subst j
+      have far : i ≠ (i+1)+1 := by fin_cases i <;> decide
+      have next : i+1 ≠ (i+1)+1 := by fin_cases i <;> decide
+      exact three i (i+1) ((i+1)+1) next_ne far next (first i) R
+        (hfirst i).1 (hfirst i).2.1 (hfirst i).2.2 (eq ▸ (hfirst (i+1)).2.2)
+    · exact three i (i+1) j next_ne hij (Ne.symm hj) (first i) R
+        (hfirst i).1 (hfirst i).2.1 (hfirst i).2.2 (eq ▸ (hfirst j).2.1)
+  have first_rel (i : Fin 5) : first (i-1) + first i = b i := by
+    have idx : (i-1)+1 = i := by fin_cases i <;> decide
+    have left := (hfirst (i-1)).2.2
+    rw [idx] at left
+    exact origin_chord_centers (nonzero i) (first_inj.ne (by fin_cases i <;> decide))
+      (hfirst (i-1)).1 (hfirst i).1 left (hfirst i).2.1
+  have second_rel (i : Fin 5) : second (i-2) + second i = b i := by
+    have idx : (i-2)+2 = i := by fin_cases i <;> decide
+    have left := (hsecond (i-2)).2.2
+    rw [idx] at left
+    have separate : second (i-2) ≠ second i := by
+      intro equal
+      exact three (i-2) i (i+2) (by fin_cases i <;> decide)
+        (by fin_cases i <;> decide) (by fin_cases i <;> decide) (second (i-2)) S
+        (hsecond (i-2)).1 (hsecond (i-2)).2.1 left (equal ▸ (hsecond i).2.2)
+    exact origin_chord_centers (nonzero i) separate (hsecond (i-2)).1 (hsecond i).1
+      left (hsecond i).2.1
+  have same := complementary_cycle_centers b first second Rpos different first_inj
+    (fun i => (hfirst i).1) (fun i => (hsecond i).1) first_rel second_rel
+  have subset : ({b 0, b 1, b 2, b 3} : Finset ℂ) ⊆
+      insert 0 ((Finset.univ : Finset (Fin 5)).map b) := by
+    intro p hp
+    simp only [Finset.mem_insert, Finset.mem_singleton] at hp
+    rcases hp with rfl | rfl | rfl | rfl <;> exact Finset.mem_insert_of_mem (leaves_in _)
+  have four : ({b 0, b 1, b 2, b 3} : Finset ℂ).card = 4 := by
+    simp [b.injective.eq_iff]
+  apply no_four _ subset four 0 (normSq (b 0))
+  intro p hp
+  simp only [Finset.mem_insert, Finset.mem_singleton] at hp
+  rcases hp with rfl | rfl | rfl | rfl
+  · simp
+  · simpa only [sub_zero] using same 1
+  · simpa only [sub_zero] using same 2
+  · simpa only [sub_zero] using same 3
+
 end Erdos827.ComplementaryPentagons
 
 #print axioms Erdos827.ComplementaryPentagons.complementary_cycle_centers
+#print axioms Erdos827.ComplementaryPentagons.no_complementary_five_cycles

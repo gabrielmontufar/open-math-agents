@@ -61,7 +61,7 @@ jobs:
           pattern = r"^'Erdos827\.ComplementaryPentagons\.([^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)$"
           reports = dict(re.findall(pattern, log, re.MULTILINE))
           expected = {
-              "complementary_cycle_centers",
+              "complementary_cycle_centers", "no_complementary_five_cycles",
           }
           if reports.keys() != expected:
               sys.exit("Missing or unexpected axiom reports.")
