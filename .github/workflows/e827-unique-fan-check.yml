@@ -72,6 +72,7 @@ jobs:
           globs = ["OMAReductions.+"]
           leanOptions = { autoImplicit = true, relaxedAutoImplicit = true }
           TOML
+          mkdir -p OMAReductions
           lean --run "$upstream/tools/oma_stage.lean" "$upstream" "$PARENT"
           lake build "$PARENT"
           lake env lean -DautoImplicit=false -DrelaxedAutoImplicit=false -j 1 -M 11000 "$source" | tee "$log"
