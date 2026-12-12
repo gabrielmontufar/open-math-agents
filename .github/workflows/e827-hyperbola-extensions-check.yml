@@ -46,7 +46,15 @@ jobs:
           cd /mnt/oma-e827-hyperbola-extensions/fc
           src="$GITHUB_WORKSPACE/validation/e827-hyperbola-extensions"
           log="$RUNNER_TEMP/e827-hyperbola-extensions-axioms.txt"
-          lake build FormalConjectures.ErdosProblems.827
+          mkdir -p E827Validation
+          cat >> lakefile.toml <<'TOML'
+
+          [[lean_lib]]
+          name = "E827Validation"
+          globs = ["E827Validation.+"]
+          TOML
+          printf '%s\n' 'import FormalConjectures.ErdosProblems.«827»' > E827Validation/ConicGeometryImports.lean
+          lake build E827Validation.ConicGeometryImports
           lake env bash -c '
             set -euo pipefail
             src="$1"
