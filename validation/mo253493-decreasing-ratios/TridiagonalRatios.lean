@@ -65,8 +65,16 @@ theorem chain_nonneg (n : ℕ) (u du L C R : ℝ → ℕ → ℝ) {T : ℝ} (hT 
   let dv (s : ℝ) (j : ℕ) := Real.exp (-K * s) * (du s j - K * u s j)
   have hDv (s : ℝ) (hs : s ∈ Icc 0 T) (j : ℕ) (hj : j ∈ J) :
       HasDerivAt (fun r => v r j) (dv s j) s := by
-    convert (exp_linear_deriv (-K) s).mul (hderiv s hs j hj) using 1 <;>
-      (try dsimp [dv, v]) <;> ring
+    have hh : HasDerivAt (fun r => Real.exp (-K * r) * u r j)
+        ((Real.exp (-K * s) * -K) * u s j + Real.exp (-K * s) * du s j) s :=
+      (exp_linear_deriv (-K) s).mul (hderiv s hs j hj)
+    have heq : (Real.exp (-K * s) * -K) * u s j + Real.exp (-K * s) * du s j =
+        dv s j := by
+      change (Real.exp (-K * s) * -K) * u s j + Real.exp (-K * s) * du s j =
+        Real.exp (-K * s) * (du s j - K * u s j)
+      ring
+    rw [heq] at hh
+    exact hh
   have hmin (j : {j : ℕ // j ∈ J}) :
       ∃ s ∈ Icc 0 T, IsMinOn (fun r => v r j) (Icc 0 T) s :=
     isCompact_Icc.exists_isMinOn hinterval
@@ -100,8 +108,17 @@ theorem chain_nonneg (n : ℕ) (u du L C R : ℝ → ℕ → ℝ) {T : ℝ} (hT 
   have hscaled :
       L s j * v s ((j : ℕ) - 1) + (C s j - K) * v s j +
         R s j * v s ((j : ℕ) + 1) ≤ dv s j := by
-    convert mul_le_mul_of_nonneg_left (sub_le_sub_right (hsuper s hs j j.2) (K * u s j))
-      (Real.exp_nonneg (-K * s)) using 1 <;> (try dsimp [v, dv]) <;> ring
+    have hh := mul_le_mul_of_nonneg_left
+      (sub_le_sub_right (hsuper s hs j j.2) (K * u s j)) (Real.exp_nonneg (-K * s))
+    have hL : L s j * v s ((j : ℕ) - 1) + (C s j - K) * v s j +
+        R s j * v s ((j : ℕ) + 1) =
+      Real.exp (-K * s) *
+        (L s j * u s ((j : ℕ) - 1) + C s j * u s j + R s j * u s ((j : ℕ) + 1) -
+          K * u s j) := by
+      dsimp only [v]
+      ring
+    rw [hL]
+    exact hh
   have hcouple := hcoeff s hs j j.2
   have hleft' := mul_le_mul_of_nonneg_left hleft hcouple.1
   have hright' := mul_le_mul_of_nonneg_left hright hcouple.2
