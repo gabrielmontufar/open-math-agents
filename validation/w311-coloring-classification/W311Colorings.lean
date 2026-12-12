@@ -48,7 +48,12 @@ private def colorMask (word : ℕ) (color : Bool) : ℕ :=
 private theorem colorMask_bit {word j : ℕ} {color : Bool} (hj : j < 113) :
     (colorMask word color).testBit j = true ↔ word.testBit j = color := by
   cases color
-  · cases hBit : word.testBit j <;> simp [colorMask, hj, hBit]
+  · have hOnes : (2 ^ 113 - 1 : ℕ).testBit j = true := by
+      rw [Nat.testBit_two_pow_sub_one]
+      exact decide_eq_true hj
+    change (((2 ^ 113 - 1 : ℕ) ^^^ word).testBit j = true) ↔ word.testBit j = false
+    rw [Nat.testBit_xor, hOnes]
+    cases hBit : word.testBit j <;> decide
   · simp [colorMask]
 
 private def intersection (mask length d : ℕ) : ℕ :=
