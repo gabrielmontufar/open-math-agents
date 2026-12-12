@@ -9,9 +9,9 @@ transport results apply to any grid, any nonnegative masses, and any potentials.
 
 open scoped BigOperators
 
-namespace MO23404
-
 noncomputable section
+
+namespace MO23404
 
 variable {I J K : Type*} [Fintype I]
 
@@ -114,6 +114,52 @@ theorem transport_dual_bounds (p : (I → K) → ℝ) (m lo hi : I → K → ℝ
   exact ⟨Finset.sum_le_sum (fun x _ => mul_le_mul_of_nonneg_left (hlo x) (hp x)),
     Finset.sum_le_sum (fun x _ => mul_le_mul_of_nonneg_left (hhi x) (hp x))⟩
 
+theorem product_has_marginals (r : I → K → ℝ) (hn : ∀ i, ∑ k, r i k = 1) :
+    HasMarginals (fun x => ∏ j, r j (x j)) r := by
+  intro i k
+  let g (j : I) (l : K) := if j = i then (if l = k then r j l else 0) else r j l
+  calc
+    (∑ x : I → K, if x i = k then ∏ j, r j (x j) else 0) =
+        ∑ x : I → K, ∏ j, g j (x j) := by
+      apply Finset.sum_congr rfl
+      intro x _
+      by_cases hx : x i = k
+      · rw [if_pos hx]
+        apply Finset.prod_congr rfl
+        intro j _
+        by_cases hj : j = i
+        · subst j
+          simp [g, hx]
+        · simp [g, hj]
+      · rw [if_neg hx]
+        symm
+        apply Finset.prod_eq_zero (Finset.mem_univ i)
+        simp [g, hx]
+    _ = ∏ j, ∑ l, g j l := (Fintype.prod_sum g).symm
+    _ = ∑ l, g i l := by
+      apply Finset.prod_eq_single i
+      · intro j _ hj
+        simpa [g, hj] using hn j
+      · simp
+    _ = r i k := by simp [g]
+
+/-- Complete a partial plan by distributing the remaining mass according
+to the product of the normalized marginal deficits. -/
+theorem fill_residual_has_marginals (p : (I → K) → ℝ) (m r : I → K → ℝ) (R : ℝ)
+    (hp : HasMarginals p m) (hn : ∀ i, ∑ k, r i k = 1) :
+    HasMarginals (fun x => p x + R * ∏ j, r j (x j)) (fun i k => m i k + R * r i k) := by
+  intro i k
+  have hr := product_has_marginals r hn i k
+  calc
+    (∑ x : I → K, if x i = k then p x + R * ∏ j, r j (x j) else 0) =
+        (∑ x : I → K, if x i = k then p x else 0) +
+          R * ∑ x : I → K, if x i = k then ∏ j, r j (x j) else 0 := by
+      rw [Finset.mul_sum, ← Finset.sum_add_distrib]
+      apply Finset.sum_congr rfl
+      intro x _
+      by_cases hx : x i = k <;> simp [hx]
+    _ = m i k + R * r i k := by rw [hp i k, hr]
+
 end Transport
 
 def lowerEndpoint (a w : ℝ) : ℝ := w * (max (|a| - 1) 0) ^ 2
@@ -144,12 +190,63 @@ theorem lower_mean_condition_suffices (l b m : I → ℝ)
   rw [← Finset.mul_sum, Finset.sum_add_distrib] at hsum
   linarith [hwidth i]
 
+/-- If the sum is fixed and each coordinate can approach its essential
+upper endpoint, that endpoint imposes a lower bound on the fixed sum. -/
+theorem support_width_necessary {Ω : Type*} (Y : Ω → I → ℝ) (l b : I → ℝ) (c : ℝ)
+    (hfloor : ∀ x i, l i ≤ Y x i) (hsum : ∀ x, (∑ i, Y x i) = c)
+    (hnear : ∀ i (ε : ℝ), 0 < ε → ∃ x, b i - ε < Y x i) (i : I) :
+    b i - l i ≤ c - ∑ j, l j := by
+  apply le_of_not_gt
+  intro h
+  have hx := hnear i ((b i - l i - (c - ∑ j, l j)) / 2) (by linarith)
+  obtain ⟨x, hx⟩ := hx
+  have hsingle : Y x i - l i ≤ ∑ j, (Y x j - l j) :=
+    Finset.single_le_sum (fun j _ => sub_nonneg.mpr (hfloor x j)) (Finset.mem_univ i)
+  rw [Finset.sum_sub_distrib, hsum x] at hsingle
+  linarith
+
+/-- A quantitative gap below the tangent line to the square root.
+The squared deviation controls the loss whenever the input is bounded. -/
+theorem sqrt_tangent_gap (z μ B : ℝ) (hz : 0 ≤ z) (hμ : 0 < μ) (hB : z ≤ B) :
+    Real.sqrt z + (z - μ) ^ 2 / (2 * Real.sqrt μ * (Real.sqrt B + Real.sqrt μ) ^ 2) ≤
+      Real.sqrt μ + (z - μ) / (2 * Real.sqrt μ) := by
+  let t := Real.sqrt z
+  let r := Real.sqrt μ
+  let q := Real.sqrt B
+  change t + (z - μ) ^ 2 / (2 * r * (q + r) ^ 2) ≤ r + (z - μ) / (2 * r)
+  have ht : 0 ≤ t := Real.sqrt_nonneg _
+  have hr : 0 < r := Real.sqrt_pos.2 hμ
+  have htq : t ≤ q := Real.sqrt_le_sqrt hB
+  have ht2 : t ^ 2 = z := Real.sq_sqrt hz
+  have hr2 : r ^ 2 = μ := Real.sq_sqrt hμ.le
+  have hsq : (t + r) ^ 2 ≤ (q + r) ^ 2 :=
+    (sq_le_sq₀ (by linarith) (by linarith)).2 (by linarith)
+  have hfactor : z - μ = (t - r) * (t + r) := by nlinarith
+  have hden : 0 < 2 * r * (q + r) ^ 2 := by
+    have : 0 < q + r := by linarith
+    positivity
+  have htangent : t + (t - r) ^ 2 / (2 * r) = r + (z - μ) / (2 * r) := by
+    field_simp [hr.ne']
+    nlinarith
+  rw [← htangent]
+  apply add_le_add_left
+  apply (div_le_iff₀ hden).2
+  calc
+    (z - μ) ^ 2 = (t - r) ^ 2 * (t + r) ^ 2 := by rw [hfactor, mul_pow]
+    _ ≤ (t - r) ^ 2 * (q + r) ^ 2 := mul_le_mul_of_nonneg_left hsq (sq_nonneg _)
+    _ = (t - r) ^ 2 / (2 * r) * (2 * r * (q + r) ^ 2) := by
+      field_simp [hr.ne']
+
 #print axioms distance_abs_sub_le
 #print axioms distance_cell_error
 #print axioms expected_error
 #print axioms expectation_of_potentials
 #print axioms transport_dual_bounds
+#print axioms product_has_marginals
+#print axioms fill_residual_has_marginals
 #print axioms twiceMean_le_endpoints
 #print axioms lower_mean_condition_suffices
+#print axioms support_width_necessary
+#print axioms sqrt_tangent_gap
 
 end MO23404

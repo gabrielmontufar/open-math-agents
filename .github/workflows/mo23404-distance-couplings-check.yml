@@ -63,7 +63,9 @@ jobs:
           expected = {
               "distance_abs_sub_le", "distance_cell_error", "expected_error",
               "expectation_of_potentials", "transport_dual_bounds",
+              "product_has_marginals", "fill_residual_has_marginals",
               "twiceMean_le_endpoints", "lower_mean_condition_suffices",
+              "support_width_necessary", "sqrt_tangent_gap",
           }
           if reports.keys() != expected:
               sys.exit("Missing or unexpected axiom reports.")
