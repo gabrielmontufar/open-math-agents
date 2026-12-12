@@ -362,9 +362,20 @@ def rowWindows (n : ℕ) : Finset (ℕ × ℕ) :=
   ((range (n + 1)).product (range (n + 1))).filter (fun p => p.1 < p.2)
 
 private theorem mem_rowWindows {p : ℕ × ℕ} : p ∈ rowWindows n ↔ p.1 < p.2 ∧ p.2 ≤ n := by
-  cases p
-  simp only [rowWindows, mem_filter, mem_product, mem_range]
-  omega
+  constructor
+  · intro h
+    obtain ⟨inside, ordered⟩ := mem_filter.mp h
+    have second_lt : p.2 < n + 1 := mem_range.mp (mem_product.mp inside).2
+    exact ⟨ordered, by omega⟩
+  · rintro ⟨ordered, upper⟩
+    exact mem_filter.mpr
+      ⟨mem_product.mpr ⟨mem_range.mpr (by omega), mem_range.mpr (by omega)⟩, ordered⟩
+
+theorem rowWindows_card_bound (n : ℕ) : (rowWindows n).card ≤ (n + 1) ^ 2 := by
+  calc
+    (rowWindows n).card ≤ ((range (n + 1)).product (range (n + 1))).card :=
+      card_le_card (filter_subset _ _)
+    _ = (n + 1) ^ 2 := by rw [product_eq_sprod, card_product, card_range, pow_two]
 
 /-- With at least two rows, a single off-permutation cell witnesses the value zero. -/
 theorem zero_rectangle (perm : Equiv.Perm (Fin n)) (weights : Fin n → ℝ) (large : 2 ≤ n) :
@@ -381,6 +392,15 @@ theorem singleton_rectangle (perm : Equiv.Perm (Fin 1)) (weights : Fin 1 → ℝ
   rw [rectangle_eq_band _ _ _ _ _ _ le_rfl, score_one]
   have same : perm.symm (0 : Fin 1) = 0 := Subsingleton.elim _ _
   simp [windowWeight, rowAt, weightAt, same]
+
+theorem singleton_optimal (perm : Equiv.Perm (Fin 1)) (weights : Fin 1 → ℝ)
+    (lo hi l u : ℕ) (hl : lo < hi) (hh : hi ≤ 1) (hu : l < u) (hup : u ≤ 1) :
+    rectangleValue (weightedMatrix perm weights) lo hi l u = weights 0 := by
+  have lo_zero : lo = 0 := by omega
+  have hi_one : hi = 1 := by omega
+  have l_zero : l = 0 := by omega
+  have u_one : u = 1 := by omega
+  simpa only [lo_zero, hi_one, l_zero, u_one] using singleton_rectangle perm weights
 
 /-- The quadratic sweep over row windows has a witness that is an optimal nonempty rectangle. -/
 theorem optimum_from_scan (perm : Equiv.Perm (Fin n)) (weights : Fin n → ℝ)
@@ -411,12 +431,12 @@ theorem optimum_from_scan (perm : Equiv.Perm (Fin n)) (weights : Fin n → ℝ)
     rw [zero, ← zero_scan]
     exact any_rectangle a' b' c' d' ab' bn' cd' dn'
   · have lt : l < u := lt_of_le_of_ne lu empty
-    have matches : rectangleValue (weightedMatrix perm weights) w.1 w.2 l u = scan w :=
+    have equals_scan : rectangleValue (weightedMatrix perm weights) w.1 w.2 l u = scan w :=
       (rectangle_eq_band perm weights w.1 w.2 l u un).trans attains
     have win := mem_rowWindows.mp hw
-    refine ⟨w, hw, w.1, w.2, l, u, win.1, win.2, lt, un, matches, ?_⟩
+    refine ⟨w, hw, w.1, w.2, l, u, win.1, win.2, lt, un, equals_scan, ?_⟩
     intro a b c d ab bn cd dn
-    rw [matches]
+    rw [equals_scan]
     exact any_rectangle a b c d ab bn cd dn
 
 end Matrix
@@ -432,4 +452,6 @@ end MO136421.Bands
 #print axioms MO136421.Bands.same_summary_without_departure
 #print axioms MO136421.Bands.rectangle_eq_band
 #print axioms MO136421.Bands.singleton_rectangle
+#print axioms MO136421.Bands.singleton_optimal
+#print axioms MO136421.Bands.rowWindows_card_bound
 #print axioms MO136421.Bands.optimum_from_scan

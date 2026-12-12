@@ -65,6 +65,7 @@ jobs:
               "exists_balanced", "Band.tableWork_bound", "below_card_split",
               "same_count_same_summary", "same_summary_without_departure",
               "rectangle_eq_band", "singleton_rectangle", "optimum_from_scan",
+              "singleton_optimal", "rowWindows_card_bound",
           }
           if reports.keys() != expected:
               sys.exit("Missing or unexpected axiom reports.")
