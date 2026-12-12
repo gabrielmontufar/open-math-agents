@@ -64,6 +64,8 @@ jobs:
           expected = {
               "infinitely_many_marks", "profile_append_assoc", "deterministic_buchi_eq_limit",
               "product_finite_subset", "product_buchi",
+              "finitePart_accepts", "finitePart_buchi", "realize_accepts", "realize_buchi",
+              "realization_card", "regular_pair_iff", "inclusion_criterion",
           }
           if reports.keys() != expected:
               sys.exit("Missing or unexpected axiom reports.")
