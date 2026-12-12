@@ -1,6 +1,7 @@
 import Mathlib
 
 open Complex
+open scoped ComplexConjugate
 
 namespace Erdos827.ComplementaryPentagons
 
@@ -45,7 +46,7 @@ private theorem local_rigidity
     simp only [map_mul, map_sub, map_one, conj_eq_inv hu, conj_eq_inv hv, conj_eq_inv hw]
     field_simp [unit_ne_zero hu, unit_ne_zero hv, unit_ne_zero hw] <;> ring
   have z_ne : z ≠ 0 :=
-    mul_ne_zero (sub_ne_zero.mpr v_ne.symm) (sub_ne_zero.mpr uneven.symm)
+    mul_ne_zero (sub_ne_zero.mpr v_ne.symm) (sub_ne_zero.mpr (Ne.symm uneven))
   have sum_zero : u*v*w+1 = 0 := by
     apply (mul_eq_zero.mp ?_).resolve_left z_ne
     rw [← factor, zero, zero_mul]
@@ -65,7 +66,18 @@ private theorem five_ratios
   have step (i : Fin 5) : u i = u (i+4) := by
     have reorder : u i*u (i+2)*u (i+4)*u (i+1)*u (i+3) = 1 := by
       calc
-        _ = u 0*u 1*u 2*u 3*u 4 := by fin_cases i <;> norm_num <;> ring
+        _ = u 0*u 1*u 2*u 3*u 4 := by
+          fin_cases i
+          · change u 0*u 2*u 4*u 1*u 3 = _
+            ring
+          · change u 1*u 3*u 0*u 2*u 4 = _
+            ring
+          · change u 2*u 4*u 1*u 3*u 0 = _
+            ring
+          · change u 3*u 0*u 2*u 4*u 1 = _
+            ring
+          · change u 4*u 1*u 3*u 0*u 2 = _
+            ring
         _ = 1 := prod
     have ii : (i+2)+2 = i+4 := by fin_cases i <;> decide
     have ij : (i+1)+2 = i+3 := by fin_cases i <;> decide
@@ -81,7 +93,12 @@ private theorem five_ratios
   have e3 : u 3 = u 2 := step 3
   have e4 : u 4 = u 3 := step 4
   intro i
-  fin_cases i <;> simp only [e1,e2,e3,e4]
+  fin_cases i
+  · rfl
+  · exact e1
+  · exact e2.trans e1
+  · exact e3.trans (e2.trans e1)
+  · exact e4.trans (e3.trans (e2.trans e1))
 
 private theorem norm_shift (u v : ℂ) (hu : normSq u = 1) (hv : normSq v = 1) :
     normSq (u⁻¹ + v - 1) = 1 + 2 * cross u v := by
